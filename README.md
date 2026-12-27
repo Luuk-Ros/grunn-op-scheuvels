@@ -1,8 +1,8 @@
 # Grunn op scheuvels
 
-**Skate across the frozen canals of Groningen and walk through the snow in the city centre. A 3D game in your browser.**
+> 🇳🇱 Moi! Liever Nederlands? Lees de [Nederlandse versie](README.nl.md). Issues en pull requests mogen ook gewoon in het Nederlands.
 
-*Lees dit in het [Nederlands](README.nl.md).*
+**Skate across the frozen canals of Groningen and walk through the snow in the city centre. A 3D game in your browser.**
 
 ### ▶ [Play it: scheuvels.grunn.cc](https://scheuvels.grunn.cc)
 
