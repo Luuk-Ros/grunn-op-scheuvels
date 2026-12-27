@@ -1,0 +1,46 @@
+# Sources and attribution
+
+## Map data (`data/out/`)
+These files are under the licence of their source, not that of the repo. They have been modified (cut, simplified,
+converted). Reference date: 25 December 2026.
+
+| source | used for | licence | attribution |
+|---|---|---|---|
+| [3DBAG](https://docs.3dbag.nl/en/copyright/) | buildings in 3D | CC BY 4.0 | © 3DBAG by tudelft3d and 3DGI (required) |
+| [Municipality of Groningen, open data](https://data.groningen.nl) | trees and street lighting | CC BY 4.0 | Trees and lighting: Gemeente Groningen (CC BY 4.0), adapted |
+| BGT, AHN and BAG via [PDOK](https://www.pdok.nl) | water, streets, heights, addresses | CC0 / public domain | not required |
+| National Road Database (Rijkswaterstaat) via PDOK | street names | CC0 | not required |
+
+The required lines are shown in the game, bottom right and in the menu. Keep them there if you put the game online.
+
+## Textures, fonts and libraries
+| what | licence |
+|---|---|
+| Brick `red_brick_03` from [Poly Haven](https://polyhaven.com), scaled down | CC0 |
+| [three.js](https://threejs.org) | MIT |
+| Rethink Sans and Barlow (via Fontsource) | SIL Open Font License 1.1 |
+| earcut (only when baking) | ISC |
+| clipper-lib (only when baking) | Boost Software License |
+
+The licence texts that have to travel with the built site are in `game/public/licenties.txt`.
+
+## Spoken stories
+Made with [ElevenLabs](https://elevenlabs.io) on a paid subscription, from the project's own texts. They have
+[their own terms](audio/verhalen/LICENSE.md) and are not under MIT or CC BY.
+
+## Looked at as reference only, not included
+Facades and bridges were drawn by hand in code, with reference to photos on Wikimedia Commons, aerial photos from PDOK
+and, for part of the Grote Markt, the maker's own screenshots of street imagery. No photo or texture from those images is
+in the repo or in the game.
+
+## Names, brands, art and buildings
+- Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
+  names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary
+  streets are made up.
+- Buildings and sculptures in public space (such as the Groninger Museum, the Forum and Peerd van Ome Loeks) are own,
+  simplified renderings. The designs remain their makers'.
+- **"Bowie was hier"**, the exhibition in the museum, is a fan tribute made of own work only: no music, lyrics, photos,
+  sleeves, logos or copied costumes. It is not connected with or approved by the estate of David Bowie or the Groninger
+  Museum. The names in it are not covered by the licence of this repo.
+
+Are you a rights holder and want something changed or removed? Open an issue.

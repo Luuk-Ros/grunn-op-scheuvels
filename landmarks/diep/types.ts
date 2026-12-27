@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 
-/** Same shape as the Landmark interface in ../../docs/ARCHITECTUUR.md. */
+/** Same shape as the Landmark interface in ../../docs/ARCHITECTURE.md. */
 export interface Landmark {
   id: string;
   name: string;

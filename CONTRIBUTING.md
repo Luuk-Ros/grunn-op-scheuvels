@@ -1,14 +1,14 @@
-# Meedoen / Contributing
+# Contributing
 
-*English: open an issue before big work, keep pull requests small, run `npm run bake && npm run build && npm test` in `game/`.*
+1. Pick an [issue](https://github.com/Luuk-Ros/grunn-op-scheuvels/issues) or open one with your idea. For anything big,
+   say what you are going to do first, so nobody does the same work twice.
+2. Fork the repo and keep your pull request small: one building, one place or one fix at a time. Add a screenshot.
+3. Check in `game/`: `npm run bake && npm run build && npm test`.
 
-1. Kies een klus uit [docs/KLUSSEN.md](docs/KLUSSEN.md) of open een issue met je idee. Meld bij grote dingen eerst wat je
-   gaat doen, zodat niemand dubbel werk doet.
-2. Fork de repo en houd je pull request klein: één gebouw, één plek of één fout per keer. Zet er een schermbeeld bij.
-3. Controleer in `game/`: `npm run bake && npm run build && npm test`.
+Rules:
+- Only your own work, or open data whose licence allows it. No photos as textures, no models taken from Google Maps or
+  other games. New source? Add it to `CREDITS.md`.
+- No logos or advertising of companies or clubs without permission. No recognisable real people.
+- By sending a pull request you license your contribution like the rest (code MIT, own content CC BY 4.0).
 
-Regels:
-- Alleen eigen werk of open data met een licentie die dat toestaat. Geen foto's als textuur, geen modellen uit Google Maps
-  of andere spellen. Nieuwe bron? Zet hem in `BRONNEN.md`.
-- Geen logo's of reclame van bedrijven of clubs zonder toestemming. Geen herkenbare echte personen.
-- Door een pull request te sturen geef je je bijdrage onder dezelfde licenties als de rest (code MIT, eigen inhoud CC BY 4.0).
+Write issues and pull requests in English or Dutch.

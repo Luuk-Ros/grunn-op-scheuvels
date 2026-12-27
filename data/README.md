@@ -1,35 +1,38 @@
-# Kaartdata
+# Map data
 
-Scripts in `scripts/`, resultaat in `out/`. Alles volgens het contract in `docs/ARCHITECTUUR.md`, in lokale meters.
-Opnieuw bouwen: `python data/scripts/fetch.py`, `build_core.py`, `build_rest.py` (Python 3.12 met numpy, shapely, pyproj, pyogrio,
-rasterio, requests, scipy, mapbox-earcut). Ruwe downloads komen in `raw/` (ongeveer 1 GB, niet in git).
+Scripts in `scripts/`, results in `out/`. Everything follows the contract in `docs/ARCHITECTURE.md`, in local metres.
+To rebuild: `python data/scripts/fetch.py`, `build_core.py`, `build_rest.py` (Python 3.12 with the packages in
+`requirements.txt`). Raw downloads go to `raw/` (about 1 GB, not in git).
 
-## Bronnen en verplichte naamsvermelding
-| bron | gebruikt voor | licentie | vermelding |
+## Sources and required attribution
+| source | used for | licence | attribution |
 |---|---|---|---|
-| 3DBAG (levering met referentiedatum 2026-12-14) | gebouwen in 3D | CC BY 4.0 | **© 3DBAG by tudelft3d and 3DGI**, met link naar https://docs.3dbag.nl/en/copyright/ en de melding dat de data is bewerkt |
-| Gemeente Groningen, open data | bomen, lantaarns | CC BY 4.0 | **Bomen en verlichting: Gemeente Groningen (CC BY 4.0), bewerkt** |
-| BGT via PDOK | water, straten, brugdekken, steigers | CC0 | niet verplicht |
-| AHN4 via PDOK (ingewonnen 2020-2022) | maaiveld, hoogte van brugdekken | CC0 | niet verplicht |
-| BAG via PDOK (Kadaster) | adressen, bouwjaar, ligplaatsen | publiek domein | niet verplicht |
-| Nationaal Wegenbestand via PDOK (Rijkswaterstaat) | straatnamen | CC0 | niet verplicht |
+| 3DBAG (release with reference date 2026-12-14) | buildings in 3D | CC BY 4.0 | **© 3DBAG by tudelft3d and 3DGI**, with a link to https://docs.3dbag.nl/en/copyright/ and a note that the data was modified |
+| Municipality of Groningen, open data | trees, street lamps | CC BY 4.0 | **Trees and lighting: Gemeente Groningen (CC BY 4.0), adapted** |
+| BGT via PDOK | water, streets, bridge decks, jetties | CC0 | not required |
+| AHN4 via PDOK (surveyed 2020-2022) | ground level, height of bridge decks | CC0 | not required |
+| BAG via PDOK (Kadaster) | addresses, year built, moorings | public domain | not required |
+| National Road Database via PDOK (Rijkswaterstaat) | street names | CC0 | not required |
 
-De twee vetgedrukte regels moeten zichtbaar in de game staan (3DBAG vraagt bij een kaart: rechtsonder).
+The two lines in bold must be visible in the game (3DBAG asks for bottom right on a map).
 
-## Goed om te weten
-- IJs ligt op NAP +0,53 m, het streefpeil van de Eemskanaalboezem. Het ijs is een aaneengesloten vlak onder alle bruggen door.
-- `bridges.json` heeft extra velden: `headroom` (meter tussen ijs en onderkant), `endsY` (weghoogte aan beide kanten),
-  `clearanceSource` en `deckSource`. De vrije hoogte is een spelkeuze, geen meting (zie `scripts/build_core.py`). **Onder veel bruggen past geen schaatser van 1,8 m**: zie `headroom`.
-- Visserbrug en Kattenbrug zijn naamloos in de bron en ontbreken in BGT als dek; naam zelf toegevoegd, vorm uit AHN afgeleid.
-- De GLB-tegels gebruiken `KHR_mesh_quantization` voor de normalen (Three.js leest dat zonder extra's). Attribuutnamen worden
-  in Three.js kleine letters: `_building`, `_surface`. Y is hoogte in NAP.
-- `buildings.json`: `src: "extrusie"` betekent een blokje uit de BAG-omtrek, omdat 3DBAG geen model heeft. Ondergrondse garages zijn weggelaten.
-- `surfaces.json` is per tegel van 200 m geknipt (veld `tile`), anders wordt het trianguleren traag. Extra soorten: `yard` (erven en
-  binnenterreinen) en `ice-far` (water voorbij de afsluitingen: tekenen op `iceY`, niet beschaatsbaar).
-- Extra bestanden: `walkable.json` (loopvlak: grond en brugdekken zonder gebouwen), `ground.json` (omtrek van alle grond),
-  `addresses.json` (`{ straat: [[huisnummer, postcode, x, z, index in buildings.json of -1 voor een ligplaats], ...] }`).
-- `streets.json` heeft ook namen van het water: `kind: "water"`, een los punt in plaats van een lijn.
-- `trees.json` en `lamps.json` hebben `y` (maaiveld). Lampsoorten: `mast`, `wall` (aan een gevel), `span` (boven de straat gehangen).
-  Boomhoogtes zijn het midden van de hoogteklasse van de gemeente.
-- `obstacles.json`: `boat` is een officiële ligplaats uit de BAG met de hoogte uit AHN, dus de plek klopt maar de vorm is een blok.
-- Waar water, bruggen of gebouwen het maaiveld verbergen, is de hoogte aangevuld vanuit de omgeving.
+## Good to know
+- The ice is at NAP +0.53 m, the target level of the Eemskanaal water system. It is one continuous surface under all bridges.
+- `bridges.json` has extra fields: `headroom` (metres between ice and underside), `endsY` (road height at both ends),
+  `clearanceSource` and `deckSource`. The headroom is a choice of the game, not a measurement (see
+  `scripts/build_core.py`). **A 1.8 m skater does not fit under many bridges**: see `headroom`.
+- Visserbrug and Kattenbrug have no deck in BGT; their shape is derived from AHN.
+- The GLB tiles use `KHR_mesh_quantization` for the normals (Three.js reads that as is). Attribute names become lower case
+  in Three.js: `_building`, `_surface`. Y is height in NAP.
+- `buildings.json`: `src: "extrusie"` means a block from the BAG outline, because 3DBAG has no model. Underground garages
+  are left out.
+- `surfaces.json` is cut per 200 m tile (field `tile`), otherwise triangulation is slow. Extra kinds: `yard` (yards and
+  courtyards) and `ice-far` (water beyond the barriers: draw at `iceY`, not skateable).
+- Extra files: `walkable.json` (ground and bridge decks without buildings), `ground.json` (outline of all ground),
+  `addresses.json` (`{ street: [[house number, postcode, x, z, index in buildings.json or -1 for a mooring], ...] }`).
+- `streets.json` also has names of waters: `kind: "water"`, a single point instead of a line.
+- `trees.json` and `lamps.json` have `y` (ground level). Lamp kinds: `mast`, `wall` (on a facade), `span` (hung above the
+  street). Tree heights are the middle of the municipality's height class.
+- `obstacles.json`: `boat` is an official mooring from BAG with the height from AHN, so the place is right but the shape
+  is a block.
+- Where water, bridges or buildings hide the ground, the height is filled in from the surroundings.

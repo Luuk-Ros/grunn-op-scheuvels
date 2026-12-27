@@ -1,11 +1,11 @@
-# Herkenningspunten binnenstad
+# Landmarks in the centre
 
-`index.ts` levert `landmarks` volgens het contract in `../../docs/ARCHITECTUUR.md`. Alles wordt in code opgebouwd met `kit.ts` en `parts.ts`:
-geen losse modellen of fototexturen. De texturen (natuursteen, baksteen, leien) worden op een canvas getekend.
+`index.ts` provides `landmarks` following the contract in `../../docs/ARCHITECTURE.md`. Everything is built in code with
+`kit.ts` and `parts.ts`: no separate models or photo textures. The textures (stone, brick, slate) are drawn on a canvas.
 
-Modelassen: +z is de straatgevel of zuidkant, `rotationY` draait het gebouw op zijn plek.
+Model axes: +z is the street facade or south side, `rotationY` turns the building into place.
 
-## Bronnen
-- Plattegrond en pand-id's: BAG via PDOK (Kadaster, publiek domein).
-- Hoogtes: AHN DSM en DTM 0,5 m via PDOK (Rijkswaterstaat, CC0).
-- Foto's op Wikimedia Commons zijn alleen bekeken om vorm en kleur te vergelijken. Er zit niets van in de modellen.
+## Sources
+- Floor plans and building ids: BAG via PDOK (Kadaster, public domain).
+- Heights: AHN DSM and DTM 0.5 m via PDOK (Rijkswaterstaat, CC0).
+- Photos on Wikimedia Commons were only looked at to compare shape and colour. Nothing from them is in the models.
