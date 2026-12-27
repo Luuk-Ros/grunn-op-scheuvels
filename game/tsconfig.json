@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "strict": true, "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [], "skipLibCheck": true,
+    "typeRoots": ["./node_modules/@types"],
+    "paths": { "three": ["./node_modules/@types/three"], "three/addons/*": ["./node_modules/@types/three/examples/jsm/*"], "three/*": ["./node_modules/@types/three/*"] }
+  },
+  "include": ["src"]
+}

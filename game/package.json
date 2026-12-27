@@ -1,0 +1,29 @@
+{
+  "name": "groningen-schaatsen",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "bake": "node tools/bake.mjs && node tools/kaart.mjs && node tools/bodies.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node tools/drive.mjs",
+    "bot": "node tools/bot.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/rethink-sans": "^6.0.0",
+    "@fontsource/barlow": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "clipper-lib": "^6.4.2",
+    "earcut": "^3.3.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,13 @@
+import type { Landmark } from './types';
+import { martinitoren } from './martinitoren';
+import { aakerk } from './aakerk';
+import { korenbeurs } from './korenbeurs';
+import { forum } from './forum';
+import { ub } from './ub';
+import { academiegebouw } from './academiegebouw';
+import { prinsenhof } from './prinsenhof';
+import { martinikerk } from './martinikerk';
+import { stadhuis } from './stadhuis';
+import { goudkantoor } from './goudkantoor';
+export type { Landmark } from './types';
+export const landmarks: Landmark[] = [martinitoren, aakerk, forum, academiegebouw, ub, martinikerk, stadhuis, goudkantoor, korenbeurs, prinsenhof];

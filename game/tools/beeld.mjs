@@ -1,0 +1,53 @@
+// Takes pictures of the built game from fixed viewpoints, to compare the look before and after a change.
+// Usage: node tools/beeld.mjs folder [--q high] [--t schemer] [--only a,b] [--size 1280x720] [--dist dist] [--port 4210]
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import fs from 'node:fs';
+
+const arg = (n, d) => (process.argv.includes(`--${n}`) ? process.argv[process.argv.indexOf(`--${n}`) + 1] : d);
+const out = process.argv[2], q = arg('q', 'high'), only = arg('only', '')?.split(',').filter(Boolean), [w, h] = arg('size', '1280x720').split('x').map(Number), port = Number(arg('port', 4210));
+/** Free camera: from, to, angle of view; or a place for the player: at, looking to. */
+const views = {
+  start: { start: 'hoge-der-a' }, 'start-ui': { start: 'hoge-der-a', ui: true },
+  'hoge-der-a': { at: [-207, 18], to: [-213, -45] }, noorderhaven: { at: [-300, -300], to: [-240, -345] }, schuitendiep: { at: [660, -240], to: [700, -150] },
+  museum: { at: [150, 566], to: [255, 525] }, station: { at: [128, 624], to: [123, 670] }, aakerk: { at: [-56, 80], to: [0, 63] }, vismarkt: { at: [150, -15], to: [65, 36] },
+  pintelier: { at: [-33, -171], to: [-45, -163] }, academie: { at: [20, -215], to: [50, -255] }, martinitoren: { at: [318, -205], to: [384, -265] }, gezusters: { at: [362, -178], to: [380, -143] }, forum: { at: [440, -215], to: [520, -225] },
+  // Ordinary places, the ones people pass all the time.
+  diep: { at: [-203, 90], to: [-207, 18] }, 'diep-schuin': { at: [-207, 40], to: [-250, 0] }, lopende: { at: [-60, -430], to: [60, -470] }, zuiderdiep: { at: [400, 520], to: [330, 545] }, folkinge: { at: [126, 79], to: [150, 134] }, heres: { at: [320, -23], to: [350, 43] }, boteringe: { at: [100, -323], to: [140, -253] }, visser: { at: [-215, -240], to: [-150, -276] },
+  ijs: { away: true, cam: [-205, 1.5, 70], see: [-206, 0.5, 64], fov: 50 }, dak: { cam: [-150, 46, 110], see: [40, 10, -40], fov: 55 }, held: { at: [-207, 18], to: [-213, -45], front: true }, gevel: { cam: [-206, 3.2, 40], see: [-225, 6, 32], fov: 50 },
+};
+const executablePath = process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium', '/usr/bin/google-chrome'].find((f) => fs.existsSync(f));
+const server = await preview({ preview: { port, strictPort: true }, build: { outDir: arg('dist', 'dist') } });
+const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: w, height: h } });
+page.on('pageerror', (e) => console.log('FOUT', String(e))); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|software/i.test(m.text())) console.log(m.type(), m.text().slice(0, 1500)); });
+fs.mkdirSync(out, { recursive: true }); const t0 = Date.now();
+await page.goto(`http://localhost:${port}/?stil&kwaliteit=${q}`); await page.waitForFunction(() => window.spel?.player, null, { timeout: 180000 });
+console.log(`geladen ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+const info = {};
+for (const t of arg('t', 'schemer').split(',')) {
+  await page.evaluate((t) => spel.look.setTime?.(t, 0), t);
+  for (const [name, v] of Object.entries(views)) {
+    if (only.length ? !only.includes(name) : name === 'start-ui') continue;
+    const s = Date.now();
+    const r = await page.evaluate(async (v) => {
+      const { player: p, follow: f, frame, draw, camera: c, renderer, ui, spots } = spel, step = (n) => { for (let i = 0; i < n; i++) frame(1 / 30); };
+      const V = c.position.constructor; const root = document.querySelector('#ui') ?? document.body; root.style.visibility = v.ui ? '' : 'hidden'; document.querySelector('canvas').style.visibility = 'visible';
+      if (v.start) { ui.put(spots.find((s) => s.id === v.start)); const old = ui.view; ui.view = 'start'; step(20); if (!v.ui) queueMicrotask(() => { ui.view = old; }); }
+      else {
+        const [x, z] = v.at ?? [v.cam[0], v.cam[2] + (v.away ? 14 : 0)], [tx, tz] = v.to ?? [v.see[0], v.see[2]], a = Math.atan2(x - tx, z - tz);
+        if (spel.collision.inWater(x, z)) p.placeOnIce(x, z, a); else p.place(x, z, a);
+        f.snap(p); for (let i = 0; i < 40; i++) f.update(1 / 30, p, spel.input); step(45);
+        if (v.cam) { c.position.set(...v.cam); c.fov = v.fov; c.lookAt(new V(...v.see)); c.updateProjectionMatrix(); c.updateMatrixWorld(); }
+        if (v.front) { const s = p.pos; c.position.set(s.x - Math.sin(a - 0.5) * 2.6, s.y + 1.5, s.z - Math.cos(a - 0.5) * 2.6); c.fov = 42; c.lookAt(s.x, s.y + 1.05, s.z); c.updateProjectionMatrix(); }
+      }
+      renderer.info.autoReset = false; renderer.info.reset(); draw(1 / 60); const n = renderer.info.render, g = renderer.info.memory;
+      const res = { calls: n.calls, tri: n.triangles, tex: g.textures, geo: g.geometries, prog: renderer.info.programs.length }; res.url = v.ui ? null : renderer.domElement.toDataURL('image/jpeg', 0.92); return res;
+    }, v);
+    const file = `${out}/${name}${t === 'schemer' ? '' : '-' + t}${q === 'high' ? '' : '-' + q}.jpg`;
+    if (r.url) fs.writeFileSync(file, Buffer.from(r.url.split(',')[1], 'base64')); else await page.screenshot({ path: file, type: 'jpeg', quality: 92 });
+    delete r.url; info[file.split('/').pop()] = r; console.log(name, t, JSON.stringify(r), `${((Date.now() - s) / 1000).toFixed(1)} s`);
+  }
+}
+fs.writeFileSync(`${out}/info-${q}-${port}.json`, JSON.stringify(info, null, 1));
+await browser.close(); await server.close();

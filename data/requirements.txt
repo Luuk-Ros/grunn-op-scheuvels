@@ -1,0 +1,9 @@
+numpy
+shapely
+pyproj
+pyogrio
+rasterio
+requests
+scipy
+mapbox-earcut
+matplotlib

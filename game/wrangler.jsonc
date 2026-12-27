@@ -1,0 +1,10 @@
+// Cloudflare Workers static assets: no server code, only the built files. See "Online zetten" in README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the name of the Worker in the Cloudflare dashboard.
+  "name": "grunn-op-scheuvels",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  // Workers Builds runs `wrangler preview` for every other branch and pull request, which needs this block.
+  "previews": {}
+}

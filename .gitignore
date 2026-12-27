@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+/game/public/world/
+*.log
+game/bot-rapport/
+.wrangler/
+/raw/
+__pycache__/
+.env
+.env.*
+.dev.vars

@@ -1,0 +1,1 @@
+{ "name": "Grunn op scheuvels", "short_name": "Grunn", "start_url": "/", "display": "fullscreen", "background_color": "#1c2347", "theme_color": "#1c2347", "icons": [{ "src": "/icoon.png", "sizes": "180x180", "type": "image/png" }] }

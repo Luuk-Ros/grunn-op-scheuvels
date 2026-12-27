@@ -1,0 +1,20 @@
+const icon = (body: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+export const icons = {
+  ochtend: icon('<path d="M3 19h18M7 15a5 5 0 0 1 10 0M12 3v4M12 3 9.5 5.5M12 3l2.5 2.5M4 11l1.5 1M20 11l-1.5 1"/>'),
+  middag: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
+  schemer: icon('<path d="M3 19h18M7 15a5 5 0 0 1 10 0M12 7V3M12 7 9.5 4.5M12 7l2.5-2.5M4 11l1.5 1M20 11l-1.5 1"/>'),
+  nacht: icon('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>'),
+  menu: icon('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  close: icon('<path d="m6 6 12 12M18 6 6 18"/>'),
+  map: icon('<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14M15 6v14"/>'),
+  search: icon('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'),
+  soundOn: icon('<path d="M4 10v4h4l5 4V6l-5 4ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>'),
+  soundOff: icon('<path d="M4 10v4h4l5 4V6l-5 4ZM17 10l4 4M21 10l-4 4"/>'),
+  listen: icon('<path d="M4 15v-2a8 8 0 0 1 16 0v2M4 15a2 2 0 0 1 4 0v3a2 2 0 0 1-4 0ZM20 15a2 2 0 0 0-4 0v3a2 2 0 0 0 4 0Z"/>'),
+  check: icon('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  plus: icon('<path d="M12 5v14M5 12h14"/>'), minus: icon('<path d="M5 12h14"/>'),
+  locate: icon('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+  jump: icon('<path d="M12 19V6M6 11l6-6 6 6"/>'),
+  run: icon('<path d="m6 6 6 6-6 6M13 6l6 6-6 6"/>'),
+  home: icon('<path d="m4 11 8-7 8 7v9h-5v-6H9v6H4Z"/>'),
+};
