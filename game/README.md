@@ -1,61 +1,68 @@
-# Het spel
+# The game
 
 ```sh
 npm install
-npm run bake          # leest ../data/out en schrijft public/world/ (niet in git)
+npm run bake          # reads ../data/out and writes public/world/ (not in git)
 npm run dev           # http://localhost:5173
-npm run build && npm test   # speelt het spel zonder scherm na; -- --foto map maakt ook screenshots
+npm run build && npm test   # plays the game without a screen; -- --foto <folder> also takes screenshots
 ```
 
-Besturing: W of pijl omhoog schaatst of loopt, A en D sturen, S remt, shift is rennen of harder schaatsen, spatie springt, E stapt de kade op of af en leest een verhalenbord
-(tegen de kade aan blijven duwen werkt ook), slepen met de muis kijkt rond (omhoog slepen tot aan de torenspitsen), scrollen zoomt.
+Controls: W or arrow up skates or walks, A and D steer, S brakes, shift runs or skates harder, space jumps, E steps on or
+off the quay and reads a story board (pushing against the quay works too), drag with the mouse to look around (drag up to
+see the spires), scroll zooms.
 
-T wisselt de tijd van de dag, G het geluid, M opent de kaart en Esc het menu. Op een aanraakscherm staan er een duimstick en knoppen.
+T changes the time of day, G toggles sound, M opens the map and Esc the menu. Touch screens get a thumb stick and buttons.
 
-Bij het laden bouwt het spel de gebouwen al terwijl `world.bin` binnenkomt, zet het achter het laadscherm de shaders en de stad klaar
-(`look.prepare`) en gaat het startscherm pas open als het beeld soepel loopt; op 'Automatisch' kiest het daar ook de kwaliteit. De lichamen van
-de speler en de mensen staan vooraf gebouwd in `public/world/bodies-*.bin` (`tools/bodies.mjs`, onderdeel van `bake`): na een wijziging
-aan een lichaam in `look/` dus opnieuw bakken. Lantaarns zonder mast krijgen hun muur of kabel in `src/lanterns.ts`; `npm test` controleert dat niets zweeft.
+While loading, the game already builds the buildings as `world.bin` comes in, prepares shaders and city behind the loading
+screen (`look.prepare`) and opens the start screen only when the picture runs smoothly; on 'Automatic' it also picks the
+quality there. The bodies of the player and the people are prebuilt in `public/world/bodies-*.bin` (`tools/bodies.mjs`,
+part of `bake`): bake again after changing a body in `look/`. Lanterns without a post get their wall or cable in
+`src/lanterns.ts`; `npm test` checks that nothing floats.
 
-`src/ui/` is alles bovenop het 3D-beeld: startscherm, menu, kaart, adreszoeker, borden en teksten (Nederlands en Engels in `i18n.ts`).
-De startplekken staan in `src/ui/spots.ts`. Is een plek of gebouw veranderd, maak dan de postzegels opnieuw met
-`npm run build && node tools/postzegels.mjs [id]` en bouw daarna nog een keer. Voor de portretten van de twee hoofdpersonen is dat `node tools/postzegels.mjs man vrouw`; `node tools/og.mjs` ververst de linkvoorvertoning. De verplichte bronvermelding staat rechtsonder en in het menu.
+`src/ui/` is everything on top of the 3D picture: start screen, menu, map, address search, signs and texts (Dutch and
+English in `i18n.ts`). The starting spots are in `src/ui/spots.ts`. If a place or building changed, remake the stamps with
+`npm run build && node tools/postzegels.mjs [id]` and build once more. For the portraits of the two main characters that is
+`node tools/postzegels.mjs man vrouw`; `node tools/og.mjs` refreshes the link preview. The required attribution is shown
+bottom right and in the menu.
 
-De verhalenborden bij de landmarks: teksten en plekken in `src/stories.ts`, het bord zelf in `src/storyboards.ts`, het kaartje in `src/ui/story.ts`.
-De ingesproken versie is `../audio/verhalen/verhaal-<id>.mp3`; staat het bestand er, dan komt de voorleesknop vanzelf (opnieuw bouwen).
+The story boards at the landmarks: texts and places in `src/stories.ts`, the board itself in `src/storyboards.ts`, the
+card in `src/ui/story.ts`. The spoken version is `../audio/verhalen/verhaal-<id>.mp3`; if the file exists, the read-aloud
+button appears by itself (build again).
 
-Het Groninger Museum kun je in: `src/museum/` bouwt de tentoonstelling "Bowie was hier" zodra je in de buurt komt en zet je bij de voordeur
-(`door.ts`) over naar de zalen, die ver buiten de kaart liggen. Plattegrond, zaalteksten en bijschriften staan in `plan.ts`; `bake.ts` rekent het
-licht in de zalen uit en `outside.ts` maakt de banieren en de sterren op de toren. Het is een eerbetoon met alleen eigen werk: voeg geen foto's, opnames,
-songteksten, logo's of nagemaakte kostuums toe. De muziek per zaal staat in `../audio/museum.ts`.
+You can go into the Groninger Museum: `src/museum/` builds the exhibition "Bowie was hier" as you come near and takes you
+at the front door (`door.ts`) to the halls, which lie far outside the map. Floor plan, hall texts and captions are in
+`plan.ts`; `bake.ts` computes the light in the halls and `outside.ts` makes the banners and the stars on the tower. It is
+a tribute made of own work only: don't add photos, recordings, lyrics, logos or copied costumes. The music per hall is in
+`../audio/museum.ts`.
 
-`npm run bot` (na `bake` en `build`, ongeveer 5 minuten) laat de testbot de hele kaart aflopen en schrijft
-`bot-rapport/kaart.png`, `rapport.md` en `rapport.json`: genummerde plekken met positie en hoe je ze nadoet.
-Opties: `-- --cel 2 --minuten 180 --uit bot-rapport`.
+`npm run bot` (after `bake` and `build`, about 5 minutes) lets the test bot walk the whole map and writes
+`bot-rapport/kaart.png`, `rapport.md` and `rapport.json`: numbered places with their position and how to reproduce them.
+Options: `-- --cel 2 --minuten 180 --uit bot-rapport`.
 
-`node tools/beeld.mjs map [--q low] [--t schemer,nacht] [--only vismarkt,ijs] [--dist map]` maakt vanaf 27 vaste plekken een beeld en
-telt draw calls en driehoeken; met `--dist` vergelijk je twee builds vanaf precies dezelfde plek.
+`node tools/beeld.mjs <folder> [--q low] [--t schemer,nacht] [--only vismarkt,ijs] [--dist <folder>]` takes a picture from
+27 fixed places and counts draw calls and triangles; with `--dist` you compare two builds from exactly the same spot.
 
-`look/` en `landmarks/*/` worden vanzelf geladen als ze een `index.ts` hebben; ontbreekt er iets, dan gebruikt het spel
-`src/placeholder.ts`. Handig bij testen: `?x=..&z=..&h=..` zet je ergens neer zonder startscherm, `?kwaliteit=low` rekent lichter.
+`look/` and `landmarks/*/` are loaded automatically if they have an `index.ts`; if something is missing the game uses
+`src/placeholder.ts`. Handy for testing: `?x=..&z=..&h=..` drops you anywhere without the start screen, and
+`?kwaliteit=low` renders lighter.
 
-## Online zetten (Cloudflare Workers, alleen bestanden)
+## Putting it online (Cloudflare Workers, static files only)
 
-Eenmalig in het Cloudflare-dashboard: **Workers & Pages → Create application → GitHub → je eigen repo**.
+Once, in the Cloudflare dashboard: **Workers & Pages → Create application → GitHub → your own repo**.
 
-| veld | waarde |
+| field | value |
 |---|---|
-| Project name | gelijk aan `name` in `wrangler.jsonc` |
+| Project name | the same as `name` in `wrangler.jsonc` |
 | Build command | `npm run bake && npm run build` |
-| Deploy command | `npx wrangler deploy` (staat al goed) |
-| Root directory (onder Advanced) | `game` |
+| Deploy command | `npx wrangler deploy` (already right) |
+| Root directory (under Advanced) | `game` |
 
-Cloudflare voert zelf eerst `npm ci` uit. Daarna gaat elke wijziging op `main` vanzelf live.
-Lokaal nakijken zoals Cloudflare het serveert: `npm run bake && npm run build && npx wrangler dev`.
+Cloudflare runs `npm ci` itself first. After that every change on `main` goes live by itself. To check locally the way
+Cloudflare serves it: `npm run bake && npm run build && npx wrangler dev`.
 
-- Deze site (scheuvels.grunn.cc) draait op de Worker `groningen-winter` met de build-variabele `SITE_URL=https://scheuvels.grunn.cc`.
-  Een eigen versie krijgt een eigen naam in `wrangler.jsonc` en een eigen adres.
-- Naam en tekst van de linkvoorvertoning staan in `site.json`, de afbeelding in `public/og.jpg`. Zet in `url` het adres
-  van de site (of de build-variabele `SITE_URL`); zonder adres verschijnt er geen afbeelding bij een gedeelde link.
-  De naam zit ook in het logo (`src/ui/logo.ts`).
-- Caching: `public/_headers`. Cloudflare comprimeert `world.bin` niet zelf; het bestand is daarom al gzip.
+- This site (scheuvels.grunn.cc) runs on the Worker `groningen-winter` with the build variable
+  `SITE_URL=https://scheuvels.grunn.cc`. Your own version gets its own name in `wrangler.jsonc` and its own address.
+- Name and text of the link preview are in `site.json`, the image in `public/og.jpg`. Put the site's address in `url`
+  (or in the build variable `SITE_URL`); without an address a shared link shows no image. The name is also in the logo
+  (`src/ui/logo.ts`).
+- Caching: `public/_headers`. Cloudflare does not compress `world.bin` itself, so the file is already gzipped.

@@ -1,10 +1,10 @@
-# Licentie van de ingesproken verhalen
+# Licence of the spoken stories
 
-De mp3-bestanden in deze map zijn gemaakt met de spraakdienst van ElevenLabs (elevenlabs.io), met teksten van dit project,
-met een betaald abonnement (dat geeft het recht op commercieel gebruik).
-Ze vallen **niet** onder de MIT- of CC BY-licentie van deze repo.
+The mp3 files in this folder were made with the speech service of ElevenLabs (elevenlabs.io), from the project's own
+texts, on a paid subscription (which gives the right to commercial use).
+They are **not** under the MIT or CC BY licence of this repo.
 
-Je mag ze gebruiken om dit spel te draaien en eraan mee te werken. Voor ander gebruik: vraag het de maker van de repo.
-Voor het gebruik gelden ook de voorwaarden van ElevenLabs.
+You may use them to run this game and to work on it. For any other use, ask the maker of the repo. ElevenLabs' terms
+also apply.
 
-Wil je zonder deze bestanden verder: verwijder ze. Het spel toont dan alleen de tekst, zonder voorleesknop.
+Want to do without them: delete them. The game then shows only the text, without a read-aloud button.

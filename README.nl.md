@@ -1,0 +1,41 @@
+# Grunn op scheuvels
+
+**Schaats over het bevroren diep en loop door de sneeuw in de binnenstad van Groningen. Een 3D-spel in je browser.**
+
+*Read this in [English](README.md).*
+
+### ▶ [Spelen: scheuvels.grunn.cc](https://scheuvels.grunn.cc)
+
+![Beelden uit het spel](docs/beeld/trailer.webp)
+
+## Zelf draaien
+Node 22 of nieuwer.
+
+```sh
+cd game
+npm ci
+npm run bake
+npm run dev     # http://localhost:5173
+```
+
+## Meedoen
+Kies een [beginklus](https://github.com/Luuk-Ros/grunn-op-scheuvels/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22),
+of help met de grote: **schaatsen van de stad naar de Euroborg**. De documentatie en de issues zijn in het Engels;
+in het Nederlands schrijven mag gewoon. Forken om je eigen versie te maken mag ook.
+
+## Werken met een AI-assistent
+Een groot deel van het spel is met Claude geschreven. Zo werkte het:
+
+1. **Verzamel foto's van het pand.** Echte foto's van de plek werken het beste. Maak ze zelf, zo recht mogelijk voor de
+   gevel, van stoep tot dak, plus een paar details. Of gebruik vrij te gebruiken foto's, bijvoorbeeld van Wikimedia
+   Commons, en kijk naar de licentie. Gebruik geen Google Street View. Foto's zijn alleen voorbeeld: niet meesturen en
+   niet als textuur gebruiken.
+2. **Geef ook de feiten mee:** omtrek, pand-id en hoogtes staan in `data/out/buildings.json`.
+3. **Vraag één pand tegelijk** en laat de assistent zelf schermbeelden maken, vergelijken met je foto's en verbeteren
+   tot het klopt. Laat daarna `npm run build && npm test` draaien.
+4. **Kijk zelf:** loop eromheen, kijk omhoog, en bekijk een brug ook van onderen. Zeg concreet wat er niet klopt.
+5. **Houd pull requests klein:** één pand of één fout, met een schermbeeld.
+
+## Licentie
+Code: [MIT](LICENSE). Eigen modellen, teksten en plaatjes: [CC BY 4.0](LICENSE-CONTENT.md). Van anderen:
+zie [CREDITS.md](CREDITS.md). **© 3DBAG by tudelft3d and 3DGI.** Verhalen: [eigen voorwaarden](audio/verhalen/LICENSE.md).

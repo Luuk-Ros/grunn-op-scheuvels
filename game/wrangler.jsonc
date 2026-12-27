@@ -1,4 +1,4 @@
-// Cloudflare Workers static assets: no server code, only the built files. See "Online zetten" in README.md.
+// Cloudflare Workers static assets: no server code, only the built files. See "Putting it online" in README.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Must match the name of the Worker in the Cloudflare dashboard.

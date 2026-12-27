@@ -1,4 +1,4 @@
-// Turns the map data (data/out, see docs/ARCHITECTUUR.md) into one compact file set the game loads:
+// Turns the map data (data/out, see docs/ARCHITECTURE.md) into one compact file set the game loads:
 // public/world/world.json (index + collision data) and public/world/world.bin (geometry).
 // Usage: node tools/bake.mjs [input folder]
 import fs from 'node:fs';
