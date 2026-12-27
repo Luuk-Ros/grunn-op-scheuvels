@@ -53,6 +53,8 @@ Eenmalig in het Cloudflare-dashboard: **Workers & Pages â†’ Create application â
 Cloudflare voert zelf eerst `npm ci` uit. Daarna gaat elke wijziging op `main` vanzelf live.
 Lokaal nakijken zoals Cloudflare het serveert: `npm run bake && npm run build && npx wrangler dev`.
 
+- Deze site (scheuvels.grunn.cc) draait op de Worker `groningen-winter` met de build-variabele `SITE_URL=https://scheuvels.grunn.cc`.
+  Een eigen versie krijgt een eigen naam in `wrangler.jsonc` en een eigen adres.
 - Naam en tekst van de linkvoorvertoning staan in `site.json`, de afbeelding in `public/og.jpg`. Zet in `url` het adres
   van de site (of de build-variabele `SITE_URL`); zonder adres verschijnt er geen afbeelding bij een gedeelde link.
   De naam zit ook in het logo (`src/ui/logo.ts`).
