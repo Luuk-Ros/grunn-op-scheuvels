@@ -2,7 +2,8 @@
 // `g` is het maaiveld (AHN) in NAP en `spec.eave` de goothoogte (AHN) boven maaiveld.
 import type { FacadeSpec, WindowStyle, Floor, Gable, Shop } from './facade';
 import type { SignStyle } from './textures';
-import { V } from './kit';
+import { V, type Builder } from './kit';
+import { bronco } from './zuid';
 
 export interface Placed { a: [number, number]; b: [number, number]; g: number; spec: Omit<FacadeSpec, 'width'> }
 
@@ -37,10 +38,6 @@ const G = (id: string, a: [number, number], b: [number, number], g: number, eave
 
 // ---------------- Grote Markt, zuidzijde (van links naar rechts, dus van oost naar west) ----------------
 export const zuidwand: Placed[] = [
-  // cafetaria op de hoek: licht pleisterwerk, donkere kozijnen, staande letters
-  G('gm34', [429.5, -145.34], [425.3, -146.21], 7.53, 13.2, WIT, pui('', { bays: 2, frame: 0x3a3d3e }), [
-    laag(3.3, 3, raam(0.95, 2.1, 0.6, { frame: 0x34383a })), laag(3, 3, raam(0.95, 1.8, 0.6, { frame: 0x34383a })), laag(2.8, 3, raam(0.95, 1.5, 0.6, { frame: 0x34383a }))], lijst({ h: 0.4 }), { mat: 'trim',
-    letters: ['H', 'O', 'E', 'K'].map((t, i) => ({ text: t, u: 0.93, v: 8.1 - i * 0.62, h: 0.62, style: { bg: '#15181a', fg: '#ffe27a', font: 'sans', neon: true } as SignStyle })) }),
   // Grand Theatre: bijna blinde bakstenen gevel met neonletters, hoog glas-in-loodraam en gele deuren onder de luifel
   G('grandtheatre', [425.3, -146.21], [406.71, -147.59], 7.46, 16.2, 0x6f6151, undefined, [
     laag(5.0, [N, N, N, N, N, N, N, N, N], raam(1, 1, 1)),
@@ -57,13 +54,24 @@ export const zuidwand: Placed[] = [
       for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, c = x0 + (x1 - x0) * (i + 1) / n; b.litPane([[a + 0.06, 0.25], [c - 0.06, 0.25], [c - 0.06, 2.5], [a + 0.06, 2.5]], 0.07, 8 + i % 8, 0xfff0d0); b.litPane([[a + 0.06, 2.62], [c - 0.06, 2.62], [c - 0.06, 3.5], [a + 0.06, 3.5]], 0.07, 9 + i % 6, 0xffe2b0); b.box('trim', a - 0.05, a + 0.05, 0.02, 3.6, 0.05, 0.12, OKER); }
       b.box('trim', x0, x1, 2.5, 2.62, 0.05, 0.12, OKER); b.box('trim', x1 - 0.05, x1 + 0.05, 0.02, 3.6, 0.05, 0.12, OKER);
       for (const u of [0.05, 0.8, 0.85, 0.94]) { b.box('trim', W * u, W * u + 0.78, 0.05, 2.6, 0, 0.07, OKER); b.box('trim', W * u + 0.1, W * u + 0.68, 0.2, 2.45, 0.07, 0.085, 0xd0a545); }
+      for (const [u0, u1] of [[0.3, 0.4], [0.44, 0.58], [0.62, 0.72]]) { b.box('trim', W * u0, W * u1, E - 1.55, E - 0.75, 0, 0.05, 0xb9a26a); b.litPane([[W * u0 + 0.08, E - 1.47], [W * u1 - 0.08, E - 1.47], [W * u1 - 0.08, E - 0.83], [W * u0 + 0.08, E - 0.83]], 0.056, 3, 0xffe2b0); for (let k = 1; k < 4; k++) { const u = W * (u0 + (u1 - u0) * k / 4); b.box('trim', u - 0.02, u + 0.02, E - 1.5, E - 0.8, 0.05, 0.07, 0xb9a26a); } }
+      const cu = W / 9 * 4.5; // het glas-in-loodraam: een waaier van lood in art-decostijl
+      for (let i = -3; i <= 3; i++) b.rod('trim', V(cu, 6.1, -0.09), V(cu + i * 0.27, 9.6, -0.09), 0.022, 0x2b2f31, 3);
+      for (const [v, h] of [[8.0, 0.42], [7.3, 0.28]]) for (let i = 0; i < 8; i++) { const a = Math.PI * i / 8, c = Math.PI * (i + 1) / 8; b.rod('trim', V(cu + Math.cos(a) * h * 1.4, v + Math.sin(a) * h, -0.09), V(cu + Math.cos(c) * h * 1.4, v + Math.sin(c) * h, -0.09), 0.028, 0xd0a545, 3); }
+      for (const u of [0.1, 0.13, 0.26]) b.rod('trim', V(W * u, 5.2, 0.09), V(W * u, 13.0, 0.09), 0.045, 0x3b3f41, 5);
       b.box('trim', W * 0.07, W * 0.24, 6.7, 9.1, 0, 0.12, 0x1d2022); b.sign('KERST', W * 0.155, 8.3, 0.7, 0.13, neon('#ffd98a', 'sans'), 2.7); b.sign('CONCERT', W * 0.155, 7.5, 0.6, 0.13, neon('#ffd98a', 'sans'), 2.7);
     } }),
   // Hotel De Doelen: bruine baksteen met crème lijst en kozijnen
   G('doelen', [406.44, -147.86], [396.24, -144.33], 7.24, 13.6, BRUIN, undefined, [
     laag(4.4, 4, raam(1.45, 3.0, 0.4, { panes: [4, 3], frame: KOZIJN, lintel: 'rollaag' }), { door: { bay: 1, w: 1.35, h: 3.2, color: 0x23302a, surround: KOZIJN, lanterns: true } }),
     laag(3.7, 4, raam(1.4, 2.5, 0.5, { frame: KOZIJN, lintel: 'rollaag', panes: [4, 3] })), laag(3.0, 4, raam(1.4, 1.7, 0.5, { frame: KOZIJN, lintel: 'rollaag', panes: [4, 2] }))],
-    lijst({ brackets: true, h: 0.6, frieze: { h: 0.5, color: KOZIJN } }), { trim: KOZIJN, plinthH: 0.7, bulbs: true, chimneys: [0.45], letters: [{ text: 'HOTEL DE DOELEN', u: 0.5, v: 5.1, h: 0.95, style: { bg: null, fg: '#fff6df', neon: true } }] }),
+    lijst({ brackets: true, h: 0.6, frieze: { h: 0.5, color: KOZIJN } }), { trim: KOZIJN, plinthH: 0.7, bulbs: true, chimneys: [0.45], letters: [{ text: 'HOTEL DE DOELEN', u: 0.5, v: 5.1, h: 0.95, style: { bg: null, fg: '#fff6df', neon: true } }],
+    extra: (b, W) => {
+      ([[0.3, [0xae1c28, 0xf1f1ec, 0x21468b]], [0.52, [0xb32a25, 0xb32a25, 0xb32a25]], [0.74, [0xf1f1ec, 0x2f6b45, 0xf1f1ec]]] as [number, number[]][]).forEach(([f, c]) => {
+        const u = W * f; b.rod('trim', V(u, 5.7, 0.05), V(u, 7.3, 1.5), 0.028, 0xd8d8d2, 5);
+        c.forEach((k, i) => b.box('trim', u - 0.012, u + 0.012, 6.3 - i * 0.28, 6.58 - i * 0.28, 0.75, 1.45, k));
+      });
+    } }),
 ];
 
 /** De Drie Gezusters: het pand uit 1730 (36), Groote Griet (37), het smalle rode pand (38) en het hoekpand (39). */
@@ -72,7 +80,7 @@ export const drieGezusters: Placed[] = [
     laag(4.3, 3, raam(1.5, 3.1, 0.4, { lintel: 'rollaag', panes: [4, 3], frame: KOZIJN }), { door: { bay: 1, w: 1.3, h: 3.1, color: 0x1f3a2c, surround: KOZIJN, lanterns: true } }),
     laag(3.9, 3, raam(1.45, 2.5, 0.75, { lintel: 'rollaag', panes: [4, 3], frame: KOZIJN })), laag(2.4, 3, raam(1.35, 1.3, 0.6, { lintel: 'rollaag', panes: [4, 2], frame: KOZIJN }))],
     top('neck', 5.6, { nw: 1.55, cap: 'segment', win: raam(1.2, 1.5, 0.9, { panes: [4, 2], frame: KOZIJN }), year: '1730', coping: 0x4a403a, ornament: 'schild' }),
-    { trim: 0x8f8676, plinthH: 0.75, bulbs: true, letters: [{ text: 'Drie Gezusters', u: 0.52, v: 5.0, h: 1.15, style: BLAUWNEON }] }),
+    { trim: 0x8f8676, plinthH: 0.75, bulbs: true, extra: (b) => bronco(b, 0.15), letters: [{ text: 'Drie Gezusters', u: 0.52, v: 5.0, h: 1.15, style: BLAUWNEON }] }),
   G('dg37', [387.76, -144.76], [381.51, -143.89], 7.09, 12.4, ROOD, kroeg('GROOTE GRIET', { h: 4.3, frame: KOZIJN, panel: BORDEAUX, bays: 3, door: [1], style: { bg: '#3a1512', fg: '#ffd84a', font: 'serif' }, fasciaColor: 0x3a1512, awning: { color: 0x2c6b45, stripe: 0xf2eee2, depth: 1.5 } }), [
     laag(3.9, 3, raam(1.3, 2.7, 0.55, { lintel: 'rollaag', panes: [2, 2], frame: LIJST })), laag(3.4, 3, raam(1.3, 2.2, 0.5, { lintel: 'rollaag', panes: [2, 2], frame: LIJST }))],
     lijst({ brackets: true, h: 0.6, frieze: { h: 0.35, color: LIJST } }), { bulbs: true, lantern: true }),
@@ -87,23 +95,23 @@ export const drieGezusters: Placed[] = [
 ];
 
 const vin = (o: Partial<WindowStyle> = {}) => raam(1.6, 2.3, 0.5, { mid: false, panes: [2, 1], frame: 0x3a3e40, ...o });
-const coenders = [
-  laag(4.0, [raam(1.0, 2.2, 0.8, { panes: [3, 2], lintel: 'rollaag' }), raam(2.6, 3.1, 0.2, { erker: 0.65 })], raam(1, 2, 0.5)),
-  laag(3.7, [raam(1.0, 2.0, 0.8, { panes: [3, 2], lintel: 'rollaag' }), raam(2.6, 2.9, 0.2, { erker: 0.65 })], raam(1, 2, 0.5)), laag(3.2, 3, raam(1.15, 1.7, 0.7, { panes: [3, 2], lintel: 'rollaag' }))];
+/** Wapenschild boven de deur en het ijzeren hek voor de ramen. */
+function hooghoudt(b: Builder, W: number): void {
+  const mg = Math.min(0.5, W * 0.05), u = mg + 2.5 * (W - 2 * mg) / 3;
+  b.cylinder('trim', u, 3.45, 3.55, 0.08, 0.55, 0.55, 12, STEEN); b.cylinder('trim', u, 3.55, 4.25, 0.06, 0.38, 0.22, 10, STEEN);
+  b.box('trim', u - 0.22, u + 0.22, 3.62, 4.08, 0.3, 0.33, 0x3a4a40);
+  for (let x = 0.2; x < u - 0.9; x += 0.16) b.box('trim', x - 0.012, x + 0.012, 0, 0.95, 0.55, 0.575, 0x17191b);
+  b.box('trim', 0.2, u - 0.9, 0.88, 0.93, 0.54, 0.585, 0x17191b);
+}
 export const zuidwandWest: Placed[] = [
   G('gm40', [361.12, -137.3], [354.23, -134.46], 6.93, 12.1, 0xa8654f, pui('', { h: 3.9, bays: 3, frame: 0x6a2f22, classic: true }), [
     laag(3.6, 3, raam(1.25, 2.4, 0.5, { panes: [2, 1], lintel: 'rollaag' })), laag(3.2, 3, raam(1.25, 1.9, 0.5, { panes: [2, 1], lintel: 'rollaag' }))], lijst({ brackets: true, h: 0.55, frieze: { h: 0.35, color: LIJST } })),
-  G('gm41', [353.77, -134.23], [345.65, -129.56], 6.88, 13.8, 0x9b9a95, pui('', { bays: 3, h: 3.9, frame: 0x44494b }), [
-    laag(3.4, 6, vin({ w: 1.0 }), { pilasters: 0xb4b3ad }), laag(3.3, 6, vin({ w: 1.0 }), { pilasters: 0xb4b3ad }), laag(3.2, 6, vin({ w: 1.0 }), { pilasters: 0xb4b3ad })], { type: 'flat', h: 0.3 }, { mat: 'trim', trim: 0xb4b3ad }),
   G('gm42', [345.65, -129.56], [338.51, -126.56], 6.87, 12.9, 0x8a4738, undefined, [
-    laag(4.4, 3, raam(1.5, 2.6, 0.45, { panes: [2, 1], awning: [0x1f6b45] }), { door: { bay: 2, w: 1.15, h: 2.9, color: 0x1f3a2c, surround: 0xa79c88 } }), laag(4.0, 3, raam(1.5, 2.2, 0.7, { panes: [2, 1], awning: [0x4f7a34] })), laag(3.4, 3, raam(1.3, 1.5, 0.7, { panes: [2, 1] }))],
-    top('neck', 4.2, { nw: 1.35, cap: 'none', win: raam(1.1, 1.1, 0.5), coping: 0x7a4032 }), { plinthH: 0.35, bulbs: true, letters: [{ text: 'Café Hooghoudt', u: 0.42, v: 4.85, h: 0.8, style: { bg: null, fg: '#fff8e8', neon: true } }, { text: 'RESTAURANT', u: 0.5, v: 8.75, h: 0.75, style: { bg: null, fg: '#fff8e8', neon: true } }] }),
-  // Coendershuis (1929): erkers met glas-in-lood onder een brede witte dakrand
-  G('gm43', [338.74, -126.08], [332.98, -122.22], 6.92, 15.6, 0x6e4636, pui('COENDERSHUIS', { h: 4.1, bays: 2, frame: HOUT, style: goud }), coenders, lijst({ h: 0.4, out: 0.95 })),
-  G('gm44', [332.98, -122.22], [326.7, -119.73], 6.9, 15.6, 0x6e4636, pui('', { h: 4.1, bays: 2, frame: HOUT, style: goud }), coenders, lijst({ h: 0.4, out: 0.95 })),
+    laag(4.4, 3, raam(1.5, 2.6, 0.45, { panes: [2, 1], awning: [0x17181b] }), { door: { bay: 2, w: 1.15, h: 2.9, color: 0x1f3a2c, surround: 0xa79c88 } }), laag(4.0, 3, raam(1.5, 2.2, 0.7, { panes: [2, 1], awning: [0x17181b] })), laag(3.4, 3, raam(1.3, 1.5, 0.7, { panes: [2, 1] }))],
+    top('bell', 4.4, { win: raam(1.2, 1.3, 0.5, { panes: [2, 2] }), coping: STEEN, scroll: 0.22 }), { plinthH: 0.35, bulbs: true, extra: hooghoudt, letters: [{ text: 'BIRRA MORETTI', u: 0.5, v: 12.4, h: 0.75, style: neon('#ff4436', 'serif') }, { text: 'Café Hooghoudt', u: 0.42, v: 4.85, h: 0.8, style: { bg: null, fg: '#fff8e8', neon: true } }, { text: 'RESTAURANT', u: 0.5, v: 8.75, h: 0.75, style: { bg: null, fg: '#fff8e8', neon: true } }] }),
   G('gm45', [326.19, -120.15], [321.52, -117.35], 6.81, 13.6, 0xa06a4e, pui('', { bays: 3, h: 4.1, frame: 0x7d7a8c, panel: 0x7d7a8c }), [
     laag(4.2, 3, raam(1.2, 2.7, 0.7, { panes: [1, 1], frame: 0x8f8ca0, surround: 0x8f8ca0 })), laag(3.6, 3, raam(1.2, 2.4, 0.3, { panes: [1, 1], frame: 0x8f8ca0, surround: 0x8f8ca0 }))], lijst({ h: 0.65, frieze: { h: 0.4, color: 0x8f8ca0 }, dormers: 1 }), { trim: 0x8f8ca0 }),
-  G('gm46', [321.76, -116.93], [316.63, -113.85], 6.83, 11.8, WIT, pui('', { bays: 2, frame: 0xd9d4c6, awning: { color: 0xa3271f, depth: 1.1 } }), [
+  G('gm46', [321.76, -116.93], [316.63, -113.85], 6.83, 11.8, WIT, pui('', { bays: 2, frame: 0xd9d4c6 }), [
     laag(3.4, 3, raam(1.05, 2.1, 0.5, { lintel: 'keystone', frame: 0x53616b })), laag(3.1, 3, raam(1.05, 1.8, 0.5, { lintel: 'keystone', frame: 0x53616b }))], lijst({ h: 0.5, brackets: true }), { mat: 'trim', quoins: true }),
 ];
 /** Café Der Witz: het smalle rode pandje met halsgevel uit 1669. */

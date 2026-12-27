@@ -14,7 +14,7 @@ const OFF = 0.4;
 const T = 0.3; // dikte van de schil
 
 /** Schuift een reeks BAG-hoeken naar buiten en laat de vlakken op de hoeken precies op elkaar aansluiten. */
-function chain(points: [number, number][], g: number[], draws: Face['draw'][]): Face[] {
+export function chain(points: [number, number][], g: number[], draws: Face['draw'][]): Face[] {
   const normal = (i: number): [number, number] => {
     const dx = points[i + 1][0] - points[i][0], dz = points[i + 1][1] - points[i][1], L = Math.hypot(dx, dz);
     return [-dz / L, dx / L];
@@ -27,11 +27,11 @@ function chain(points: [number, number][], g: number[], draws: Face['draw'][]): 
   return draws.map((draw, i) => ({ a: corner(i), b: corner(i + 1), g: g[i], draw }));
 }
 
-const rect = (u0: number, u1: number, v0: number, v1: number): Pt[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+export const rect = (u0: number, u1: number, v0: number, v1: number): Pt[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 const arch = (u0: number, u1: number, v0: number, top: number): Pt[] => [[u0, v0], [u1, v0], ...arcTop(u0, u1, top - (u1 - u0) / 2, 'round', 8)];
 
 /** De muur zelf met zijn gaten, plus de zijkanten van de schil en de voet onder de stoep. */
-function wall(b: Builder, W: number, top: number, holes: Pt[][], color: RGB, plinth: RGB): void {
+export function wall(b: Builder, W: number, top: number, holes: Pt[][], color: RGB, plinth: RGB): void {
   const outline = rect(0, W, 0, top);
   b.poly('brick', outline, holes, 0, color);
   b.band('brick', outline, -T, 0, false, color);
@@ -43,7 +43,7 @@ interface Glas {
   cols?: number; rails?: number[]; glass?: RGB;
 }
 /** Dagkant, kozijn, roeden en glas in een gat. */
-function glazing(b: Builder, hole: Pt[], o: Glas, r: () => number, pub = false): void {
+export function glazing(b: Builder, hole: Pt[], o: Glas, r: () => number, pub = false): void {
   const d = o.depth ?? 0.18;
   const us = hole.map((p) => p[0]), vs = hole.map((p) => p[1]);
   const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
@@ -59,7 +59,7 @@ function glazing(b: Builder, hole: Pt[], o: Glas, r: () => number, pub = false):
 }
 
 /** Spijlenhek: boven- en onderregel met dunne staven. */
-function railing(b: Builder, u0: number, u1: number, v0: number, v1: number, w: number, color: RGB, step = 0.14): void {
+export function railing(b: Builder, u0: number, u1: number, v0: number, v1: number, w: number, color: RGB, step = 0.14): void {
   b.box('trim', u0, u1, v1 - 0.05, v1, w - 0.03, w + 0.03, color);
   b.box('trim', u0, u1, v0, v0 + 0.04, w - 0.02, w + 0.02, color);
   for (let i = 0, n = Math.max(2, Math.round((u1 - u0) / step)); i <= n; i++) {

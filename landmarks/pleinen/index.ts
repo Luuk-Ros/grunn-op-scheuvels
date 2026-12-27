@@ -5,6 +5,7 @@ import { facade } from './facade';
 import * as D from './decor';
 import * as G from './gevels';
 import * as O from './oost';
+import * as Z from './zuid';
 import { grond } from './grond';
 
 export interface Landmark {
@@ -103,6 +104,22 @@ const terrasLights = (b: Builder, y: (x: number, z: number) => number, o: [numbe
   });
 };
 
+// ---------- terrassen van Grand Theatre, Werkman en Hooghoudt ----------
+const zuidTerras: Item[] = [];
+// trapgat van Bronco, zodat je er niet doorheen loopt
+zuidTerras.push(it(394.1, -146.3, 0.3, 2.4, 1.2, 1, () => {}));
+{
+  const tafels = (x: number, z: number, r: number, n: number) => { for (let i = 0; i < n; i++) zuidTerras.push(it(x + (i - (n - 1) / 2) * 1.5 * Math.cos(r), z - (i - (n - 1) / 2) * 1.5 * Math.sin(r), i, 0.8, 0.8, 1, (b) => D.table(b, i + 11))); };
+  const scherm = (x: number, z: number, r: number, naam: string, kleur?: number) => zuidTerras.push(it(x, z, r, 0.3, 0.3, 3, (b) => Z.zonnescherm(b, naam, kleur)));
+  // Grand Theatre: twee parasols voor de gevel
+  for (const x of [421.5, 409.5]) { scherm(x, -150.4, Math.PI - 0.07, 'GRAND THEATRE'); tafels(x, -150.2, Math.PI - 0.07, 2); }
+  // Werkman en Hooghoudt, met de zitmuur aan de pleinkant
+  const r = Math.atan2(-7.6, -15.3) , zuidwest = (x: number, z: number, naam: string) => { scherm(x, z, r, naam); tafels(x, z, r, 3); };
+  zuidwest(347.6, -136.3, 'WERKMAN');
+  zuidwest(340.4, -132.4, 'HOOGHOUDT');
+  for (const [x, z] of [[346.3, -139.7], [338.6, -135.7]] as const) zuidTerras.push(it(x, z, r, 5, 0.9, 0.85, (b) => Z.zitmuur(b, 5)));
+}
+
 // ---------- Vismarkt: twee rijen marktkramen, fietsen en lantaarns ----------
 const vismarktItems: Item[] = [], straat: Item[] = [], bomen: Item[] = [];
 {
@@ -130,6 +147,9 @@ export const landmarks: Landmark[] = [
   row('grote-markt-zuid-1', 'Grote Markt, Grand Theatre', G.zuidwand),
   row('grote-markt-zuid-2', 'Grote Markt, zuidzijde', G.zuidwandWest),
   row('grote-markt-zuid-3', 'Grote Markt, zuidwesthoek', G.zuidwandGuldenstraat),
+  faces('snack-hoek', 'Snack Hoek', Z.snackHoek),
+  faces('werkman', 'Werkman', Z.werkman),
+  faces('sostrene-grene', 'Søstrene Grene', Z.grene),
   row('grote-markt-noord', 'Grote Markt, noordzijde', G.noordwand),
   faces('vindicat', 'Mutua Fides', O.vindicat),
   faces('market-hotel', 'The Market Hotel', O.marketHotel, O.hotelBlok),
@@ -147,6 +167,7 @@ export const landmarks: Landmark[] = [
   row('concerthuis', 'Het Concerthuis', G.poelestraat),
   square('grote-markt', 'Grote Markt', TREE, groteMarktItems),
   square('terras-drie-gezusters', 'Terras van De Drie Gezusters', [388, -153], terras, terrasLights),
+  square('terras-grote-markt-zuid', 'Terrassen aan de zuidkant', [375, -145], zuidTerras),
   square('vismarkt', 'Vismarkt', [165, -21], vismarktItems),
   square('vismarkt-straat', 'Vismarkt, fietsen en banken', [165, -21], straat),
   square('vismarkt-bomen', 'Bomen op de Vismarkt', [165, -21], bomen),
