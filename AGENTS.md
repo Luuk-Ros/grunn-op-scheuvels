@@ -1,0 +1,54 @@
+# Instructions for AI assistants
+
+You are helping someone work on **Grunn op scheuvels**: skating through a wintry Groningen in the browser
+(Three.js, TypeScript, Vite). Start here, then read only the files your task needs. Answer in the language of the person
+you help. Documentation is in English; code comments and many names in the code are in Dutch.
+
+## Where things are
+| folder | contents | read first |
+|---|---|---|
+| `game/` | controls, collision, menu, map, museum, tests | `game/README.md` |
+| `data/` | map data in `data/out/` and the scripts that make it | `data/README.md` |
+| `landmarks/` | hand-built buildings and bridges, one folder per area | the folder's `README.md` |
+| `look/` | ice, snow, light, facades, people | `look/README.md` |
+| `audio/` | sound computed in the browser, spoken stories | `audio/README.md` |
+
+`docs/ARCHITECTURE.md` is the contract between these parts. `docs/NEW-AREA.md` explains how to add a building or an area.
+`docs/TASKS.md` lists things to pick up.
+
+## Commands
+Run these in `game/`. Needs Node 22 or newer.
+
+```sh
+npm ci
+npm run bake                 # builds public/world/ from ../data/out; again after changing data or bodies
+npm run dev                  # http://localhost:5173
+npm run build && npm test    # type check, build, and a headless play-through (needs Chrome or Chromium)
+```
+
+If Chrome is not found, set `CHROMIUM=/path/to/chrome`.
+
+## Look at your own work
+Code that type-checks can still look wrong, so take screenshots and look at them before you say it is done.
+
+- `?x=..&z=..` in the address drops the player at that spot without the start screen.
+- `node tools/beeld.mjs <folder>` (after `build`) takes pictures from fixed viewpoints; `--only vismarkt` picks some,
+  and you can add a viewpoint in that file.
+- `npm run bot` (after `build`) walks the whole map and reports where the player gets stuck.
+
+## Positions
+Metres. `x = RD_x - 233500`, `z = -(RD_y - 581800)`, `y` = height above NAP. Footprints, BAG building ids and heights are
+in `data/out/buildings.json`.
+
+## Adding or improving a building
+1. Ask for real photos of the real place: square to the facade, from pavement to roof, plus details.
+2. Follow the existing code in the nearest `landmarks/` folder. Models are built in code and textures drawn on a canvas.
+3. Compare screenshots from street level with the photos. For a bridge, also look from below, from the ice.
+
+## Rules
+- Only own work or open data whose licence allows it. No Google Street View or Google Maps material, nothing from other
+  games. Photos are reference only: don't commit them or use them as textures. Add a new source to `CREDITS.md`.
+- No logos or advertising of companies or clubs without permission, and no recognisable real people.
+- Never commit keys, tokens, `.env` files or personal data.
+- Keep pull requests small: one building, one place or one fix, with a screenshot. See `CONTRIBUTING.md`.
+- Say honestly what you checked and what is a guess.

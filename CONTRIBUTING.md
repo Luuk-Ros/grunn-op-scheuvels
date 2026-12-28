@@ -1,5 +1,7 @@
 # Contributing
 
+Working with an AI assistant? Point it at [AGENTS.md](AGENTS.md).
+
 1. Pick an [issue](https://github.com/Luuk-Ros/grunn-op-scheuvels/issues) or open one with your idea. For anything big,
    say what you are going to do first, so nobody does the same work twice.
 2. Fork the repo and keep your pull request small: one building, one place or one fix at a time. Add a screenshot.

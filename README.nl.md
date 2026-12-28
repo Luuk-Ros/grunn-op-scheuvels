@@ -8,6 +8,10 @@
 
 ![Beelden uit het spel](docs/beeld/trailer.webp)
 
+**Een project van mens en AI samen.** Een groot deel van het spel is met Claude geschreven, aangestuurd door iemand die
+door de eigen stad wilde schaatsen. Zo hopen we ook dat het groeit: jij brengt het idee, de foto's van jouw straat en een
+kritische blik, je AI-assistent helpt met bouwen. Geen programmeerervaring? Probeer het gewoon.
+
 ## Zelf draaien
 Node 22 of nieuwer.
 
@@ -24,7 +28,8 @@ of help met de grote: **schaatsen van de stad naar de Euroborg**. De documentati
 in het Nederlands schrijven mag gewoon. Forken om je eigen versie te maken mag ook.
 
 ## Werken met een AI-assistent
-Een groot deel van het spel is met Claude geschreven. Zo werkte het:
+**🤖 Wijs je AI hierheen: [AGENTS.md](AGENTS.md).** Daarin leest je assistent waar alles staat, hoe die het eigen werk
+controleert en wat de regels zijn. Zo werkte het:
 
 1. **Verzamel foto's van het pand.** Echte foto's van de plek werken het beste. Maak ze zelf, zo recht mogelijk voor de
    gevel, van stoep tot dak, plus een paar details. Of gebruik vrij te gebruiken foto's, bijvoorbeeld van Wikimedia
