@@ -8,8 +8,8 @@
 
 ![Beelden uit het spel](docs/beeld/trailer.webp)
 
-**Een project van mens en AI samen.** Een groot deel van het spel is met Claude geschreven, aangestuurd door iemand die
-door de eigen stad wilde schaatsen. Zo hopen we ook dat het groeit: jij brengt het idee, de foto's van jouw straat en een
+**Een project van mens en AI samen.** Een groot deel van het spel is met Claude geschreven, aangestuurd door
+de maker. Zo hopen we ook dat het groeit: jij brengt het idee, de foto's van jouw straat en een
 kritische blik, je AI-assistent helpt met bouwen. Geen programmeerervaring? Probeer het gewoon.
 
 ## Zelf draaien

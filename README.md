@@ -12,8 +12,8 @@ The city is built from Dutch open map data, with landmarks and bridges recreated
 the Forum, Der Aa-kerk, the Grote Markt and more. Three.js, TypeScript and Vite. Desktop and phone, Dutch and English.
 (*Scheuvels* is the Gronings word for skates.)
 
-**A project by people and AI together.** Much of the game was written with Claude, directed by a person who wanted to
-skate through their own city. That is also how we hope it grows: you bring the idea, the photos of your street and a
+**A project by people and AI together.** Much of the game was written with Claude, directed by its maker. That is also
+how we hope it grows: you bring the idea, the photos of your street and a
 critical eye, your AI assistant helps you build it. No coding experience? Give it a try.
 
 ## Run it yourself
