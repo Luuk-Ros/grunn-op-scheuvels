@@ -1,4 +1,5 @@
 /** Keyboard (WASD, arrows, shift, space, E) and dragging to look around. */
+const HOLD_MS = 300;
 export class Input {
   private readonly down = new Set<string>();
   private readonly hits = new Set<string>();
@@ -6,9 +7,10 @@ export class Input {
   /** Thumb stick on a touch screen: x to the right, y towards the player, -1..1. */
   readonly stick = { x: 0, y: 0 }; running = false;
   private on = true;
+  private shiftAt = -1; private shiftWasRunning = false;
   /** Off while a menu is open. */
   get enabled() { return this.on; }
-  set enabled(v: boolean) { this.on = v; if (!v) { this.down.clear(); this.hits.clear(); this.stick.x = this.stick.y = 0; } }
+  set enabled(v: boolean) { this.on = v; if (!v) { this.down.clear(); this.hits.clear(); this.stick.x = this.stick.y = 0; this.shiftAt = -1; } }
   press(code: string) { if (this.on) this.hits.add(code); }
 
   constructor(el: HTMLElement) {
@@ -16,11 +18,21 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !this.on || (e.target as HTMLElement).tagName === 'INPUT' || !used.test(e.code)) return;
       e.preventDefault();
-      if (!e.repeat) this.hits.add(e.code);
+      if (!e.repeat) {
+        this.hits.add(e.code);
+        if (e.code.startsWith('Shift') && this.shiftAt < 0) { this.shiftAt = performance.now(); this.shiftWasRunning = this.running; }
+      }
       this.down.add(e.code);
     });
-    addEventListener('keyup', (e) => this.down.delete(e.code));
-    addEventListener('blur', () => this.down.clear());
+    addEventListener('keyup', (e) => {
+      this.down.delete(e.code);
+      if (e.code.startsWith('Shift') && this.shiftAt >= 0 && !this.any('ShiftLeft', 'ShiftRight')) {
+        const held = performance.now() - this.shiftAt >= HOLD_MS;
+        this.shiftAt = -1;
+        this.running = held ? false : !this.shiftWasRunning;
+      }
+    });
+    addEventListener('blur', () => { this.down.clear(); this.shiftAt = -1; });
     let id = -1, x = 0, y = 0;
     el.addEventListener('pointerdown', (e) => { id = e.pointerId; x = e.clientX; y = e.clientY; el.setPointerCapture(id); });
     el.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.dragX += e.clientX - x; this.dragY += e.clientY - y; x = e.clientX; y = e.clientY; });
