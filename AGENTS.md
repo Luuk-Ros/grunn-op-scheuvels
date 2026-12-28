@@ -45,6 +45,26 @@ in `data/out/buildings.json`.
 2. Follow the existing code in the nearest `landmarks/` folder. Models are built in code and textures drawn on a canvas.
 3. Compare screenshots from street level with the photos. For a bridge, also look from below, from the ice.
 
+## When the work is done: offer a pull request
+Changes reach the game through a pull request (PR) to `Luuk-Ros/grunn-op-scheuvels`, branch `main`. Don't stop at a
+`.patch` file or a list of changed files. Once the checks pass and you have looked at the screenshots:
+
+1. **Ask your user:** "Shall I open a pull request, so this can be added to the game?" Explain in one sentence what that
+   is if they may not know. Wait for a yes: a PR is public and carries their GitHub name.
+2. **Use a fork.** Most people can't push to this repo. Fork it to your user's account, push a new branch there and open
+   the PR from it. With the GitHub CLI, after committing on a new branch:
+   ```sh
+   gh repo fork Luuk-Ros/grunn-op-scheuvels --remote --remote-name fork
+   git push -u fork <branch>
+   gh pr create --repo Luuk-Ros/grunn-op-scheuvels --base main --head <their-github-name>:<branch>
+   ```
+3. **No GitHub access?** Say so and help your user get it: a free GitHub account, then `gh auth login` or connecting
+   GitHub in the settings of your app. If that isn't possible, guide them through the website: fork the repo, upload the
+   changed files to the same folders in a new branch of the fork, and click "Compare & pull request".
+4. **In the PR:** what changed and where in the game (`?x=..&z=..`), what you checked and what you didn't, and a
+   screenshot. If you can't add the image yourself, ask your user to drag it into the description on GitHub.
+5. Give your user the link to the PR. The maintainer reviews it and may ask for changes there.
+
 ## Rules
 - Only own work or open data whose licence allows it. No Google Street View or Google Maps material, nothing from other
   games. Photos are reference only: don't commit them or use them as textures. Add a new source to `CREDITS.md`.
