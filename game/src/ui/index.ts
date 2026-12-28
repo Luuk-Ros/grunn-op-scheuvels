@@ -77,7 +77,7 @@ export class UI {
   <div class="postzegels" role="group" data-l="spots">${spots.map((s) => `<button class="zegel" data-id="${s.id}"><span class="papier"><img alt="" src="${stamps[`./plekken/${s.id}.webp`] ?? ''}"><b></b></span><svg class="stempel" viewBox="0 0 100 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="16"/><path d="M58 18q6-5 12 0t12 0 12 0M58 27q6-5 12 0t12 0 12 0M58 36q6-5 12 0t12 0 12 0M58 45q6-5 12 0t12 0 12 0"/><text x="30" y="34">GRUNN</text></svg></button>`).join('')}</div>
 </div></section>
 <section id="spelbeeld" hidden>
-  <div id="hud"><div id="plaats"></div><div id="snelheid"><b>0</b> <span data-t="speed"></span></div></div>
+  <div id="hud"><div id="plaats"></div><div id="snelheid"><b>0</b> <span data-t="speed"></span></div><button type="button" id="snel" data-l="run" aria-pressed="false" hidden>${icons.run}<span data-t="run"></span></button></div>
   <div id="tip" role="status"></div>
   <nav id="knoppen"><button class="rond" id="tijd" data-l="time"></button><button class="rond" id="geluid" data-l="sound" hidden></button><button class="rond" id="open-menu" data-l="menu">${icons.menu}</button></nav>
   <button id="open-kaart" data-l="openMap"><canvas id="minimap"></canvas></button>
@@ -107,6 +107,7 @@ export class UI {
     this.root.addEventListener('click', (e) => this.click(e.target as HTMLElement));
     addEventListener('keydown', (e) => this.key(e));
     for (const [q, ev] of [['#begin', () => this.start()], ['#open-menu', () => this.show('menu')], ['#open-kaart', () => this.show('kaart')], ['#tijd', () => this.nextTime()], ['#geluid', () => this.toggleSound()], ['#andere-taal', () => setLanguage(language() === 'nl' ? 'en' : 'nl')]] as const) this.find(q).addEventListener('click', ev);
+    this.find('#snel').addEventListener('click', (e) => { if (!this.game) return; this.game.input.running = !this.game.input.running; (e.currentTarget as HTMLElement).blur(); });
     onLanguage(() => this.refresh()); this.refresh(); this.progress(0);
     this.find('#laden').hidden = tests; for (const q of ['#start', '#spelbeeld']) this.find(q).inert = !tests;
     if (direct) { this.show('spel'); this.find('#start').hidden = true; } else this.show('start');
@@ -244,7 +245,7 @@ export class UI {
     const told = this.story.story; if (told && (this.view === 'start' || Math.hypot(told.at[0] - x, told.at[1] - z) > 9)) this.story.close();
     if (this.view === 'start') return;
     const board = !this.indoors && !this.story.story && storyNear(x, z) !== null;
-    this.hud!.update(dt, g.player, board, this.indoors?.name); this.mini!.update(x, z, g.player.heading); this.touch?.update(g.player, board);
+    this.hud!.update(dt, g.player, board, this.indoors?.name, g.input.fast); this.mini!.update(x, z, g.player.heading); this.touch?.update(g.player, board);
     if ((this.stampWait -= dt) < 0) {
       this.stampWait = 0.5; const s = spots.find((q) => !this.visited.has(q.id) && Math.hypot(q.at[0] - x, q.at[1] - z) < 28);
       if (s) { this.visited.add(s.id); store.set('stempels', [...this.visited].join()); this.hud!.say(this.visited.size === spots.length ? t('allStamped') : `${t('stamped')}: ${spotName(s)} (${this.visited.size}/${spots.length})`, 4); this.refresh(); }

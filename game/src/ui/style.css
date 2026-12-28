@@ -105,6 +105,8 @@ kbd + kbd { margin-left: 4px; }
 #plaats:empty { display: none; }
 #snelheid { font-weight: 600; text-shadow: 0 1px 6px #0b1636b3; white-space: nowrap; }
 #snelheid b { font: 600 40px/1 "Barlow", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#snel { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 10px !important; border-radius: 17px; background: var(--goud) !important; color: var(--inkt) !important; font-size: 14px; font-weight: 700; box-shadow: 0 4px 16px #0b163655; white-space: nowrap; }
+#snel svg { width: 18px; height: 18px; }
 #knoppen { position: absolute; top: max(18px, env(safe-area-inset-top)); right: var(--rechts); display: flex; gap: 8px; }
 #open-kaart { position: absolute; right: var(--rechts); bottom: calc(var(--onder) + 26px); width: clamp(120px, 25vmin, 196px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 4px var(--sneeuw), 0 8px 26px #0b163673; transition: transform .2s; }
 #open-kaart:hover { transform: scale(1.03); }
@@ -124,6 +126,7 @@ kbd + kbd { margin-left: 4px; }
 #stap { height: 62px; padding: 0 20px !important; border-radius: 31px; background: var(--goud) !important; color: var(--inkt) !important; font-weight: 700; }
 .aanraken #open-kaart { bottom: auto; top: calc(max(18px, env(safe-area-inset-top)) + 62px); width: 112px; }
 .aanraken #hud { bottom: auto; top: max(18px, env(safe-area-inset-top)); }
+.aanraken #snel { display: none; }
 .aanraken #hud { gap: 12px; }
 .aanraken #plaats { font-size: 18px; padding: 7px 14px; } .aanraken #snelheid b { font-size: 28px; }
 .aanraken #tip { top: calc(max(18px, env(safe-area-inset-top)) + 62px); left: var(--rand); transform: none; max-width: calc(100vw - 190px); text-align: left; padding: 9px 14px; font-size: 15px; }

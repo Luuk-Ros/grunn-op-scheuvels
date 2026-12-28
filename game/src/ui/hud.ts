@@ -11,15 +11,16 @@ export class Hud {
   private wait = 0; private walked = 0; private ran = 0; private moved = 0; private note = 0;
   private hintsLeft = { up: 3, down: 3 }; private last: 'up' | 'down' | null = null;
   /** Has been inside the museum. */ private welcomed = false;
-  private readonly place: HTMLElement; private readonly speed: HTMLElement; private readonly tip: HTMLElement;
+  private readonly place: HTMLElement; private readonly speed: HTMLElement; private readonly tip: HTMLElement; private readonly fast: HTMLElement;
 
   constructor(private readonly data: WorldData, root: HTMLElement, private readonly touch: boolean) {
-    this.place = root.querySelector('#plaats')!; this.speed = root.querySelector('#snelheid b')!; this.tip = root.querySelector('#tip')!;
+    this.place = root.querySelector('#plaats')!; this.speed = root.querySelector('#snelheid b')!; this.tip = root.querySelector('#tip')!; this.fast = root.querySelector('#snel')!;
   }
   /** Shows a message for a few seconds, ahead of the hints. */
   say(text: string, seconds = 4) { this.tip.textContent = text; this.tip.classList.add('aan', 'nieuws'); this.note = seconds; }
 
-  update(dt: number, p: Player, story = false, hall: string | null = null) {
+  update(dt: number, p: Player, story = false, hall: string | null = null, fast = false) {
+    if (this.fast.hidden === fast) { this.fast.hidden = !fast; this.fast.setAttribute('aria-pressed', String(fast)); }
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.15; if (hall !== null) this.welcomed = true;
     const speed = String(Math.round(p.speed * 3.6)); if (this.speed.textContent !== speed) this.speed.textContent = speed;
