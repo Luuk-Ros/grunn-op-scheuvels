@@ -63,7 +63,10 @@ and what the rules are. Open the repo with your assistant and tell it what you w
 **4. Check it yourself.** Walk around it, look up at it, and for a bridge also look from below, from the ice. Expect a
 few rounds. Say concretely what is wrong ("the windows are too wide", "the gable is a stepped gable").
 
-**5. Keep pull requests small:** one building or one fix, with a screenshot.
+**5. Let your assistant open the pull request.** That is how your work gets into the game. When you are happy with it, say:
+"Open a pull request to Luuk-Ros/grunn-op-scheuvels." You need a free GitHub account that your assistant can use;
+[AGENTS.md](AGENTS.md) tells it how, and what to do without access. Keep it small: one building or one fix, with a
+screenshot.
 
 `node tools/beeld.mjs <folder>` (in `game/`) makes pictures from fixed viewpoints, and `npm run bot` walks the whole map
 and reports where you get stuck.

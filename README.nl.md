@@ -39,7 +39,10 @@ controleert en wat de regels zijn. Zo werkte het:
 3. **Vraag één pand tegelijk** en laat de assistent zelf schermbeelden maken, vergelijken met je foto's en verbeteren
    tot het klopt. Laat daarna `npm run build && npm test` draaien.
 4. **Kijk zelf:** loop eromheen, kijk omhoog, en bekijk een brug ook van onderen. Zeg concreet wat er niet klopt.
-5. **Houd pull requests klein:** één pand of één fout, met een schermbeeld.
+5. **Laat je assistent de pull request maken.** Zo komt jouw werk in het spel. Ben je tevreden, zeg dan: "Maak een pull
+   request naar Luuk-Ros/grunn-op-scheuvels." Je hebt een gratis GitHub-account nodig waar je assistent bij kan; in
+   [AGENTS.md](AGENTS.md) staat hoe het werkt, ook zonder toegang. Houd het klein: één pand of één fout, met een
+   schermbeeld.
 
 ## Licentie
 Code: [MIT](LICENSE). Eigen modellen, teksten en plaatjes: [CC BY 4.0](LICENSE-CONTENT.md). Van anderen:

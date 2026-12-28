@@ -1,11 +1,12 @@
 # Contributing
 
-Working with an AI assistant? Point it at [AGENTS.md](AGENTS.md).
+Working with an AI assistant? Point it at [AGENTS.md](AGENTS.md). It can open the pull request for you.
 
 1. Pick an [issue](https://github.com/Luuk-Ros/grunn-op-scheuvels/issues) or open one with your idea. For anything big,
    say what you are going to do first, so nobody does the same work twice.
 2. Fork the repo and keep your pull request small: one building, one place or one fix at a time. Add a screenshot.
 3. Check in `game/`: `npm run bake && npm run build && npm test`.
+4. Push to a branch in your fork and open a pull request to `main` here. Please don't send loose patch files.
 
 Rules:
 - Only your own work, or open data whose licence allows it. No photos as textures, no models taken from Google Maps or
