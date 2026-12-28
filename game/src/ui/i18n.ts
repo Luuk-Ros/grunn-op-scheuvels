@@ -32,7 +32,7 @@ const words = {
   tipMuseum: ['Loop door de deuren het museum in', 'Walk through the doors into the museum'],
   up: ['Kade op', 'Step up'], down: ['Het ijs op', 'Onto the ice'], run: ['Rennen', 'Run'], jump: ['Springen', 'Jump'], stick: ['Bewegen', 'Move'],
   tipStory: ['Druk op E om het verhaal van deze plek te beluisteren', 'Press E for the story of this place'], story: ['Luister', 'Story'],
-  storyHint: ['Kies een verhaal en je staat bij het bord', 'Pick a story and you are next to its sign'], storyListen: ['Laat voorlezen', 'Listen (in Dutch)'], storyStop: ['Stop met voorlezen', 'Stop the voice'],
+  storyHint: ['Kies een verhaal en je staat bij het bord', 'Pick a story and you are next to its sign'], storyListen: ['Laat voorlezen', 'Listen (in Dutch)'], storyFailed: ['De stem kon niet worden afgespeeld.', 'The voice could not be played.'], storyStop: ['Stop met voorlezen', 'Stop the voice'],
   speed: ['km/u', 'km/h'], minimap: ['Minimap', 'Minimap'],
 } satisfies Record<string, [string, string]>;
 export type Word = keyof typeof words;
