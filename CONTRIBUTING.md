@@ -14,7 +14,8 @@ Rules:
 - No logos or advertising of companies or clubs without permission. No recognisable real people.
 - By sending a pull request you license your contribution like the rest (code MIT, own content CC BY 4.0).
 
-A pull request that touches the build, dependencies, scripts or settings gets the label `sensitive files` automatically.
-That is not a problem, only a sign that it needs a closer look. Leave those files out if your change doesn't need them.
+A pull request that touches the build, dependencies, scripts or settings gets the label `sensitive files` automatically,
+usually within half an hour. That is not a problem, only a sign that it needs a closer look. Leave those files out if
+your change doesn't need them.
 
 Write issues and pull requests in English or Dutch.

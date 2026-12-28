@@ -2,15 +2,17 @@
 # scripts, workflows, site settings or the instructions for AI assistants. It is a reminder to read that one closely.
 # A pull request without the label can still contain bad code, so it is not a stamp of approval.
 #
-# pull_request_target runs with write access, also for pull requests from forks. So this must NEVER check out, build or
-# run anything from the pull request. It only asks GitHub for the names of the changed files.
+# It runs on a timer, always from main, and looks at every open pull request. So the label can take a while to appear.
+# GitHub blocks the event that would react at once (pull_request_target) in public repos, because it is easy to misuse.
+# This must NEVER check out, build or run anything from a pull request. It only asks GitHub for the names of the files.
 name: Sensitive files
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
 permissions: {}
 concurrency:
-  group: sensitive-files-${{ github.event.pull_request.number }}
+  group: sensitive-files
 jobs:
   label:
     runs-on: ubuntu-latest
@@ -19,25 +21,30 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
-      PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
-      LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+      REPO: repos/${{ github.repository }}
       # Ordinary places for a contribution. Everything outside them counts as sensitive, so a new kind of file does too.
       ORDINARY: ^"((landmarks|look|audio|docs|data/out|game/src|game/public/tex)/|game/(README\.md|public/(og\.jpg|icoon\.png|licenties\.txt))"|(README|README\.nl|CONTRIBUTING|CREDITS)\.md")
       # Sensitive wherever they are: scripts that run on a computer, packages, settings, hidden files, AI instructions.
       ALWAYS: (\.(mjs|cjs|py|sh|ya?ml|toml|html)"$|/tools/|/scripts/|package[^/]*\.json"$|tsconfig[^/]*\.json"$|\.config\.|["/]\.|(AGENTS|CLAUDE)[^/]*\.md"$)
     steps:
-      - name: Compare the file names and set the label
+      - name: Compare the file names and set the labels
         shell: bash
         run: |
-          # One name per line, in JSON quotes, so a strange file name stays plain text. A moved file counts twice.
-          gh api --paginate "$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty) | tojson' > names
-          found=$( (grep -vE "$ORDINARY" names || true; grep -iE "$ALWAYS" names || true) | sort -u)
-          # GitHub lists at most 3000 files, so a larger pull request always gets the label.
-          total=$(gh api "$PR" --jq .changed_files)
-          if [ -n "$found" ] || [ "$total" -ge 3000 ]; then
-            printf 'Sensitive:\n%s\n' "$found"
-            gh api -X POST "$LABELS" -f 'labels[]=sensitive files' --silent
-          else
-            echo 'Nothing sensitive.'
-            if gh api "$LABELS" --jq '.[].name' | grep -qx 'sensitive files'; then gh api -X DELETE "$LABELS/sensitive%20files" --silent; fi
-          fi
+          check() {
+            local pr="$REPO/pulls/$1" labels="$REPO/issues/$1/labels" found total
+            # One name per line, in JSON quotes, so a strange file name stays plain text. A moved file counts twice.
+            gh api --paginate "$pr/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty) | tojson' > names
+            found=$( (grep -vE "$ORDINARY" names || true; grep -iE "$ALWAYS" names || true) | sort -u)
+            # GitHub lists at most 3000 files, so a larger pull request always gets the label.
+            total=$(gh api "$pr" --jq .changed_files)
+            gh api "$labels" --jq '.[].name' > current
+            if [ -n "$found" ] || [ "$total" -ge 3000 ]; then
+              printf 'Pull request %s, sensitive:\n%s\n' "$1" "$found"
+              grep -qx 'sensitive files' current || gh api -X POST "$labels" -f 'labels[]=sensitive files' --silent
+            else
+              echo "Pull request $1: nothing sensitive."
+              if grep -qx 'sensitive files' current; then gh api -X DELETE "$labels/sensitive%20files" --silent; fi
+            fi
+          }
+          gh api --paginate "$REPO/pulls?state=open&per_page=100" --jq '.[].number' > open
+          while read -r number; do check "$number"; done < open
