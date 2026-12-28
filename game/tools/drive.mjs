@@ -346,5 +346,14 @@ check('20 minuten willekeurig spelen', !roam.inside && !roam.fallen && !roam.out
 const info = await run(() => { spel.player.placeOnIce(-205, 60, 0); spel.frame(1 / 60); spel.renderer.info.reset(); spel.draw(1 / 60); const i = spel.renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries }; });
 console.log('tekenwerk', JSON.stringify(info));
 check('geen fouten in de browser', !errors.length, errors.slice(0, 5).join(' | '));
+// After the line above, because a refused address is an error in the browser too.
+const refused = await run(async () => {
+  const seen = new Set(); document.addEventListener('securitypolicyviolation', (e) => { if (e.disposition === 'enforce') seen.add(e.effectiveDirective); });
+  await fetch('https://example.com/').catch(() => {});
+  const script = document.createElement('script'); script.src = 'https://example.com/x.js'; document.head.append(script);
+  const inline = document.createElement('script'); inline.textContent = 'window.ingebroken = true'; document.head.append(inline);
+  await new Promise((r) => setTimeout(r, 500)); return { seen: [...seen], broken: !!window.ingebroken };
+});
+check('andere adressen en losse scripts geweigerd', refused.seen.includes('connect-src') && refused.seen.includes('script-src-elem') && !refused.broken, refused.seen.join(', '));
 await browser.close(); await server.close();
 process.exit(failed ? 1 : 0);
