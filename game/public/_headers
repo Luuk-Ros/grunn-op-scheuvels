@@ -1,8 +1,10 @@
 # What the page may load: only files from this site. The browser refuses scripts and connections to any other address.
-# The game needs nothing else. `npm test` and `npm run preview` use this same line (vite.config.ts), so a new kind of
+# The one exception is Cloudflare Web Analytics, the visitor counter that Cloudflare itself adds to the live page. It is not
+# in the build, so you only see it on the live site. It reports to /cdn-cgi/rum on this site, so connect-src stays 'self'.
+# `npm test` and `npm run preview` use this same line (vite.config.ts), so a new kind of
 # file that it blocks shows up there first. data: is for small images and fonts that Vite puts inside the CSS or HTML.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'
   X-Content-Type-Options: nosniff
 
 # Files with a hash in the name never change. Everything else (index.html, world/) keeps Cloudflare's default:

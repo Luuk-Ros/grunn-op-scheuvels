@@ -67,5 +67,5 @@ Cloudflare serves it: `npm run bake && npm run build && npx wrangler dev`.
   (or in the build variable `SITE_URL`); without an address a shared link shows no image. The name is also in the logo
   (`src/ui/logo.ts`).
 - `public/_headers` also holds the Content Security Policy: the browser refuses scripts and connections to any address
-  other than the site itself. Does your own version need another address, such as for statistics? Add it to that line.
+  other than the site itself and Cloudflare's visitor counter. Does your own version need another address, such as for statistics? Add it to that line.
 - Caching: `public/_headers`. Cloudflare does not compress `world.bin` itself, so the file is already gzipped.
