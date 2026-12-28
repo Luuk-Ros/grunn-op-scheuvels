@@ -7,7 +7,7 @@ export const isTouch = () => matchMedia('(pointer: coarse)').matches && !matchMe
 
 /** Thumb stick and buttons for phones and tablets. */
 export class TouchControls {
-  private readonly step: HTMLButtonElement; private offer: Word | null = null;
+  private readonly step: HTMLButtonElement; private readonly run: HTMLElement; private offer: Word | null = null;
   constructor(root: HTMLElement, private readonly input: Input) {
     const el = root.querySelector<HTMLElement>('#duimen')!; el.hidden = false; root.classList.add('aanraken');
     el.innerHTML = `<div id="duimvlak"></div><div id="stick" data-l="stick"><i></i></div><div id="acties"><button id="stap" hidden></button><button class="rond groot" data-l="run" id="ren">${icons.run}</button><button class="rond groot" data-l="jump" id="spring">${icons.jump}</button></div>`;
@@ -31,14 +31,16 @@ export class TouchControls {
     }
     // A menu or the map can open while the thumb is still down.
     addEventListener('blur', rest);
-    const run = el.querySelector<HTMLElement>('#ren')!;
-    run.addEventListener('click', () => { input.running = !input.running; run.setAttribute('aria-pressed', String(input.running)); });
+    this.run = el.querySelector<HTMLElement>('#ren')!;
+    this.run.addEventListener('click', () => { input.running = !input.running; this.run.setAttribute('aria-pressed', String(input.fast)); });
     el.querySelector('#spring')!.addEventListener('pointerdown', () => input.press('Space'));
     this.step = el.querySelector('#stap')!; this.step.addEventListener('pointerdown', () => input.press('KeyE'));
     for (const e of [el, stick, field]) e.addEventListener('contextmenu', (ev) => ev.preventDefault());
   }
   /** story: a board to read is within reach. */
   update(p: Player, story = false) {
+    const fast = String(this.input.fast);
+    if (this.run.getAttribute('aria-pressed') !== fast) this.run.setAttribute('aria-pressed', fast);
     const offer = p.offer ?? (story ? 'story' : null);
     if (offer !== this.offer) { this.offer = offer; this.step.hidden = !offer; }
     if (offer) { const w = t(offer); if (this.step.textContent !== w) this.step.textContent = w; }
