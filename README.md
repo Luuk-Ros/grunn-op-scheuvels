@@ -12,6 +12,10 @@ The city is built from Dutch open map data, with landmarks and bridges recreated
 the Forum, Der Aa-kerk, the Grote Markt and more. Three.js, TypeScript and Vite. Desktop and phone, Dutch and English.
 (*Scheuvels* is the Gronings word for skates.)
 
+**A project by people and AI together.** Much of the game was written with Claude, directed by its maker. That is also
+how we hope it grows: you bring the idea, the photos of your street and a
+critical eye, your AI assistant helps you build it. No coding experience? Give it a try.
+
 ## Run it yourself
 Needs Node 22 or newer.
 
@@ -35,8 +39,10 @@ Forking to make your own city or version is welcome too. The documentation is in
 the code and the in-game story recordings are in Dutch.
 
 ## Working with an AI assistant
-Much of this game was written with Claude, directed by the maker. Any coding assistant that can read the repo and run
-commands should be able to help you. This is what worked here.
+Any coding assistant that can read the repo and run commands should be able to help you.
+
+**🤖 Point your AI here: [AGENTS.md](AGENTS.md).** It tells your assistant where everything is, how to check its own work
+and what the rules are. Open the repo with your assistant and tell it what you want to build. This is what worked here.
 
 **1. Collect photos of the building.** Real photos of the real place work best.
 - Take them yourself: stand as square to the facade as you can, get the whole front from pavement to roof, and add a
