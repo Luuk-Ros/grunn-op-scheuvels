@@ -139,6 +139,7 @@ kbd + kbd { margin-left: 4px; }
 #verhaal header { display: flex; justify-content: space-between; align-items: center; gap: 12px; } #verhaal h2 { font-size: 23px; line-height: 1.15; letter-spacing: -.01em; }
 #verhaal .rond { flex: none; width: 44px; height: 44px; background: var(--ijs) !important; color: var(--inkt); }
 #verhaal .tekst { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; font-size: 16.5px; line-height: 1.5; font-weight: 500; } #verhaal .tekst p + p { margin-top: 10px; }
+#verhaal .mis { flex: none; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 #verhaal .knop { flex: none; min-height: 46px; font-size: 16px !important; }
 .aanraken #verhaal { top: auto; bottom: calc(var(--onder) + 186px); max-height: min(44vh, 400px); padding: 12px 16px 14px; gap: 8px; } .aanraken #verhaal .tekst { font-size: 16px; }
 

@@ -111,21 +111,29 @@ export const sound = {
   setVolume(v: number) { state.volume = Math.min(1, Math.max(0, v)); changed(); },
   /** Called with the new state after every change; returns a function that stops that. */
   onChange(f: (s: SoundState) => void) { listeners.add(f); return () => { listeners.delete(f); }; },
-  /** Plays a recorded voice while the city goes quieter. `done` is called once, when it has ended or could not be played.
-   *  Returns a function that stops it early. */
-  speak(url: string, done: () => void) {
+  /** Plays a recorded voice while the city goes quieter. `done` is called once, when it has ended or could not be played;
+   *  in that last case with the reason. Returns a function that stops it early. */
+  speak(url: string, done: (problem?: string) => void) {
     unlock();
     let over = false, cut = () => {};
-    const a = audio, finish = () => { if (over) return; over = true; a?.duck.gain.setTargetAtTime(1, a.ctx.currentTime, 0.5); done(); };
+    const a = audio, finish = (problem?: string) => { if (over) return; over = true; a?.duck.gain.setTargetAtTime(1, a.ctx.currentTime, 0.5); done(problem); };
+    const load = async (ctx: AudioContext, cache: RequestCache) => {
+      const answer = await fetch(url, { cache }); if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+      const buffer = await ctx.decodeAudioData(await answer.arrayBuffer()); if (buffer.duration < 1) throw new Error('empty recording');
+      return buffer;
+    };
     void (async () => {
-      if (!a) return finish();
+      await null; // so that the caller has its stop function before `done` can be called
+      if (over) return;
       try {
-        const answer = await fetch(url); if (!answer.ok) throw new Error(`${answer.status} ${url}`);
-        const buffer = await a.ctx.decodeAudioData(await answer.arrayBuffer()); if (over) return;
+        if (!a) throw new Error('no audio');
+        // Recordings are kept for a year. If the kept copy is damaged it would fail every time, so then fetch a fresh one.
+        const buffer = await load(a.ctx, 'default').catch((e) => { console.warn('verhaal opnieuw ophalen', e); if (over) throw e; return load(a.ctx, 'reload'); });
+        if (over) return;
         const voice = new AudioBufferSourceNode(a.ctx, { buffer }), gain = new GainNode(a.ctx, { gain: 1 });
-        voice.connect(gain).connect(a.master); voice.onended = finish; a.duck.gain.setTargetAtTime(0.25, a.ctx.currentTime, 0.3); voice.start();
+        voice.connect(gain).connect(a.master); voice.onended = () => finish(); a.duck.gain.setTargetAtTime(0.25, a.ctx.currentTime, 0.3); voice.start();
         cut = () => { gain.gain.setTargetAtTime(0, a.ctx.currentTime, 0.05); voice.stop(a.ctx.currentTime + 0.3); };
-      } catch (e) { console.warn('verhaal niet afgespeeld', e); finish(); }
+      } catch (e) { console.warn('verhaal niet afgespeeld', e); finish(e instanceof Error ? `${e.name}: ${e.message}` : String(e)); }
     })();
     return () => { cut(); finish(); };
   },

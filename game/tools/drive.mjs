@@ -346,6 +346,17 @@ check('20 minuten willekeurig spelen', !roam.inside && !roam.fallen && !roam.out
 const info = await run(() => { spel.player.placeOnIce(-205, 60, 0); spel.frame(1 / 60); spel.renderer.info.reset(); spel.draw(1 / 60); const i = spel.renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries }; });
 console.log('tekenwerk', JSON.stringify(info));
 check('geen fouten in de browser', !errors.length, errors.slice(0, 5).join(' | '));
+// The voice of a story: a damaged copy is fetched again, and if that fails too the card says why.
+const voice = async (broken) => {
+  let asked = 0; await page.route('**/verhaal-*.mp3', (r) => (asked++ < broken ? r.fulfill({ contentType: 'audio/mpeg', body: 'kapot' }) : r.continue()));
+  await run(() => { spel.ui.show('spel'); spel.ui.story.open({ id: 'forum', name: 'Forum', teaser: '', at: [0, 0], from: [0, 0], nl: ['x'], en: ['x'] }); });
+  await page.waitForTimeout(1500);
+  const r = await run(() => ({ button: document.querySelector('[data-verhaal=stem]').textContent, problem: document.querySelector('#verhaal .mis').textContent }));
+  await run(() => spel.ui.story.close()); await page.unroute('**/verhaal-*.mp3'); return { ...r, asked };
+};
+const mended = await voice(1), silent = await voice(9);
+check('verhaal: beschadigde opname opnieuw opgehaald', mended.asked === 2 && !mended.problem && mended.button === 'Stop met voorlezen', JSON.stringify(mended));
+check('verhaal: zegt waarom de stem niet speelt', silent.asked === 2 && !!silent.problem && silent.button === 'Laat voorlezen', JSON.stringify(silent));
 // After the line above, because a refused address is an error in the browser too.
 const refused = await run(async () => {
   const seen = new Set(); document.addEventListener('securitypolicyviolation', (e) => { if (e.disposition === 'enforce') seen.add(e.effectiveDirective); });
