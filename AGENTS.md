@@ -54,7 +54,7 @@ Changes reach the game through a pull request (PR) to `Luuk-Ros/grunn-op-scheuve
 2. **Use a fork.** Most people can't push to this repo. Fork it to your user's account, push a new branch there and open
    the PR from it. With the GitHub CLI, after committing on a new branch:
    ```sh
-   gh repo fork Luuk-Ros/grunn-op-scheuvels --remote --remote-name fork
+   gh repo fork --remote --remote-name fork
    git push -u fork <branch>
    gh pr create --repo Luuk-Ros/grunn-op-scheuvels --base main --head <their-github-name>:<branch>
    ```
