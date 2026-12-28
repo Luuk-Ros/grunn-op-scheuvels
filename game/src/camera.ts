@@ -58,5 +58,6 @@ export function startView(cam: THREE.PerspectiveCamera, world: Collision, p: Pla
   const aside = wide ? Math.atan(Math.tan((fov * Math.PI) / 360) * cam.aspect * 0.4) : 0, sway = Math.sin(elapsed * 0.17) * 0.07, a = p.heading + sway;
   const y = p.pos.y + 1.75, dx = Math.sin(a), dz = Math.cos(a), full = wide ? 8.6 : 8, d = Math.max(1.2, full * world.sight(p.pos.x, y, p.pos.z, p.pos.x + dx * full, y, p.pos.z + dz * full) - 0.3);
   cam.position.set(p.pos.x + dx * d, y + Math.sin(elapsed * 0.23) * 0.08, p.pos.z + dz * d);
-  const look = a + aside; cam.lookAt(cam.position.x - Math.sin(look) * 10, cam.position.y + (wide ? -0.1 : 0.2), cam.position.z - Math.cos(look) * 10);
+  // Upright, the search field, stamps and button fill the lower part: aim lower, so that the player stands above them.
+  const look = a + aside; cam.lookAt(cam.position.x - Math.sin(look) * 10, cam.position.y + (wide ? -0.1 : -0.7), cam.position.z - Math.cos(look) * 10);
 }

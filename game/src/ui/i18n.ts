@@ -9,6 +9,10 @@ const words = {
   addressFailed: ['De adressen konden niet worden geladen.', 'The addresses could not be loaded.'],
   houseNumber: ['Kies een huisnummer', 'Add a house number'], results: ['Gevonden adressen', 'Addresses found'],
   spots: ['Begin bij een van deze plekken', 'Start at one of these places'], stamped: ['Afgestempeld', 'Stamped'], allStamped: ['Je hebt ze allemaal. De kaart is vol!', 'You found them all. Your card is full!'],
+  learn: ['Leer de stad kennen: op iconische plekken hoor je het verhaal.', 'Get to know the city: iconic places tell you their story.'], buildAlong: ['Bouw mee op GitHub', 'Build along on GitHub'], otherLanguage: ['Switch to English', 'Naar het Nederlands'],
+  tabGame: ['Spel', 'Game'], tabStories: ['Verhalen', 'Stories'], tabSettings: ['Instellingen', 'Settings'], tabHelp: ['Uitleg', 'Help'], storiesTitle: ['Verhalen van de stad', 'Stories of the city'],
+  mapSub: ['Ga naar een plek', 'Go to a place'], houseTile: ['Vind je huis', 'Find your house'], houseSub: ['Straat en nummer', 'Street and number'],
+  openTitle: ['Van en voor iedereen', 'By and for everyone'], openText: ['De code van dit spel is open. Bouw een gebouw na, meld een fout of begin aan je eigen stad.', 'The code of this game is open. Build a building, report a mistake or start on your own city.'],
   menu: ['Menu', 'Menu'], close: ['Sluiten', 'Close'], back: ['Verder schaatsen', 'Back to the ice'], toStart: ['Naar het startscherm', 'To the start screen'],
   map: ['Kaart', 'Map'], openMap: ['Grote kaart openen', 'Open the large map'], here: ['Hierheen', 'Go here'], zoomIn: ['Inzoomen', 'Zoom in'], zoomOut: ['Uitzoomen', 'Zoom out'], locate: ['Naar mijn plek', 'To where I am'],
   mapHint: ['Klik op een plek om erheen te gaan. Bij de gele bordjes hoort een verhaal.', 'Click a place to go there. The yellow signs have a story.'], thisSpot: ['Deze plek', 'This spot'],
@@ -18,6 +22,7 @@ const words = {
   sound: ['Geluid', 'Sound'], on: ['Aan', 'On'], off: ['Uit', 'Off'], language: ['Taal', 'Language'],
   controls: ['Besturing', 'Controls'], cSkate: ['Schaatsen of lopen', 'Skate or walk'], cSteer: ['Sturen', 'Steer'], cBrake: ['Remmen', 'Brake'], cFast: ['Rennen, harder schaatsen', 'Run, skate faster'], cStep: ['De kade op of af, verhaal beluisteren', 'On or off the quay, open a story'], cJump: ['Springen', 'Jump'], cLook: ['Rondkijken', 'Look around'], cDrag: ['Slepen', 'Drag'],
   tStick: ['Linkerduim: bewegen en sturen', 'Left thumb: move and steer'], tLook: ['Vegen: rondkijken', 'Swipe: look around'], space: ['Spatie', 'Space'],
+  tMove: ['Knoppen rechts: rennen en springen', 'Buttons on the right: run and jump'],
   tHome: ['Volledig scherm op iPhone: in Safari op Delen, dan Zet op beginscherm', 'Full screen on iPhone: in Safari tap Share, then Add to Home Screen'],
   sources: ['Kaartdata', 'Map data'], adapted: ['bewerkt', 'adapted'], cityCredit: ['Bomen en verlichting: Gemeente Groningen (CC BY 4.0), bewerkt', 'Trees and lighting: Gemeente Groningen (CC BY 4.0), adapted'],
   otherSources: ['Straten, water, hoogtes en adressen: BGT, AHN, BAG en NWB via PDOK', 'Streets, water, heights and addresses: BGT, AHN, BAG and NWB via PDOK'],
@@ -27,7 +32,7 @@ const words = {
   tipMuseum: ['Loop door de deuren het museum in', 'Walk through the doors into the museum'],
   up: ['Kade op', 'Step up'], down: ['Het ijs op', 'Onto the ice'], run: ['Rennen', 'Run'], jump: ['Springen', 'Jump'], stick: ['Bewegen', 'Move'],
   tipStory: ['Druk op E om het verhaal van deze plek te beluisteren', 'Press E for the story of this place'], story: ['Luister', 'Story'],
-  stories: ['verhalen om te beluisteren', 'stories to discover'], heard: ['gehoord', 'heard'], storyHint: ['Kies een verhaal en je staat bij het bord', 'Pick a story and you are next to its sign'], storyListen: ['Laat voorlezen', 'Listen (in Dutch)'], storyStop: ['Stop met voorlezen', 'Stop the voice'],
+  storyHint: ['Kies een verhaal en je staat bij het bord', 'Pick a story and you are next to its sign'], storyListen: ['Laat voorlezen', 'Listen (in Dutch)'], storyStop: ['Stop met voorlezen', 'Stop the voice'],
   speed: ['km/u', 'km/h'], minimap: ['Minimap', 'Minimap'],
 } satisfies Record<string, [string, string]>;
 export type Word = keyof typeof words;
@@ -38,8 +43,8 @@ export const store = {
   set(k: string, v: string) { try { localStorage.setItem(`grunn.${k}`, v); } catch { /* only for this visit then */ } },
 };
 
-const chosen = store.get('taal');
-let lang: Lang = chosen === 'nl' || chosen === 'en' ? chosen : navigator.language?.toLowerCase().startsWith('nl') ? 'nl' : 'en';
+// Dutch for everyone, until someone picks English.
+let lang: Lang = store.get('taal') === 'en' ? 'en' : 'nl';
 const listeners = new Set<() => void>();
 export const language = () => lang;
 export const t = (w: Word) => words[w][lang === 'nl' ? 0 : 1];
