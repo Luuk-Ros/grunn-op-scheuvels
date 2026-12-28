@@ -20,7 +20,8 @@ part of `bake`): bake again after changing a body in `look/`. Lanterns without a
 `src/lanterns.ts`; `npm test` checks that nothing floats.
 
 `src/ui/` is everything on top of the 3D picture: start screen, menu, map, address search, signs and texts (Dutch and
-English in `i18n.ts`). The starting spots are in `src/ui/spots.ts`. If a place or building changed, remake the stamps with
+English in `i18n.ts`; the game starts in Dutch for everyone). The menu has four parts (`TABS` in `src/ui/index.ts`), and
+`src/ui/style.css` ends with the rules for phones, tablets, and large and curved screens. The starting spots are in `src/ui/spots.ts`. If a place or building changed, remake the stamps with
 `npm run build && node tools/postzegels.mjs [id]` and build once more. For the portraits of the two main characters that is
 `node tools/postzegels.mjs man vrouw`; `node tools/og.mjs` refreshes the link preview. The required attribution is shown
 bottom right and in the menu.

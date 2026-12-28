@@ -37,8 +37,14 @@ export interface SoundSwitch { on: boolean; toggle(): boolean }
 
 const stamps = import.meta.glob<string>('./plekken/*.webp', { eager: true, query: '?url', import: 'default' });
 const spotName = (s: Spot) => (language() === 'en' && s.nameEn ? s.nameEn : s.name);
-/** The stories as a row of buttons, each going straight to its board. */
-const storyList = () => `<div class="verhalen"><h2>${icons.listen}<span class="aantal"></span><small></small></h2><div class="rij" role="group" data-l="storyHint">${stories.map((s) => `<button type="button" class="luister" data-story="${s.id}"><i>${icons.listen}</i><span></span></button>`).join('')}</div></div>`;
+/** The public code of the game: on the start screen and in every part of the menu. */
+const REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels';
+const repoLink = `<a class="github" href="${REPO}" target="_blank" rel="noopener">${icons.code}<span data-t="buildAlong"></span></a>`;
+/** The stories as a list, each going straight to its board. */
+const storyList = `<div class="verhalen" role="group" data-l="storyHint">${stories.map((s) => `<button type="button" class="luister" data-story="${s.id}"><i></i><span><b></b><small></small></span></button>`).join('')}</div>`;
+/** The parts of the menu. */
+const TABS = [['spel', 'tabGame', 'skate'], ['verhalen', 'tabStories', 'listen'], ['instellingen', 'tabSettings', 'settings'], ['uitleg', 'tabHelp', 'help']] as const;
+type Tab = (typeof TABS)[number][0];
 const key = (...k: string[]) => k.map((x) => `<kbd>${x}</kbd>`).join('');
 const choices = (name: string, label: Word, options: readonly string[], icon = false) => `<fieldset class="keuze" data-keuze="${name}"><legend data-t="${label}"></legend><div>${options.map((o) => `<button type="button" data-waarde="${o}">${icon ? icons[o as Time] : ''}<span ${name === 'taal' ? '' : `data-t="${o}"`}>${name === 'taal' ? { nl: 'Nederlands', en: 'English' }[o as Lang] : ''}</span></button>`).join('')}</div></fieldset>`;
 /** The two main characters, with their portraits. */
@@ -57,20 +63,19 @@ export class UI {
   private readonly root = document.querySelector<HTMLElement>('#ui')!;
   private readonly heard = new Set((store.get('verhalen') ?? '').split(',').filter((id) => stories.some((s) => s.id === id)));
   private readonly visited = new Set((store.get('stempels') ?? '').split(',').filter((id) => spots.some((s) => s.id === id)));
-  private game: Game | null = null; private hud: Hud | null = null; private mini: Minimap | null = null; private big: BigMap | null = null; private touch: TouchControls | null = null;
+  private game: Game | null = null; private hud: Hud | null = null; private mini: Minimap | null = null; private big: BigMap | null = null; private touch: TouchControls | null = null; private mapSearch: AddressSearch | null = null;
   readonly story = new StoryCard(() => { if (this.sound && !this.sound.on) this.toggleSound(); });
   private sound: SoundSwitch | null = null; private stampWait = 0; private last: HTMLElement | null = null;
 
   /** `tests` leaves out the loading screen, `direct` the start screen. */
   constructor(direct: boolean, tests: boolean) {
     this.root.innerHTML = `
-<section id="start">
-  <div class="welkom">${logo()}<p class="intro" data-t="tagline"></p>
-    <div class="doen"><button class="knop goud" id="begin"><span></span><small></small></button><div class="zoekplek"></div></div>${persons}</div>
-  <div class="taal">${choices('taal', 'language', ['nl', 'en'])}</div>
-  <div class="onderin">${storyList()}
-  <div class="postzegels" role="group" data-l="spots">${spots.map((s) => `<button class="zegel" data-id="${s.id}"><span class="papier"><img alt="" src="${stamps[`./plekken/${s.id}.webp`] ?? ''}"><b></b></span><svg class="stempel" viewBox="0 0 100 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="16"/><path d="M58 18q6-5 12 0t12 0 12 0M58 27q6-5 12 0t12 0 12 0M58 36q6-5 12 0t12 0 12 0M58 45q6-5 12 0t12 0 12 0"/><text x="30" y="34">GRUNN</text></svg></button>`).join('')}</div></div>
-</section>
+<section id="start"><div class="binnen">
+  <div class="top"><button class="rond" id="andere-taal" data-l="otherLanguage"></button>${repoLink}</div>
+  <div class="tekst">${logo()}<p class="intro" data-t="tagline"></p><p class="intro leer"><i>${icons.listen}</i><span data-t="learn"></span></p></div>
+  <button class="knop goud" id="begin"><span></span><small></small></button><div class="zoekplek"></div>${persons}
+  <div class="postzegels" role="group" data-l="spots">${spots.map((s) => `<button class="zegel" data-id="${s.id}"><span class="papier"><img alt="" src="${stamps[`./plekken/${s.id}.webp`] ?? ''}"><b></b></span><svg class="stempel" viewBox="0 0 100 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="16"/><path d="M58 18q6-5 12 0t12 0 12 0M58 27q6-5 12 0t12 0 12 0M58 36q6-5 12 0t12 0 12 0M58 45q6-5 12 0t12 0 12 0"/><text x="30" y="34">GRUNN</text></svg></button>`).join('')}</div>
+</div></section>
 <section id="spelbeeld" hidden>
   <div id="hud"><div id="plaats"></div><div id="snelheid"><b>0</b> <span data-t="speed"></span></div></div>
   <div id="tip" role="status"></div>
@@ -79,30 +84,29 @@ export class UI {
   <div id="duimen" hidden></div>
 </section>
 <p id="bronnen"><span class="lang">${credits} · <span data-t="cityCredit"></span></span><span class="kort">© <a href="https://docs.3dbag.nl/en/copyright/" target="_blank" rel="noopener">3DBAG</a> · Gemeente Groningen (CC BY 4.0)</span></p>
-<section id="menu" role="dialog" aria-modal="true" data-l="menu" hidden><div class="blad">
-  <header>${logo()}<button class="rond" data-do="close" data-l="close">${icons.close}</button></header>
-  <button class="knop goud" data-do="close" data-t="back"></button>
-  <div class="regels"><button data-do="map">${icons.map}<span data-t="openMap"></span>${key('M')}</button><button data-do="start">${icons.home}<span data-t="toStart"></span></button></div>
-  ${storyList()}
-  <div class="zoekplek"></div>
-  ${persons}
-  ${choices('tijd', 'time', TIMES, true)}
-  <div id="menu-geluid" hidden>${choices('geluid', 'sound', ['on', 'off'])}</div>
-  ${choices('beeld', 'picture', ['auto', 'high', 'medium', 'low'])}
-  ${choices('taal', 'language', ['nl', 'en'])}
-  <h2 data-t="controls"></h2>
+<section id="menu" role="dialog" aria-modal="true" data-l="menu" hidden><div class="paneel" tabindex="-1">
+  <div class="kop">${logo()}</div><button class="rond" data-do="close" data-l="close">${icons.close}</button>
+  <nav class="tabs">${TABS.map(([id, label, i]) => `<button type="button" data-tab="${id}">${icons[i]}<span data-t="${label}"></span></button>`).join('')}</nav>${repoLink}
+  <div class="vak">
+  <div class="blok" data-blok="spel"><button class="knop goud" data-do="close" data-t="back"></button>
+    <div class="tegels"><button type="button" data-do="map">${icons.map}<b data-t="map"></b><small data-t="mapSub"></small></button><button type="button" data-do="house">${icons.search}<b data-t="houseTile"></b><small data-t="houseSub"></small></button></div>
+    ${persons}${choices('tijd', 'time', TIMES, true)}<button type="button" class="regel" data-do="start">${icons.home}<span data-t="toStart"></span></button></div>
+  <div class="blok" data-blok="verhalen"><h2 data-t="storiesTitle"></h2><p data-t="storyHint"></p>${storyList}</div>
+  <div class="blok" data-blok="instellingen"><h2 data-t="tabSettings"></h2><div id="menu-geluid" hidden>${choices('geluid', 'sound', ['on', 'off'])}</div>${choices('beeld', 'picture', ['auto', 'high', 'medium', 'low'])}${choices('taal', 'language', ['nl', 'en'])}</div>
+  <div class="blok" data-blok="uitleg"><h2 data-t="controls"></h2>
   <dl class="toetsen"><dt data-t="cSkate"></dt><dd>${key('W', '↑')}</dd><dt data-t="cSteer"></dt><dd>${key('A', 'D')}</dd><dt data-t="cBrake"></dt><dd>${key('S')}</dd><dt data-t="cFast"></dt><dd>${key('Shift')}</dd><dt data-t="cStep"></dt><dd>${key('E')}</dd><dt data-t="cJump"></dt><dd><kbd data-t="space"></kbd></dd><dt data-t="cLook"></dt><dd data-t="cDrag"></dd></dl>
-  <p class="aanraakuitleg"><span data-t="tStick"></span><br><span data-t="tLook"></span><br><span data-t="tHome"></span></p>
-  <h2 data-t="sources"></h2><p class="klein">${credits}<br><span data-t="cityCredit"></span><br><span data-t="otherSources"></span></p>
-</div></section>
+  <ul class="aanraakuitleg"><li data-t="tStick"></li><li data-t="tLook"></li><li data-t="tMove"></li><li data-t="tHome"></li></ul>
+  <h2 data-t="openTitle"></h2><p data-t="openText"></p>
+  <h2 data-t="sources"></h2><p class="klein">${credits}<br><span data-t="cityCredit"></span><br><span data-t="otherSources"></span></p></div>
+  </div></div></section>
 <div id="dip"></div>
 <section id="laden"><div class="welkom">${logo('groot')}<p class="intro" data-t="tagline"></p>
   <div class="laadbalk" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span data-t="loading"></span> <b></b></div><p class="mis" role="alert" data-t="failed" hidden></p></div></section>`;
     this.find('#spelbeeld').append(this.story.el);
-    for (const where of ['#start', '#menu']) this.find(`${where} .zoekplek`).append(this.search().el);
+    this.find('#start .zoekplek').append(this.search().el);
     this.root.addEventListener('click', (e) => this.click(e.target as HTMLElement));
     addEventListener('keydown', (e) => this.key(e));
-    for (const [q, ev] of [['#begin', () => this.start()], ['#open-menu', () => this.show('menu')], ['#open-kaart', () => this.show('kaart')], ['#tijd', () => this.nextTime()], ['#geluid', () => this.toggleSound()]] as const) this.find(q).addEventListener('click', ev);
+    for (const [q, ev] of [['#begin', () => this.start()], ['#open-menu', () => this.show('menu')], ['#open-kaart', () => this.show('kaart')], ['#tijd', () => this.nextTime()], ['#geluid', () => this.toggleSound()], ['#andere-taal', () => setLanguage(language() === 'nl' ? 'en' : 'nl')]] as const) this.find(q).addEventListener('click', ev);
     onLanguage(() => this.refresh()); this.refresh(); this.progress(0);
     this.find('#laden').hidden = tests; for (const q of ['#start', '#spelbeeld']) this.find(q).inert = !tests;
     if (direct) { this.show('spel'); this.find('#start').hidden = true; } else this.show('start');
@@ -119,7 +123,7 @@ export class UI {
   fail() { this.find('#laden').hidden = false; this.find('.laadbalk').hidden = true; this.find('.mis').hidden = false; }
   ready(game: Game) {
     this.game = game; this.hud = new Hud(game.data, this.root, isTouch()); this.mini = new Minimap(this.find<HTMLCanvasElement>('#minimap'), game.map);
-    this.big = new BigMap(game.data, game.map, this.search(), this.visited, (p) => { if (p.spot) this.toSpot(p.spot); else this.toPlace(p.x, p.z); }, () => this.show('spel'));
+    this.big = new BigMap(game.data, game.map, (this.mapSearch = this.search()), this.visited, (p) => { if (p.spot) this.toSpot(p.spot); else this.toPlace(p.x, p.z); }, () => this.show('spel'));
     this.big.el.hidden = true; this.root.insertBefore(this.big.el, this.find('#dip'));
     if (isTouch()) this.touch = new TouchControls(this.root, game.input);
     game.input.enabled = false;
@@ -133,23 +137,29 @@ export class UI {
 
   // ---------------------------------------------------------------- views
   show(v: View) {
-    const was = this.view; this.view = v; this.root.dataset.view = v;
+    const was = this.view; this.view = v; this.root.dataset.view = v; if (v === 'menu') this.setTab('spel');
     if (v === 'start') sound.leave(); else sound.enter();
     for (const [id, on] of [['#start', v === 'start'], ['#spelbeeld', v !== 'start'], ['#menu', v === 'menu'], ['#kaart', v === 'kaart']] as const) { const e = this.root.querySelector<HTMLElement>(id); if (e) e.hidden = !on; }
     this.find('#spelbeeld').inert = v === 'menu' || v === 'kaart';
     const g = this.game; if (g) g.input.enabled = v === 'spel';
     if (v === 'kaart' && g) this.big!.show({ x: this.indoors?.x ?? g.player.pos.x, z: this.indoors?.z ?? g.player.pos.z, heading: g.player.heading }); else this.big?.hide();
-    if (v === 'menu' || v === 'kaart') { if (was === 'spel') this.last = document.activeElement as HTMLElement | null; this.root.querySelector<HTMLElement>(`#${v} [data-do=close]`)?.focus({ preventScroll: true }); }
+    if (v === 'menu' || v === 'kaart') { if (was === 'spel') this.last = document.activeElement as HTMLElement | null; this.root.querySelector<HTMLElement>(v === 'menu' ? '#menu .paneel' : '#kaart [data-do=close]')?.focus({ preventScroll: true }); }
     else if (was === 'menu' || was === 'kaart') { this.last?.blur(); (document.activeElement as HTMLElement | null)?.blur(); }
     this.refresh();
   }
   private click(el: HTMLElement) {
     const act = el.closest<HTMLElement>('[data-do]')?.dataset.do, zegel = el.closest<HTMLElement>('.zegel'), choice = el.closest<HTMLElement>('[data-waarde]');
     if (el.id === 'menu') this.show('spel');
-    if (el.closest('#menu')) { if (act === 'close') this.show('spel'); else if (act === 'map') this.show('kaart'); else if (act === 'start') this.toStart(); }
+    if (el.closest('#menu')) { if (act === 'close') this.show('spel'); else if (act === 'map' || act === 'house') { this.show('kaart'); if (act === 'house') this.mapSearch!.focus(); } else if (act === 'start') this.toStart(); }
+    const tab = el.closest<HTMLElement>('[data-tab]')?.dataset.tab as Tab | undefined; if (tab) this.setTab(tab);
     const story = stories.find((s) => s.id === el.closest<HTMLElement>('[data-story]')?.dataset.story); if (story) this.toStory(story);
     if (zegel) this.select(spots.find((s) => s.id === zegel.dataset.id)!);
     if (choice) this.choose(choice.closest<HTMLElement>('[data-keuze]')!.dataset.keuze!, choice.dataset.waarde!);
+  }
+  private setTab(tab: Tab) {
+    this.find('.vak').scrollTop = 0;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-blok]')) b.hidden = b.dataset.blok !== tab;
   }
   private choose(what: string, value: string) {
     if (what === 'taal') setLanguage(value as Lang);
@@ -246,8 +256,8 @@ export class UI {
     const begin = this.find('#begin');
     begin.querySelector('span')!.textContent = t(this.spot.ice ? 'onIce' : 'intoTown'); begin.querySelector('small')!.textContent = `${t('from')} ${spotName(this.spot)}`;
     for (const b of this.root.querySelectorAll<HTMLElement>('.zegel')) { const s = spots.find((q) => q.id === b.dataset.id)!; b.querySelector('b')!.textContent = spotName(s); b.setAttribute('aria-pressed', String(s === this.spot)); b.classList.toggle('geweest', this.visited.has(s.id)); }
-    for (const b of this.root.querySelectorAll<HTMLElement>('.luister')) { const s = stories.find((q) => q.id === b.dataset.story)!, done = this.heard.has(s.id); b.querySelector('span')!.textContent = language() === 'en' && s.nameEn ? s.nameEn : s.name; b.querySelector('i')!.innerHTML = done ? icons.check : icons.listen; b.classList.toggle('gehoord', done); }
-    for (const h of this.root.querySelectorAll<HTMLElement>('.verhalen h2')) { h.querySelector('.aantal')!.textContent = `${stories.length} ${t('stories')}`; h.querySelector('small')!.textContent = this.heard.size ? `${this.heard.size}/${stories.length} ${t('heard')}` : ''; }
+    for (const b of this.root.querySelectorAll<HTMLElement>('.luister')) { const s = stories.find((q) => q.id === b.dataset.story)!, done = this.heard.has(s.id); b.querySelector('b')!.textContent = language() === 'en' && s.nameEn ? s.nameEn : s.name; b.querySelector('small')!.textContent = language() === 'nl' ? s.teaser : ''; b.querySelector('i')!.innerHTML = done ? icons.check : icons.listen; b.classList.toggle('gehoord', done); }
+    this.find('#andere-taal').textContent = language() === 'nl' ? 'EN' : 'NL';
     this.find('#tijd').innerHTML = icons[this.time]; this.find('#geluid').innerHTML = this.sound?.on ? icons.soundOn : icons.soundOff;
     const now: Record<string, string> = { wie: this.who, taal: language(), tijd: this.time, beeld: this.quality, geluid: this.sound?.on ? 'on' : 'off' };
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-waarde]')) b.setAttribute('aria-pressed', String(now[b.closest<HTMLElement>('[data-keuze]')!.dataset.keuze!] === b.dataset.waarde));
