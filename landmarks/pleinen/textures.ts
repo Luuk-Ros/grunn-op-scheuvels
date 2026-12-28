@@ -156,7 +156,7 @@ function interiors(): HTMLCanvasElement {
 }
 
 // ---------- uithangborden en gevelletters ----------
-const AW = 2048, AH = 2816, ROW = 128;
+const AW = 2048, AH = 4096, ROW = 128;
 let atlas: { x: CanvasRenderingContext2D; tex: THREE.CanvasTexture; ex: CanvasRenderingContext2D; glow: THREE.CanvasTexture } | null = null;
 const signs = new Map<string, { u0: number; u1: number; v0: number; v1: number; aspect: number }>();
 let cx = 0, cy = 0;
@@ -188,8 +188,10 @@ export function signUv(text: string, s: SignStyle) {
   x.font = font(size);
   let w = Math.ceil(x.measureText(text).width) + 56;
   if (w > AW) { size = Math.floor(size * (AW - 56) / (w - 56)); x.font = font(size); w = AW; }
-  if (cx + w > AW) { cx = 0; cy += ROW; }
-  if (cy + ROW > AH) throw new Error('bordenatlas is vol');
+  let nx = cx, ny = cy;
+  if (nx + w > AW) { nx = 0; ny += ROW; }
+  if (ny + ROW > AH) throw new Error('bordenatlas is vol');
+  cx = nx; cy = ny;
   if (s.bg) { x.fillStyle = s.bg; x.fillRect(cx, cy, w, ROW); }
   if (s.border) { x.strokeStyle = s.border; x.lineWidth = 5; x.strokeRect(cx + 7, cy + 7, w - 14, ROW - 14); }
   x.fillStyle = s.fg; x.textAlign = 'center'; x.textBaseline = 'middle';
