@@ -32,7 +32,7 @@ export function characterMaterial(detail = 1, blade = 1): CharacterMaterial {
       vec2 restUv(){ vec3 a=abs(vRestN); return a.y>.75?vRest.xz:(a.x>a.z?vRest.zy+3.:vRest.xy); }
       // Hoogte van een gebreide steek; x telt steken, y telt toeren.
       float stitch(vec2 p){ float x=fract(p.x)-.5; float y=fract(p.y+abs(x)*1.1)-.5; float a=1.-smoothstep(.0,.5,abs(abs(x)-.24)*2.); return a*(1.-3.2*y*y); }
-      float seamH(vec2 s){ return (1.-smoothstep(.003,.008,length(fwidth(vRest))))*(-exp(-pow(s.x/.0032,2.))-.9*exp(-pow(s.y/.0032,2.))); }
+      float seamH(vec2 s){ vec2 q=s/.0032; return (1.-smoothstep(.003,.008,length(fwidth(vRest))))*(-exp(-q.x*q.x)-.9*exp(-q.y*q.y)); }
       float relief(int k,vec2 p,vec2 s,float fd){
         if(k==0) return seamH(s)*.0021+(vnoise(p*420.)*.00045+vnoise(p*150.)*.0006)*fd+vnoise(p*46.)*.0009;
         if(k==1) return stitch(s)*.0019*fd;
@@ -69,7 +69,7 @@ export function characterMaterial(detail = 1, blade = 1): CharacterMaterial {
       { vec2 dx=dFdx(rp),dy=dFdy(rp),sx=dFdx(vSeam),sy=dFdy(vSeam); float fd=1.-smoothstep(.0012,.0045,px); if(kd==1) fd=1.-smoothstep(.3,.75,max(fwidth(vSeam.x),fwidth(vSeam.y)));
         if(dot(dx,dx)+dot(dy,dy)<.0009){ float h0=relief(kd,rp,vSeam,fd); vec2 dh=vec2(relief(kd,rp+dx,vSeam+sx,fd),relief(kd,rp+dy,vSeam+sy,fd))-h0;
           vec3 q1=dFdx(-vViewPosition),q2=dFdy(-vViewPosition),r1=cross(q2,normal),r2=cross(normal,q1); float det=dot(q1,r1)*faceDirection;
-          float lim=.8*length(q1); dh=clamp(dh,-lim,lim); normal=normalize(abs(det)*normal-sign(det)*(dh.x*r1+dh.y*r2)); } }
+          float lim=.8*length(q1); dh=clamp(dh,-lim,lim); normal=normalize(abs(det)*normal-sign(det)*(dh.x*r1+dh.y*r2)+normal*1e-9); } }
       #endif`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float nv=clamp(dot(geometryNormal,geometryViewDir),0.,1.),rim=pow(1.-nv,2.6); 

@@ -72,7 +72,7 @@ vec3 room(vec2 q,vec2 h,vec3 d,vec4 r,float S,vec2 f,bool shop){
     // etalage: tafeltje met spullen vlak achter het glas
     vec2 m=q+k*.4; float tb=-h.y+.2; c=mix(c,vec3(.55,.4,.26)*(.75+.25*step(tb-.03,m.y)),step(m.y,tb));
     vec2 m2=q+k*.55; float cw=.27,i=floor(m2.x/cw); vec4 z=vec4(hash22(vec2(i,S*99.)),hash22(vec2(S*57.,i))); vec2 e=vec2((fract(m2.x/cw)-.5)*cw-(z.w-.5)*.06,m2.y-tb); float hh=.12+.3*z.y,w;
-    if(z.x<.35) w=.09; else if(z.x<.65){ float v=e.y/hh; w=.035+.055*sin(clamp(v*1.25,0.,1.)*3.1416); } else if(z.x<.85){ hh*=.5; w=.1*sqrt(max(0.,1.-pow(e.y/hh,2.))); } else w=0.;
+    if(z.x<.35) w=.09; else if(z.x<.65){ float v=e.y/hh; w=.035+.055*sin(clamp(v*1.25,0.,1.)*3.1416); } else if(z.x<.85){ hh*=.5; float ey=e.y/hh; w=.1*sqrt(max(0.,1.-ey*ey)); } else w=0.;
     float it=smoothstep(s*.5,-s*.5,abs(e.x)-w)*step(e.y,hh)*step(0.,e.y); vec3 ic=mix(mix(vec3(.55,.16,.09),vec3(.85,.76,.58),step(.4,z.z)),vec3(.16,.27,.23),step(.78,z.z));
     c=mix(c,ic*(1.05-.55*abs(e.x+.03)/.1),it);
     // Dennenslinger met lampjes boven in de helft van de etalages; de rest heeft een snoer losse lampjes.
