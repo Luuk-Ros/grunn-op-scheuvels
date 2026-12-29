@@ -425,8 +425,8 @@ function at2(d, t, s) { return [d.a[0] + d.u[0] * t - d.u[1] * s, d.a[1] + d.u[1
 const limits = [], barriers = [], mist = [];
 if (!manifest.placeholder) {
   const ring = polygonsOf(water).sort((a, b) => Math.abs(signedArea(b.outer)) - Math.abs(signedArea(a.outer)))[0];
-  // The square in front of the station belongs to it too, up to the doors.
-  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676)]);
+  // The square in front of the station belongs to it too, up to the doors, and so does the raised square around the Euroborg.
+  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...rect(1830, 965, 2118, 1318)]);
   const area = intersect(reach, rect(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4));
   for (const r of area) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; limits.push([...p, ...q]); });
   const models = landmarkColliders();

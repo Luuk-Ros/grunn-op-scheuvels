@@ -17,6 +17,10 @@ To rebuild: `python data/scripts/fetch.py`, `build_core.py`, `build_rest.py` (Py
 The two lines in bold must be visible in the game (3DBAG asks for bottom right on a map).
 
 ## Good to know
+- The map runs along the Oude Winschoterdiep to the Euroborg (`EUROBORG` and `CUT` in `scripts/area.py`). The motorway next to
+  it dives under the canal in a tunnel; the height data (2020-2022) is older than that tunnel.
+- The deck of the Van Julsinghabrug is raised in the game (`OPGETILD` in `scripts/build_core.py`): the real one is too low to
+  duck under and there is no room to walk around it.
 - The ice is at NAP +0.53 m, the target level of the Eemskanaal water system. It is one continuous surface under all bridges.
 - `bridges.json` has extra fields: `headroom` (metres between ice and underside), `endsY` (road height at both ends),
   `clearanceSource` and `deckSource`. The headroom is a choice of the game, not a measurement (see

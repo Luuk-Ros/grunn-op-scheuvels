@@ -4,7 +4,7 @@ from pathlib import Path
 import requests, pyogrio
 from pyproj import Transformer
 RAW = Path(__file__).resolve().parents[2] / 'raw'
-BB = (232400, 580600, 234900, 582900)          # RD, ruim om het spelgebied
+BB = (232400, 580200, 235900, 582900)          # RD, ruim om het spelgebied
 S = requests.Session(); S.headers['User-Agent'] = 'open-data-fetch/1.0'
 
 def get(url, **kw):
@@ -43,9 +43,9 @@ def main():
     for c in ['adres', 'verblijfsobject', 'pand', 'ligplaats', 'standplaats', 'openbare_ruimte']:
         try: ogc(bag, c)
         except requests.HTTPError as e: print('overgeslagen', c, e)
-    for k in ('dtm', 'dsm'):                     # WCS geeft hooguit 4000 px per as: vier stukken
-        for i, (x0, x1) in enumerate([(232400, 233600), (233600, 234900)]):
-            for j, (y0, y1) in enumerate([(580600, 581800), (581800, 582900)]):
+    for k in ('dtm', 'dsm'):                     # WCS geeft hooguit 4000 px per as: negen stukken
+        for i, (x0, x1) in enumerate([(232400, 233600), (233600, 234900), (234900, 235900)]):
+            for j, (y0, y1) in enumerate([(580200, 581000), (581000, 581800), (581800, 582900)]):
                 p = RAW / f'{k}_{i}{j}.tif'
                 if p.exists(): continue
                 r = get('https://service.pdok.nl/rws/ahn/wcs/v1_0?service=WCS&version=2.0.1&request=GetCoverage'
