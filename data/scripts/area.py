@@ -1,11 +1,15 @@
-"""Speelgebied: diepenring + binnenstad + eerste rij bebouwing langs de buitenkant + stationsfront."""
+"""Speelgebied: diepenring + binnenstad + eerste rij bebouwing langs de buitenkant + stationsfront + het Winschoterdiep tot de Euroborg."""
 from common import *
 from shapely.strtree import STRtree
 ICE_Y = .53      # streefpeil Eemskanaalboezem (NAP +0,53 m)
 STATION = box(233440, 581090, 233860, 581240)
+EUROBORG = box(235325, 580480, 235625, 580840)
+EXTRA = unary_union([STATION, EUROBORG])                # stukken die er helemaal bij horen, ook verder van het ijs
 # Afsluitingen van de zijtakken (RD). Sluisbrug en Plantsoenbrug zijn tevens de sluizen naar een ander peil.
 CUT = [box(232000, 581900, 233045, 582120), box(232000, 581330, 233217, 581400), box(233230, 580000, 233340, 581110),
-       box(234562, 581000, 235600, 581640), box(234640, 581640, 235600, 582300)]
+       box(234640, 581640, 237500, 582400),                 # Eemskanaal
+       # Oude Winschoterdiep: twee zijtakken met lage bruggetjes, en het einde voorbij het stadion
+       box(234850, 580760, 234988, 580840), box(234930, 580560, 235085, 580680), box(235605, 579500, 237500, 580800)]
 
 def ice():
     w = unary_union([g for g, p in bgt('waterdeel') if g.area > 60 and p['type'] != 'greppel, droge sloot']).buffer(.3, join_style=2).buffer(-.3, join_style=2)

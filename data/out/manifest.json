@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-25",
+ "built": "2026-12-29",
  "crs": "EPSG:28992",
  "origin": [
   233500,
@@ -9,24 +9,24 @@
  "bounds": {
   "minX": -518.1,
   "minZ": -680.3,
-  "maxX": 1188.0,
-  "maxZ": 738.0
+  "maxX": 2153.0,
+  "maxZ": 1594.7
  },
  "iceY": 0.53,
  "files": {
-  "terrain": "terrain.json",
-  "bridges": "bridges.json",
-  "addresses": "addresses.json",
-  "water": "water.json",
-  "surfaces": "surfaces.json",
-  "trees": "trees.json",
-  "lamps": "lamps.json",
-  "walkable": "walkable.json",
-  "obstacles": "obstacles.json",
-  "terrainBin": "terrain.bin",
+  "buildings": "buildings.json",
   "streets": "streets.json",
+  "trees": "trees.json",
   "ground": "ground.json",
-  "buildings": "buildings.json"
+  "bridges": "bridges.json",
+  "terrain": "terrain.json",
+  "water": "water.json",
+  "walkable": "walkable.json",
+  "surfaces": "surfaces.json",
+  "obstacles": "obstacles.json",
+  "addresses": "addresses.json",
+  "lamps": "lamps.json",
+  "terrainBin": "terrain.bin"
  },
  "tileSize": 200,
  "tiles": [
@@ -54,6 +54,8 @@
   "0_1",
   "0_2",
   "0_3",
+  "10_5",
+  "10_7",
   "1_-1",
   "1_-2",
   "1_-3",
@@ -80,7 +82,21 @@
   "4_1",
   "5_-1",
   "5_0",
-  "5_1"
+  "5_1",
+  "5_2",
+  "6_1",
+  "6_2",
+  "6_3",
+  "6_4",
+  "7_3",
+  "7_4",
+  "7_5",
+  "8_4",
+  "8_5",
+  "8_6",
+  "9_5",
+  "9_6",
+  "9_7"
  ],
  "sources": [
   {

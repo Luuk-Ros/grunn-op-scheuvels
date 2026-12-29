@@ -4,8 +4,11 @@ import warnings; warnings.filterwarnings('ignore')
 import mapbox_earcut, re, struct, sys
 BRUGGEN = json.loads((Path(__file__).parent / 'bruggen.json').read_text())   # [naam, RD x, RD y]
 # Vrije hoogte is een spelkeuze, geen meting: bij KLUNEN ga je eromheen, onder BUKKEN duik je, de rest is ruim.
-KLUNEN = {'Eelderbrug', 'Maagdenbrug', 'St. Jansbrug', 'Museumbrug'}
-BUKKEN = {'Abrug', 'Bontebrug', 'Visserbrug', 'Plantsoenbrug', 'Kattenbrug', 'Poelebrug', 'Steentilbrug'}
+KLUNEN = {'Eelderbrug', 'Maagdenbrug', 'St. Jansbrug', 'Museumbrug', 'Griffebrug'}
+BUKKEN = {'Abrug', 'Bontebrug', 'Visserbrug', 'Plantsoenbrug', 'Kattenbrug', 'Poelebrug', 'Steentilbrug', 'Brug bij de zuidelijke ringweg',
+          'Voetbrug Oude Winschoterdiep', 'Boumabrug', 'Van Julsinghabrug', 'Brug Verlengde Winschoterdiep', 'Brug Nanningapad'}
+# Het echte dek ligt te laag om onderdoor te bukken en op de kade is geen plek om te klunen (woonboten): in het spel ligt het hoger.
+OPGETILD = {'Van Julsinghabrug': 2.45}
 TILE = 200
 
 def bridges(i, dsm):
@@ -39,7 +42,7 @@ def bridges(i, dsm):
         _, u, L = best
         n = np.array([-u[1], u[0]]); w = np.ptp([np.dot(n, k) for k in r])
         a, b = (c.x - u[0] * L / 2, c.y - u[1] * L / 2), (c.x + u[0] * L / 2, c.y + u[1] * L / 2)
-        v = sample(dsm, deck.buffer(-.5)); deckY = float(np.percentile(v, 40))
+        v = sample(dsm, deck.buffer(-.5)); deckY = OPGETILD.get(name) or float(np.percentile(v, 40))
         ends = []                                            # hoogte van de weg bij de landhoofden
         for e, s in ((a, -1), (b, 1)):
             z = sample(dsm, Point(e[0] + s * u[0] * 3, e[1] + s * u[1] * 3).buffer(1.5)); ends.append(round(float(np.percentile(z, 30)), 2) if len(z) else round(deckY, 2))
@@ -48,7 +51,7 @@ def bridges(i, dsm):
         for k, d in enumerate(sorted(polys(deck), key=lambda g: -g.area)[:1]):
             out.append({'id': re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-'), 'name': name, **pj(d.simplify(.05)), 'deckY': round(deckY, 2),
                         'clearanceY': under, 'axis': loc([a, b]), 'width': round(float(w), 2), 'endsY': ends,
-                        'headroom': round(under - ICE_Y, 2), 'clearanceSource': 'spel', 'deckSource': src})
+                        'headroom': round(under - ICE_Y, 2), 'clearanceSource': 'spel', 'deckSource': 'spel' if name in OPGETILD else src})
             print(name, out[-1]['deckY'], out[-1]['headroom'], round(L, 1), out[-1]['width'], ends)
     dump('bridges.json', out)
 
@@ -62,7 +65,7 @@ def load3d():
         for k, c in CO.items():
             if c['type'] != 'Building': continue
             x0, y0, _, x1, y1, _ = c['geographicalExtent']
-            if x1 < 232950 or x0 > 234800 or y1 < 581000 or y0 > 582500: continue
+            if x1 < BB[0] or x0 > BB[2] or y1 < BB[1] or y0 > BB[3]: continue
             fs = []
             for ch in [k] + c.get('children', []):
                 for g in CO[ch].get('geometry', []):
@@ -119,7 +122,7 @@ def main():
         foot.append(g); ids.append(p['identificatie']); pr.append(p)
     keep = set(outer_row(i, inner, foot))
     for k, g in enumerate(foot):
-        if g.intersects(inner) or (g.intersects(STATION) and g.area > 25): keep.add(k)
+        if g.intersects(inner) or (g.intersects(EXTRA) and g.area > 25): keep.add(k)
     out, tiles, miss, under = [], {}, [], []
     for k in sorted(keep, key=lambda k: ids[k]):
         g = foot[k].simplify(.03); a, fs = B.get(ids[k], (None, []))

@@ -77,7 +77,7 @@ async function start(ui: UI) {
   for (const l of placed) for (const id of l.replaces) { const i = byId.get(id); if (i !== undefined) noMesh.add(i); }
 
   const own: Partial<Record<string, MaterialName>> = { pave: 'road', berg: 'snow', coping: 'snow', rail: 'bridge' };
-  const extra: Record<string, THREE.Material> = klunMaterials(), snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [];
+  const extra: Record<string, THREE.Material> = klunMaterials(), snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [], ground = new Set<THREE.Object3D>(), VIEW = 1000;
   for (const [i, e] of data.meshes.entries()) {
     progress('city')((0.6 * i) / data.meshes.length);
     if (e.deck !== undefined && hiddenDecks.has(e.deck)) continue;
@@ -89,6 +89,8 @@ async function start(ui: UI) {
     mesh.name = `${e.layer} ${e.tile}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
     mesh.castShadow = ['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg'].includes(e.layer);
     scene.add(mesh);
+    // Along the diep to the Euroborg the map is over 3 km long: what lies this far away is gone in the haze, and behind the houses.
+    if (e.layer !== 'ice') { mesh.geometry.computeBoundingSphere(); const { center, radius } = mesh.geometry.boundingSphere!; distant.push({ object: mesh, center, reach: radius + VIEW }); ground.add(mesh); }
   }
   scene.add(klunSigns(data.signs, data.iceY));
   world.data.meshes = [];
@@ -128,7 +130,7 @@ async function start(ui: UI) {
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
   const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placeBystanders(data, shops, collision)]; await breathe();
   // Rooms behind the lit windows, and their light on the street.
-  for (const o of [...distant.map((d) => d.object), ...walls]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
+  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
   look.setCity?.({
     bounds: data.bounds, buildings: data.buildings.flatMap((b) => b.solid?.flat() ?? b.r), ground: { heights: world.heights, nx: data.terrain.nx, nz: data.terrain.nz, cell: data.terrain.cell }, snow: snowGround, pave: paveGround,
     sources: [...lamps.map((l) => ({ x: l.x, y: l.y + (l.head ?? 3.62), z: l.z, power: 3.2, reach: 20 })), ...glow],

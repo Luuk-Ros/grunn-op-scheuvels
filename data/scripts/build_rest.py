@@ -23,7 +23,7 @@ def main():
     B = read('buildings.json'); foot = [unloc(b) for b in B]; tree = STRtree(foot)
     allb = unary_union(foot); br = read('bridges.json'); decks = unary_union([unloc(b) for b in br])
     outer = unary_union([f for f in foot if not f.intersects(inner)])
-    ground = unary_union([inner, i.buffer(48), STATION, outer.buffer(4)]).buffer(6).buffer(-6)
+    ground = unary_union([inner, i.buffer(48), EXTRA, outer.buffer(4)]).buffer(6).buffer(-6)
     ground = Polygon(max(polys(ground), key=lambda g: g.area).exterior)
     # -- maaiveld
     x0, y1 = math.floor(ground.bounds[0] / 2) * 2 - 10, math.ceil(ground.bounds[3] / 2) * 2 + 10
@@ -64,7 +64,7 @@ def main():
     rest = land.difference(done).difference(allb).buffer(-.15).buffer(.15); surf.append(('yard', rest)); print('rest->yard', round(rest.area))
     S = tiled(surf); dump('surfaces.json', S)
     # -- looppolygoon: grond zonder gebouwen, met brugdekken; alleen wat vanaf de kade bereikbaar is
-    reach = unary_union([inner, i.buffer(45), STATION]).intersection(ground)
+    reach = unary_union([inner, i.buffer(45), EXTRA]).intersection(ground)
     walk = unary_union([reach.difference(i).difference(far), decks]).difference(allb).buffer(-.3).buffer(.3)
     parts = [p for p in polys(walk) if p.area > 25]
     pub = unary_union([u for k, u in surf[1:7]])

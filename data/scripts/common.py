@@ -9,8 +9,9 @@ from shapely import make_valid
 ROOT = Path(__file__).resolve().parents[2]
 RAW, OUT = ROOT / 'raw', ROOT / 'data' / 'out'
 OX, OY = 233500, 581800
-BB = (232400, 580600, 234900, 582900)
+BB = (232400, 580200, 235900, 582900)
 T = from_origin(BB[0], BB[3], .5, .5)
+ROWS, COLS = (BB[3] - BB[1]) * 2, (BB[2] - BB[0]) * 2      # halve meters
 
 def bgt(name):
     """Alleen actuele objecten: de OGC API levert ook de historie."""
@@ -25,18 +26,23 @@ def bgt(name):
 def features(name): return json.loads((RAW / f'{name}.json').read_text())['features']
 
 def raster(kind):
-    a = np.full((4600, 5000), np.nan, 'f4')
+    a = np.full((ROWS, COLS), np.nan, 'f4')
     for f in sorted(RAW.glob(f'{kind}_??.tif')):
         with rasterio.open(f) as s:
             v = s.read(1); c, r = s.bounds.left, s.bounds.top
             i, j = round((BB[3] - r) * 2), round((c - BB[0]) * 2)
             v[np.abs(v) > 500] = np.nan
-            h, w = min(v.shape[0], 4600 - i), min(v.shape[1], 5000 - j)
+            h, w = min(v.shape[0], ROWS - i), min(v.shape[1], COLS - j)
             a[i:i + h, j:j + w] = v[:h, :w]
     return a
 
 def sample(a, geom):
-    v = a[~geometry_mask([geom], a.shape, T, all_touched=False)]
+    """Rasterwaarden binnen een vlak. Alleen het stukje raster eromheen, anders kost elk vlak de hele kaart."""
+    x0, y0, x1, y1 = geom.bounds
+    i, j = max(int((BB[3] - y1) * 2) - 1, 0), max(int((x0 - BB[0]) * 2) - 1, 0)
+    w = a[i:int((BB[3] - y0) * 2) + 2, j:int((x1 - BB[0]) * 2) + 2]
+    if not w.size: return w.ravel()
+    v = w[~geometry_mask([geom], w.shape, from_origin(BB[0] + j / 2, BB[3] - i / 2, .5, .5), all_touched=False)]
     return v[~np.isnan(v)]
 
 def polys(g):
