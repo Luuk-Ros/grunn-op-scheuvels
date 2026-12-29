@@ -69,7 +69,8 @@ export interface Look {
 let current: Quality = QUALITY.high;
 const followers = new Set<(q: Quality) => void>();
 
-export { loadPhotos, photoUniforms } from './src/photo';
+import { applyPhotoDetail } from './src/photo';
+export { loadPhotos, photoUniforms, applyPhotoDetail } from './src/photo';
 
 export function createLook(ctx: LookContext): Look {
   const mood = new Mood({ renderer: ctx.renderer, scene: ctx.scene, camera: ctx.camera, quality: ctx.quality, time: ctx.time });
@@ -123,7 +124,7 @@ export function createLook(ctx: LookContext): Look {
       rt?.dispose(); onProgress?.(1);
     },
     setIndoor: (o) => { inside = o !== null; mood.atmosphere.setIndoor(o); }, setTime: (n, s) => mood.setTime(n, s), setQuality: (q) => mood.setQuality(q), setSnowfall: (a) => mood.snowfall.setAmount(a),
-    dress: (o, g) => windows.dress(o, g, wall),
+    dress: (o, g) => { applyPhotoDetail(o); return windows.dress(o, g, wall); },
     setCity: (o) => bakeCity(ctx.renderer, mood.quality, { ...o, iceY }), pace: (real) => mood.pace(real),
     setShore: (p) => ice.setShore(p), skipReflection: (o) => ice.skip(o), get quality() { return mood.quality; },
   };

@@ -50,3 +50,91 @@ export function loadPhotos(base: string, anisotropy = 8): Promise<void> {
     photoUniforms.uPhotoOn.value = 1;
   }).catch(() => {}));
 }
+
+interface PhotoMatCfg {
+  col: keyof typeof photoUniforms;
+  nor: keyof typeof photoUniforms;
+  scale: number;
+  minC: number;
+  maxC: number;
+  str: number;
+  nStr: number;
+  snowGate: boolean;
+}
+
+const PHOTO_MATS: Record<string, PhotoMatCfg> = {
+  stone: { col: 'uConcreteCol', nor: 'uConcreteNor', scale: 2.0, minC: 0.55, maxC: 1.45, str: 0.65, nStr: 0.45, snowGate: false },
+  roof: { col: 'uRoofCol', nor: 'uRoofNor', scale: 3.0, minC: 0.50, maxC: 1.50, str: 0.55, nStr: 0.50, snowGate: false },
+  hout: { col: 'uWoodCol', nor: 'uWoodNor', scale: 1.8, minC: 0.45, maxC: 1.70, str: 0.85, nStr: 0.60, snowGate: true },
+};
+
+/** Voegt triplanaire fototextuur- en normaaldetail toe aan `stone`-, `roof`- en `hout`-materialen (slaat `euroborg` over). */
+export function applyPhotoDetail(root: THREE.Object3D): void {
+  if (root.name === 'euroborg') return;
+  const stack: THREE.Object3D[] = [root];
+  while (stack.length) {
+    const obj = stack.pop()!;
+    if (obj !== root && obj.name === 'euroborg') continue;
+    if (obj instanceof THREE.Mesh) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!(m instanceof THREE.MeshStandardMaterial) || m.userData.photoPatched) continue;
+        if (!Object.prototype.hasOwnProperty.call(PHOTO_MATS, m.name)) continue;
+        const name = m.name;
+        const cfg = PHOTO_MATS[name];
+        m.userData.photoPatched = true;
+        const prev = m.onBeforeCompile;
+        const prevKey = m.customProgramCacheKey;
+        m.onBeforeCompile = function (sh, r) {
+          prev.call(m, sh, r);
+          Object.assign(sh.uniforms, {
+            uPhotoOn: photoUniforms.uPhotoOn,
+            uPhCol: photoUniforms[cfg.col],
+            uPhNor: photoUniforms[cfg.nor],
+          });
+          sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vPhW, vPhN;')
+            .replace('#include <project_vertex>', `#include <project_vertex>
+            { vec4 phP = vec4(transformed, 1.);
+              vec3 phNv = objectNormal;
+            #ifdef USE_BATCHING
+              phP = batchingMatrix * phP;
+              mat3 phBm = mat3(batchingMatrix);
+              phNv /= vec3(dot(phBm[0], phBm[0]), dot(phBm[1], phBm[1]), dot(phBm[2], phBm[2]));
+              phNv = phBm * phNv;
+            #endif
+            #ifdef USE_INSTANCING
+              phP = instanceMatrix * phP;
+              mat3 phIm = mat3(instanceMatrix);
+              phNv /= vec3(dot(phIm[0], phIm[0]), dot(phIm[1], phIm[1]), dot(phIm[2], phIm[2]));
+              phNv = phIm * phNv;
+            #endif
+              vPhW = (modelMatrix * phP).xyz;
+              vPhN = normalize(mat3(modelMatrix) * phNv); }`);
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', `#include <common>
+uniform float uPhotoOn;
+uniform sampler2D uPhCol, uPhNor;
+varying vec3 vPhW, vPhN;`)
+            .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 phN = normalize(vPhN);
+vec3 phUp = abs(phN.y) > 0.7 ? vec3(0., 0., 1.) : vec3(0., 1., 0.);
+vec3 phT = normalize(cross(phUp, phN));
+vec3 phB = cross(phN, phT);
+vec2 phUv = vec2(dot(vPhW, phT), dot(vPhW, phB)) / ${cfg.scale.toFixed(1)};
+vec3 phRel = texture2D(uPhCol, phUv).rgb / max(textureLod(uPhCol, phUv, 16.).rgb, vec3(.02));
+float phGate = ${cfg.snowGate ? '(1. - smoothstep(.55, .75, dot(diffuseColor.rgb, vec3(.3, .6, .1))))' : '1.'};
+float phOn = uPhotoOn * phGate;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * clamp(phRel, ${cfg.minC.toFixed(2)}, ${cfg.maxC.toFixed(2)}), phOn * ${cfg.str.toFixed(2)});`)
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec2 phNn = (texture2D(uPhNor, phUv).xy * 2. - 1.) * ${cfg.nStr.toFixed(2)} * phOn;
+vec3 phNw = normalize(phN + phT * phNn.x + phB * phNn.y);
+normal = normalize(mix(normal, (viewMatrix * vec4(phNw, 0.)).xyz, phOn));`);
+        };
+        m.customProgramCacheKey = () => `${prevKey.call(m)}|photo-${name}`;
+        m.needsUpdate = true;
+      }
+    }
+    for (const child of obj.children) stack.push(child);
+  }
+}

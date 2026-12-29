@@ -79,7 +79,7 @@ async function start(ui: UI) {
   for (const l of placed) for (const id of l.replaces) { const i = byId.get(id); if (i !== undefined) noMesh.add(i); }
 
   const own: Partial<Record<string, MaterialName>> = { pave: 'road', berg: 'snow', coping: 'snow', rail: 'bridge' };
-  const extra: Record<string, THREE.Material> = klunMaterials(), snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [], ground = new Set<THREE.Object3D>(), VIEW = 1000;
+  const extra: Record<string, THREE.Material> = klunMaterials(), snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [], hout: THREE.Mesh[] = [], ground = new Set<THREE.Object3D>(), VIEW = 1000;
   for (const [i, e] of data.meshes.entries()) {
     progress('city')((0.6 * i) / data.meshes.length);
     if (e.deck !== undefined && hiddenDecks.has(e.deck)) continue;
@@ -87,6 +87,7 @@ async function start(ui: UI) {
     const materials = look.materials as Record<string, THREE.Material | undefined>;
     const mesh = new THREE.Mesh(geometryOf(world, e, noMesh), materials[e.layer] ?? extra[e.layer] ?? materials[own[e.layer] ?? 'snow']);
     if (e.layer === 'wall') walls.push(mesh);
+    else if (e.layer === 'hout') hout.push(mesh);
     if (e.layer === 'snow') snowGround.push(mesh.geometry); else if (e.layer === 'road' || e.layer === 'pave') paveGround.push(mesh.geometry);
     mesh.name = `${e.layer} ${e.tile}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
     mesh.castShadow = ['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg'].includes(e.layer);
@@ -101,7 +102,7 @@ async function start(ui: UI) {
   // The Vismarkt draws its own trees, on the same spots.
   if (placed.some((l) => l.id === 'vismarkt-bomen')) data.trees = data.trees.filter((_, i, t) => { const k = i - (i % 3), x = t[k], z = t[k + 1]; return !(x > 95 && x < 230 && z > -75 && z < 30); });
   data.obstacles = data.obstacles.filter((o) => !taken.some((c) => overlaps(o.outer, c.outer)));
-  scene.add(buildPiers(data.obstacles.filter((o) => o.kind !== 'boat')));
+  const piers = buildPiers(data.obstacles.filter((o) => o.kind !== 'boat')); scene.add(piers);
   const collision = new Collision(world, hidden, placed, hiddenDecks);
 
   const trees: { x: number; y: number; z: number; h: number }[] = [], lights = placeLights(data, collision);
@@ -132,7 +133,7 @@ async function start(ui: UI) {
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
   const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placeBystanders(data, shops, collision)]; await breathe();
   // Rooms behind the lit windows, and their light on the street.
-  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
+  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls, ...hout, piers]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
   look.setCity?.({
     bounds: data.bounds, buildings: data.buildings.flatMap((b) => b.solid?.flat() ?? b.r), ground: { heights: world.heights, nx: data.terrain.nx, nz: data.terrain.nz, cell: data.terrain.cell }, snow: snowGround, pave: paveGround,
     sources: [...lamps.map((l) => ({ x: l.x, y: l.y + (l.head ?? 3.62), z: l.z, power: 3.2, reach: 20 })), ...glow],
