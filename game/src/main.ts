@@ -21,6 +21,7 @@ import { store } from './ui/i18n';
 import { CityMap, loadLayers } from './ui/map';
 import { HousePlate } from './ui/plate';
 import { UI, arrive, isTouch, spots } from './ui';
+import { crashedBefore, freeCanvases } from './memory';
 import { Collision } from './world/collision';
 import { geometryOf, loadBodies, loadWorld } from './world/load';
 import type { Seen } from './camera';
@@ -38,6 +39,7 @@ const breathe = async () => { if (performance.now() - breath > 40) { await new P
 async function start(ui: UI) {
   const canvas = document.querySelector<HTMLCanvasElement>('#beeld')!;
   const steps: Quality[] = ['high', 'medium', 'low'], tests = query.has('stil');
+  if (!tests && isTouch() && crashedBefore() && ['high', 'medium'].includes(ui.quality)) ui.backToAuto();
   if (query.has('kwaliteit')) ui.quality = query.get('kwaliteit') as Quality;
   const quality: Quality = steps.includes(ui.quality as Quality) ? (ui.quality as Quality) : isTouch() ? 'low' : remembered() ?? 'high';
   // Three.js always asks for a see-through canvas. The soft edges of the trees then let the page background (the start screen picture) shine through.
@@ -240,6 +242,9 @@ async function start(ui: UI) {
   Object.assign(window, { spel: { character, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum, get museum() { return museum; } } });
   if (tests) return ui.reveal();
   await look.prepare?.(scene.children.filter((o) => !props.some((p) => p.object === o) && o !== character.object), progress('card'));
+
+  // The video card has its own copy now. That copy is lost with the context, so then the page starts again.
+  freeCanvases(renderer, scene); canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   // Behind the loading screen the game already runs, until it runs smoothly at a quality this computer can keep up with.
   let frames = 0, spent = 0, waited = 0;
