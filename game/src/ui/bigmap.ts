@@ -15,7 +15,7 @@ export class BigMap {
   /** House that was searched for, also shown on the minimap. */
   house: { x: number; z: number } | null = null;
   private readonly canvas: HTMLCanvasElement; private readonly c: CanvasRenderingContext2D; private readonly card: HTMLElement; private readonly pins: HTMLElement;
-  private readonly labels: Label[]; private x = 0; private z = 0; private scale = 1; private open = false; private dirty = false; private picked: Pick | null = null;
+  private readonly labels: Label[]; private readonly down = new Map<number, [number, number]>(); private x = 0; private z = 0; private scale = 1; private open = false; private dirty = false; private picked: Pick | null = null;
   private me = { x: 0, z: 0, heading: 0 };
 
   constructor(private readonly data: WorldData, private readonly map: CityMap, search: AddressSearch, private readonly visited: Set<string>, private readonly go: (p: Pick) => void, close: () => void) {
@@ -47,7 +47,7 @@ export class BigMap {
     if (w <= 700 || h <= 420) { this.x = me.x; this.z = me.z; }
     this.touchUp();
   }
-  hide() { this.open = false; }
+  hide() { this.open = false; this.down.clear(); }
   update() { if (this.open && this.dirty) { this.dirty = false; this.draw(); } }
 
   private fit() { const b = this.data.bounds; return Math.min(this.canvas.clientWidth / (b.maxX - b.minX), this.canvas.clientHeight / (b.maxZ - b.minZ)); }
@@ -63,8 +63,8 @@ export class BigMap {
   private screen(x: number, z: number): [number, number] { return [(x - this.x) * this.scale + this.canvas.clientWidth / 2, (z - this.z) * this.scale + this.canvas.clientHeight / 2]; }
 
   private drag() {
-    const down = new Map<number, [number, number]>(); let moved = 0; const el = this.canvas;
-    el.addEventListener('pointerdown', (e) => { down.set(e.pointerId, [e.offsetX, e.offsetY]); el.setPointerCapture(e.pointerId); if (down.size === 1) moved = 0; });
+    const { down } = this; let moved = 0; const el = this.canvas;
+    el.addEventListener('pointerdown', (e) => { if (!this.open) return; down.set(e.pointerId, [e.offsetX, e.offsetY]); el.setPointerCapture(e.pointerId); if (down.size === 1) moved = 0; });
     el.addEventListener('pointermove', (e) => {
       const was = down.get(e.pointerId); if (!was) return;
       const now: [number, number] = [e.offsetX, e.offsetY], other = [...down].find(([k]) => k !== e.pointerId)?.[1];
@@ -78,6 +78,7 @@ export class BigMap {
       this.choose(this.picked ? null : x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ ? { x, z } : null);
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('lostpointercapture', (e) => { down.delete(e.pointerId); });
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.006), e.offsetX, e.offsetY); }, { passive: false });
   }
   private choose(p: Pick | null) { this.picked = p; this.card.hidden = !p; this.name(); this.dirty = true; }
