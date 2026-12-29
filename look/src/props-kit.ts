@@ -157,7 +157,7 @@ function propAtlas() {
     x.fillStyle = '#23292a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${R() * 0.035})`; x.beginPath(); x.ellipse(R() * w, R() * h, 20 + R() * 50, 6 + R() * 12, R() * 3, 0, 7); x.fill(); }
     const hand = '"Segoe Print","Bradley Hand","Comic Neue",cursive'; x.save(); x.rotate(-0.02); text('Moi!', 128, 74, `italic 700 78px Georgia,serif`, '#fbf6ea'); x.restore();
     x.strokeStyle = '#e9dcc0'; x.lineWidth = 2; x.beginPath(); x.moveTo(34, 142); x.bezierCurveTo(90, 134, 160, 150, 222, 140); x.stroke();
-    [['Eierbal', '2,50'], ['Mosterdsoep', '4,50'], ['Chocomel', '3,00'], ['Glühwein', '3,50'], ['Gron. koek', '2,00']].forEach(([a, b], i) => { text(a, 26, 176 + i * 38, `25px ${hand}`, '#f1ede2', 'left'); text(b, 232, 176 + i * 38, `25px ${hand}`, '#f2c36b', 'right'); });
+    [['Eierbal', 'heet!'], ['Mosterdsoep', 'vers'], ['Chocomel', 'warm'], ['Glühwein', 'kruidig'], ['Gron. koek', 'smeuïg']].forEach(([a, b], i) => { text(a, 26, 176 + i * 38, `25px ${hand}`, '#f1ede2', 'left'); text(b, 232, 176 + i * 38, `25px ${hand}`, '#f2c36b', 'right'); });
   });
   clip('sign', (w, h) => { x.fillStyle = '#12603c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#efe6d0'; x.lineWidth = 5; x.strokeRect(12, 12, w - 24, h - 24); text('EIERBALLEN', w / 2, h / 2 + 4, '700 84px Georgia,serif', '#f7efd9'); });
   ['VROUWE GRIETJE', 'DE HUNZE', 'NOORDERZON'].forEach((n, i) => clip(`name${i}` as Cell, (w, h) => { x.fillStyle = '#1d2f2a'; x.fillRect(0, 0, w, h); text(n, w / 2, h / 2 + 2, '700 34px Georgia,serif', '#e8cf95'); }));

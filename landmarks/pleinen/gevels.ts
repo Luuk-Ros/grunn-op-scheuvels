@@ -211,8 +211,8 @@ export const vismarktNoord: Placed[] = [
 /** De Pintelier, Kleine Kromme Elleboog 9: het pakhuis Zonkant met de puntgevel aan het eind van het steegje. */
 const pand = raam(1.9, 2.1, 0.55, { panes: [4, 2], mid: false, frame: KOZIJN, lintel: 'rollaag' });
 export const pintelier: Placed[] = [
-  G('pint-kop', [-49.14, -175.98], [-54.43, -173.89], 4.52, 12.4, 0x55392f, undefined, [laag(3.9, 2, raam(1.4, 2.1, 0.7, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4, 2, raam(1.4, 1.9, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4, 2, raam(1.2, 1.5, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] }))], lijst({ h: 0.35 }), { anchors: true }),
-  G('pint-top', [-41.56, -158.65], [-44.6, -165.6], 4.36, 12, 0x55392f, kroeg('De Pintelier', { h: 3.4, bays: 3, door: [1], frame: 0x3b2314, fasciaColor: 0x4a3026, style: { bg: '#f1ead6', fg: '#3a1c12', font: 'gothic', border: '#3a1c12' } }), [
+  G('pint-kop', [-49.14, -175.98], [-54.43, -173.89], 4.52, 12.4, 0x6c483c, undefined, [laag(3.9, 2, raam(1.4, 2.1, 0.7, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4, 2, raam(1.4, 1.9, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4, 2, raam(1.2, 1.5, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] }))], lijst({ h: 0.35 }), { anchors: true }),
+  G('pint-top', [-41.56, -158.65], [-44.6, -165.6], 4.36, 12, 0x6c483c, kroeg('De Pintelier', { h: 3.4, bays: 3, door: [1], frame: 0x3b2314, fasciaColor: 0x4a3026, style: { bg: '#f1ead6', fg: '#3a1c12', font: 'gothic', border: '#3a1c12' } }), [
     laag(4.2, 2, pand), laag(3.9, 2, pand)], top('spout', 4, { win: raam(1.3, 1.9, 0.35, { mid: false, panes: [2, 1], frame: 0x4a3a2c }), coping: 0x6a4a3c }), { trim: KOZIJN, anchors: true, lantern: true, bulbs: true, litChance: 0.9,
     letters: [{ text: 'ZONKANT', u: 0.5, v: 11.75, h: 0.55, style: { bg: null, fg: '#efe6d0', font: 'sans' }, max: 2.6 }],
     blade: { text: 'BIER', style: { bg: '#5b1f1f', fg: '#f0d28a' }, at: 0.4 },
@@ -220,7 +220,7 @@ export const pintelier: Placed[] = [
       let q = 7; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 260; i++) { const y = 3.6 + Math.pow(r(), 1.4) * 6.5, hw = 0.75 * (1 - (y - 3.6) / 9), u = W - 0.1 - r() * hw * 1.6, s = 0.09 + r() * 0.1, w = 0.04 + r() * 0.09; b.poly('trim', [[u - s, y], [u, y - s * 1.1], [u + s, y + s * 0.2], [u, y + s]], [], w, [0x2f4a2a, 0x3f5a30, 0x24391f][i % 3]); if (i % 9 === 0) b.poly('snow', [[u - s, y + 0.02], [u + s, y + s * 0.3], [u, y + s]], [], w + 0.01); }
     } }),
-  G('pint-lang', [-44.6, -165.6], [-49.14, -175.98], 4.49, 12.6, 0x55392f, undefined, [laag(3.9, 5, raam(1.2, 2, 0.7, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4.1, 5, raam(1.2, 1.9, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4.1, 5, raam(1.1, 1.5, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] }))], lijst({ h: 0.35 }), { anchors: true }),
+  G('pint-lang', [-44.6, -165.6], [-49.14, -175.98], 4.49, 12.6, 0x6c483c, undefined, [laag(3.9, 5, raam(1.2, 2, 0.7, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4.1, 5, raam(1.2, 1.9, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] })), laag(4.1, 5, raam(1.1, 1.5, 0.8, { lintel: 'rollaag', arch: 'segment', panes: [3, 2] }))], lijst({ h: 0.35 }), { anchors: true }),
 ];
 export const wolthoorn: Placed[] = [
   G('wolthoorn', [-43.87, -128.27], [-50.16, -126.91], 3.96, 11.4, ROOD, kroeg('Café Wolthoorn & Co', { h: 3.8, bays: 3, frame: 0x4a2a18 }), [laag(3.5, 3, R(1.15, 2.2, 0.5, { lintel: 'keystone', panes: [2, 2] })), laag(3.1, 3, R(1.15, 1.8, 0.5, { lintel: 'keystone', panes: [2, 2] }))], lijst({ h: 0.5, brackets: true }), { lantern: true, bulbs: true, blade: { text: 'CAFÉ', style: { bg: '#4a2a18', fg: '#f0d28a' }, at: 0.35 } }),
