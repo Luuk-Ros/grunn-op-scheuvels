@@ -1,5 +1,5 @@
 // Sound for the game. The menu uses `sound.on/off/toggle/setVolume`; the game calls `sound.update` each frame.
-import { Soundscape, type SoundFrame } from './engine';
+import { BELL_RANGE, Soundscape, TOWER, type SoundFrame } from './engine';
 
 export type { SoundFrame };
 export interface SoundState { enabled: boolean; volume: number }
@@ -148,11 +148,12 @@ export const sound = {
       if (running < 1.5) return;
       open = true; audio.fade.gain.setTargetAtTime(1, audio.ctx.currentTime, 2); // about six seconds
     }
-    // The carillon plays on every quarter of the real clock, and once shortly after the start.
+    // The carillon plays on every quarter of the real clock, and once shortly after the start, when within earshot.
     const now = new Date(), q = Math.floor(now.getMinutes() / 15), t = audio.ctx.currentTime;
+    const nearTower = Math.hypot(frame.position.x - TOWER.x, frame.position.z - TOWER.z) < BELL_RANGE;
     if (quarter === -1) quarter = q;
     if (frame.indoors) return;
-    if (q !== quarter) { quarter = q; if (t > busy) busy = t + audio.scape.ring(q, now.getHours() % 12 || 12); intro = 0; }
-    if (intro > 0 && (intro -= dt) <= 0) busy = t + audio.scape.ring(1);
+    if (q !== quarter) { quarter = q; if (nearTower && t > busy) busy = t + audio.scape.ring(q, now.getHours() % 12 || 12); intro = 0; }
+    if (intro > 0 && (intro -= dt) <= 0 && nearTower) busy = t + audio.scape.ring(1);
   },
 };
