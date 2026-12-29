@@ -7,13 +7,21 @@ export class Input {
   /** Thumb stick on a touch screen: x to the right, y towards the player, -1..1. */
   readonly stick = { x: 0, y: 0 }; running = false;
   private on = true;
+  private dragId = -1;
   private shiftAt = -1; private shiftWasRunning = false;
   /** Off while a menu is open. */
   get enabled() { return this.on; }
-  set enabled(v: boolean) { this.on = v; if (!v) { this.down.clear(); this.hits.clear(); this.stick.x = this.stick.y = 0; this.shiftAt = -1; } }
+  set enabled(v: boolean) {
+    this.on = v;
+    if (v) return;
+    this.down.clear(); this.hits.clear(); this.stick.x = this.stick.y = 0; this.shiftAt = -1;
+    this.dragX = this.dragY = this.zoom = 0;
+    if (this.dragId !== -1 && this.el.hasPointerCapture(this.dragId)) this.el.releasePointerCapture(this.dragId);
+    this.dragId = -1;
+  }
   press(code: string) { if (this.on) this.hits.add(code); }
 
-  constructor(el: HTMLElement) {
+  constructor(private readonly el: HTMLElement) {
     const used = /^(Key[WASDE]|Arrow\w+|Space|Shift\w+)$/;
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !this.on || (e.target as HTMLElement).tagName === 'INPUT' || !used.test(e.code)) return;
@@ -33,12 +41,21 @@ export class Input {
       }
     });
     addEventListener('blur', () => { this.down.clear(); this.shiftAt = -1; });
-    let id = -1, x = 0, y = 0;
-    el.addEventListener('pointerdown', (e) => { id = e.pointerId; x = e.clientX; y = e.clientY; el.setPointerCapture(id); });
-    el.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.dragX += e.clientX - x; this.dragY += e.clientY - y; x = e.clientX; y = e.clientY; });
-    const stop = (e: PointerEvent) => { if (e.pointerId === id) id = -1; };
-    el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
-    el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom += Math.sign(e.deltaY); }, { passive: false });
+    let x = 0, y = 0;
+    el.addEventListener('pointerdown', (e) => {
+      if (!this.on || this.dragId !== -1) return;
+      this.dragId = e.pointerId; x = e.clientX; y = e.clientY; el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!this.on || e.pointerId !== this.dragId) return;
+      this.dragX += e.clientX - x; this.dragY += e.clientY - y; x = e.clientX; y = e.clientY;
+    });
+    const stop = (e: PointerEvent) => { if (e.pointerId === this.dragId) this.dragId = -1; };
+    el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('lostpointercapture', stop);
+    el.addEventListener('wheel', (e) => {
+      if (!this.on) return;
+      e.preventDefault(); this.zoom += Math.sign(e.deltaY);
+    }, { passive: false });
   }
   private any(...c: string[]) { return c.some((k) => this.down.has(k)); }
   get forward() { return this.any('KeyW', 'ArrowUp') || this.stick.y < -0.3; }
