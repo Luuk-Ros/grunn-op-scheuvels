@@ -133,7 +133,7 @@ export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>
       const room = to(0, 0.9), kinds: WallKind[] = ['object', 'low', 'end', 'edge', ...(ice ? [] : ['quay', 'building'] as const)];
       if ((!ice && away(...room) < 3.2) || [-1.7, 0, 1.7].some((u) => [-0.2, 1.8].some((v) => c.nearest(...to(u, v), ice ? 1.05 : 2, kinds)))) continue;
       const corners = [to(-2.5, -1.1), to(2.4, -1.1), to(2.4, 3.2), to(-2.5, 3.2)]; if (corners.some(([u, v]) => c.inWater(u, v) !== ice || c.inBuilding(u, v, y) || (!ice && Math.abs(c.groundAt(u, v) - y) > 0.1))) continue;
-      if (ice && [-1.6, 0, 1.6].some((u) => c.ray(...to(u, 1.2), sn, cs, 7, y + 0.5) < 7)) continue; // not behind a boat
+      if (ice && [-1.6, 0, 1.6].some((u) => c.ray(...to(u, 1.2), sn, cs, 7, y + 0.5, ['building', 'object']) < 7)) continue; // not behind a boat
       if (ice && c.floor(x, z, y).ceiling < Infinity) continue; // not below a bridge
       score = Math.hypot(x - ax, z - az); best = { x, y, z, rot };
     }

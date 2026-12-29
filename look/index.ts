@@ -129,7 +129,13 @@ export function createLook(ctx: LookContext): Look {
   };
 }
 
-const follow = <T extends { setQuality(q: Quality): void }>(o: T): T => { followers.add((q) => o.setQuality(q)); return o; };
+const follow = <T extends { setQuality(q: Quality): void; dispose?(): void }>(o: T): T => {
+  const cb = (q: Quality) => o.setQuality(q);
+  followers.add(cb);
+  const dispose = o.dispose?.bind(o);
+  if (dispose) o.dispose = () => { followers.delete(cb); dispose(); };
+  return o;
+};
 export const createCharacter = (o: CharacterOptions = {}): Character => follow(character({ quality: current, ...o }));
 export const createTrees = (list: { x: number; y: number; z: number; h: number }[]) => follow(trees(list, current));
 export const createIcicles = (walls: THREE.Mesh[]) => follow(icicles(walls, current));
