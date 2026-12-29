@@ -177,14 +177,35 @@ async function start(ui: UI) {
     player.step(dt, { forward: input.forward, back: input.back, turn: input.turn, fast: input.fast, jump: input.take('Space'), step: act && !read });
   };
   // The halls of the museum are made when the player comes near, and wait behind the door.
-  let level = steps.indexOf(quality), museum: Museum | null = null, making: Promise<Museum> | null = null, passing = false;
-  const openMuseum = () => (making ??= import('./museum').then((m) => m.Museum.create({ renderer, scene, look, module, quality: steps[level], character, collision, player, breathe })).then((m) => (museum = m)));
-  const pass = (work: () => void | Promise<void>) => { passing = true; void ui.behind(async () => { try { await work(); moved(); } catch (e) { console.error('museum', e); making = null; player.place(DOOR.out[0], DOOR.out[1], DOOR.away, DOOR.y); moved(); } finally { passing = false; } }); };
+  let level = steps.indexOf(quality), museum: Museum | null = null, making: Promise<Museum> | null = null, passing = false, preloadFails = 0, nextPreload = 0, moveGen = 0;
+  const openMuseum = () => (making ??= import('./museum')
+    .then((m) => m.Museum.create({ renderer, scene, look, module, quality: steps[level], character, collision, player, breathe }))
+    .then((m) => (museum = m))
+    .catch((e) => { making = null; throw e; }));
+  const pass = (work: () => boolean | void | Promise<boolean | void>) => {
+    passing = true; input.enabled = false; const gen = moveGen;
+    void ui.behind(async () => {
+      try {
+        if (await work() !== false) moved();
+      } catch (e) {
+        console.error('museum', e);
+        if (ui.view === 'spel' && moveGen === gen) { player.place(DOOR.out[0], DOOR.out[1], DOOR.away, DOOR.y); moved(); }
+      } finally {
+        passing = false;
+        input.enabled = ui.view === 'spel';
+      }
+    });
+  };
   const atMuseum = () => {
     if (passing || ui.view !== 'spel') return;
     if (museum?.hall) { if (museum.leaving) pass(() => museum!.leave()); return; }
-    if (!museum && open && Math.hypot(shown.x - DOOR.at[0], shown.z - DOOR.at[1]) < 150) void openMuseum().catch((e) => { console.error('museum', e); });
-    if (DOOR.reached(shown.x, shown.y, shown.z)) pass(async () => { (await openMuseum()).enter(); });
+    if (!museum && !making && open && preloadFails < 3 && elapsed >= nextPreload && Math.hypot(shown.x - DOOR.at[0], shown.z - DOOR.at[1]) < 150) {
+      void openMuseum().then(() => { preloadFails = 0; }, (e) => { preloadFails++; nextPreload = elapsed + 5 * preloadFails; console.error('museum', e); });
+    }
+    if (DOOR.reached(shown.x, shown.y, shown.z)) {
+      const gen = moveGen;
+      pass(async () => { const m = await openMuseum(); if (ui.view !== 'spel' || moveGen !== gen) return false; m.enter(); });
+    }
   };
   let open = false;
   const frame = (dt: number) => {
@@ -215,22 +236,38 @@ async function start(ui: UI) {
     if (ui.view !== 'start') sound.update(dt, { ...player.state, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: inside ? { hall: inside, cheer: museum!.cheer } : undefined });
   };
   const draw = (dt: number) => { if (look.render) look.render(dt); else renderer.render(scene, camera); };
-  let slow = 0, warm = 3, busy = false;
+  let slow = 0, warm = 3, busy = false, pendingLevel: number | null = null;
   // New shaders and shapes for another quality are made ready while the picture is covered.
   const setLevel = async (n: number) => {
-    level = n; slow = 0; warm = 3; busy = true;
+    busy = true;
     try {
-      const people = await loadBodies(steps[n]); if (people) module.loadBodies?.(people.list, people.data);
-      look.setQuality?.(steps[n]); renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.25, 1][n])); resize();
-      frame(0); await look.prepare?.([]); draw(0);
-    } finally { busy = false; }
+      let target: number | null = pendingLevel ?? n;
+      while (target !== null) {
+        pendingLevel = null;
+        if (target !== level) {
+          level = target; slow = 0; warm = 3;
+          const people = await loadBodies(steps[target]); if (people) module.loadBodies?.(people.list, people.data);
+          look.setQuality?.(steps[target]); renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.25, 1][target])); resize();
+          frame(0); await look.prepare?.([]); draw(0);
+        }
+        target = pendingLevel;
+      }
+    } finally {
+      pendingLevel = null;
+      busy = false;
+    }
   };
-  const moved = () => { before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); };
+  const moved = () => { moveGen++; before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); };
   ui.ready({
     data, player, collision, input, map, moved,
     setTime: (name, seconds) => look.setTime?.(name, seconds),
     setWho: (who) => { character.choose(who); frame(0); },
-    setQuality: (q) => { store.set('beeld-auto', ''); const n = q === 'auto' ? (isTouch() ? 2 : 0) : steps.indexOf(q); if (n !== level && !busy) void ui.behind(() => setLevel(n)); },
+    setQuality: (q) => {
+      store.set('beeld-auto', '');
+      const n = q === 'auto' ? (isTouch() ? 2 : 0) : steps.indexOf(q);
+      if (busy) { pendingLevel = n; return; }
+      if (n !== level) { busy = true; pendingLevel = n; void ui.behind(() => setLevel(n)); }
+    },
     begin: () => { glide.t = 0; glide.from.copy(camera.position); glide.turn.copy(camera.quaternion); glide.fov = camera.fov; follow.snap(player); },
     plate: (number, at) => plate.show(number, at),
   });
@@ -248,13 +285,13 @@ async function start(ui: UI) {
 
   // Behind the loading screen the game already runs, until it runs smoothly at a quality this computer can keep up with.
   let frames = 0, spent = 0, waited = 0;
-  const stepDown = async () => { await setLevel(level + 1); store.set('beeld-auto', `${steps[level]} ${Date.now()}`); };
+  const stepDown = async () => { await setLevel(level + 1); if (ui.quality === 'auto') store.set('beeld-auto', `${steps[level]} ${Date.now()}`); };
   const settle = (real: number) => {
     waited += real; progress('smooth')(Math.min(1, waited / 1.2));
     if (++frames <= 3) return; // the first pictures still bring in textures and shadows
     spent += real; if ((spent < 0.5 || frames < 8) && waited < 8) return;
     if (spent / (frames - 3) > 1 / 50 && look.pace?.(spent / (frames - 3)) && waited < 8) { frames = 2; spent = 0; return; }
-    if (spent / (frames - 3) > 1 / 28 && ui.quality === 'auto' && level < steps.length - 1 && waited < 8) { frames = 0; spent = 0; void stepDown(); return; }
+    if (spent / (frames - 3) > 1 / 28 && ui.quality === 'auto' && level < steps.length - 1 && waited < 8) { frames = 0; spent = 0; busy = true; void stepDown(); return; }
     open = true; ui.progress(1); ui.reveal();
   };
   const clock = new THREE.Timer(); clock.connect(document);
