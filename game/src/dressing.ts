@@ -192,10 +192,20 @@ export function placeFestoons(data: Pick<WorldData, 'streets'>, c: Collision, ca
       for (; left < l; left += step) {
         step = 3;
         const x = ax + dx * left, z = az + dz * left, g = c.groundAt(x, z); let y = 0; if (c.inWater(x, z) || c.inBuilding(x, z, g) || done.some((p) => Math.hypot(p[0] - x, p[1] - z) < 4)) continue;
-        // Slightly askew is fine: the shortest way across near the square one.
-        let p = 0, q = 0, ox = 0, oz = 0, least = 17; for (const h of [5.6, 4.7]) for (const a of [0, 0.15, -0.15, 0.3, -0.3]) { const nx = -dz * Math.cos(a) - dx * Math.sin(a), nz = dx * Math.cos(a) - dz * Math.sin(a), u = c.ray(x, z, nx, nz, 13, g + h), v = c.ray(x, z, -nx, -nz, 13, g + h); if (u + v < least && u > 0.8 && v > 0.8) { least = u + v; p = u; q = v; ox = nx; oz = nz; y = g + h; } }
-        if (!p || least < 4) continue; done.push([x, z]); step = 17; const sag = 0.35 + least * 0.04, mx = x + (ox * (p - q)) / 2, mz = z + (oz * (p - q)) / 2;
-        strings.push({ from: [x + ox * p, y, z + oz * p], to: [x - ox * q, y, z - oz * q], sag, star: n++ % 2 === 0 });
+        // Slightly askew is fine: the shortest way across near the square one, preferring the spandrel above the first floor.
+        let p = 0, q = 0, ox = 0, oz = 0, least = 17;
+        for (const h of [6.55, 3.92]) {
+          for (const a of [0, 0.15, -0.15, 0.3, -0.3]) {
+            const nx = -dz * Math.cos(a) - dx * Math.sin(a), nz = dx * Math.cos(a) - dz * Math.sin(a);
+            const u = c.ray(x, z, nx, nz, 12, g + h + 0.5), v = c.ray(x, z, -nx, -nz, 12, g + h + 0.5);
+            if (u + v >= least || u <= 0.8 || v <= 0.8) continue;
+            if (Math.abs(u - c.ray(x, z, nx, nz, 12, g + h)) >= 0.5 || Math.abs(v - c.ray(x, z, -nx, -nz, 12, g + h)) >= 0.5) continue;
+            least = u + v; p = u; q = v; ox = nx; oz = nz; y = g + h;
+          }
+          if (p) break;
+        }
+        if (!p || least < 4) continue; done.push([x, z]); step = 17; const high = y - g >= 5, sag = high ? 0.35 + least * 0.04 : 0.22 + least * 0.02, mx = x + (ox * (p - q)) / 2, mz = z + (oz * (p - q)) / 2;
+        strings.push({ from: [x + ox * p, y, z + oz * p], to: [x - ox * q, y, z - oz * q], sag, star: high && n++ % 2 === 0 });
         for (const t of [-0.25, 0.25]) light.push({ x: mx + ox * least * t, y: y - sag, z: mz + oz * least * t, power: 0.75, reach: 11 });
       }
       left -= l;

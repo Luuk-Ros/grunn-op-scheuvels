@@ -53,13 +53,15 @@ export function placeLights(data: Pick<WorldData, 'lamps' | 'lanterns' | 'buildi
   };
   const cable = (x: number, z: number) => {
     const ground = c.groundAt(x, z); if (c.inBuilding(x, z, ground)) return false;
-    for (const h of [6.6, 5.2]) {
-      let best: Cable | null = null, least = 36;
+    for (const h of [6.6, 3.95]) {
+      let best: Cable | null = null, least = 18;
       for (let i = 0; i < 24; i++) {
         const t = (i * Math.PI) / 24, dx = Math.sin(t), dz = Math.cos(t), y = ground + h;
-        const p = c.ray(x, z, dx, dz, 24, y + 0.4), q = c.ray(x, z, -dx, -dz, 24, y + 0.4);
+        const p = c.ray(x, z, dx, dz, 15, y + 0.8), q = c.ray(x, z, -dx, -dz, 15, y + 0.8);
         if (p + q >= least || p < 0.8 || q < 0.8) continue;
-        least = p + q; best = { x, y: y - 0.55, z, ground, a: [x + dx * p, y + 0.02 * p, z + dz * p], b: [x - dx * q, y + 0.02 * q, z - dz * q] };
+        if (Math.abs(p - c.ray(x, z, dx, dz, 15, y - 0.3)) >= 0.6 || Math.abs(q - c.ray(x, z, -dx, -dz, 15, y - 0.3)) >= 0.6) continue;
+        if (Math.max(p, q) > Math.min(p, q) * 3.5 + 3) continue;
+        least = p + q; best = { x, y: y - (h < 5 ? 0.35 : 0.55), z, ground, a: [x + dx * p, y + 0.015 * p, z + dz * p], b: [x - dx * q, y + 0.015 * q, z - dz * q] };
       }
       if (best) { const { a, b } = best as Cable; if (!loose(a[0], a[2]) && !loose(b[0], b[2])) cables.push(best); return true; }
     }
