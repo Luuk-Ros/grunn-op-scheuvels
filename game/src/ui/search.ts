@@ -43,7 +43,7 @@ let count = 0;
 /** A search field with suggestions, used on the start screen and on the map. */
 export class AddressSearch {
   readonly el = document.createElement('form');
-  private readonly input: HTMLInputElement; private readonly list: HTMLElement; private hits: Hit[] = []; private active = -1; private turn = 0; private note: 'noResult' | 'addressFailed' | 'houseNumber' | null = null;
+  private readonly input: HTMLInputElement; private readonly list: HTMLElement; private hits: Hit[] = []; private active = -1; private turn = 0; private query = ''; private note: 'noResult' | 'addressFailed' | 'houseNumber' | null = null;
 
   constructor(private readonly pick: { house(h: House): void; spot(s: Spot): void }) {
     const id = `zoek-${++count}`;
@@ -56,7 +56,13 @@ export class AddressSearch {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (this.hits.length) { this.active = (this.active + (e.key === 'ArrowDown' ? 1 : -1) + this.hits.length) % this.hits.length; this.show(); } }
       else if (e.key === 'Escape' && !this.list.hidden) { e.stopPropagation(); this.close(); }
     });
-    this.el.addEventListener('submit', async (e) => { e.preventDefault(); await this.search(); const h = this.hits[Math.max(0, this.active)]; if (h) this.choose(h); });
+    this.el.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (this.active >= 0 && this.hits[this.active] && this.query === this.input.value) { this.choose(this.hits[this.active]); return; }
+      if (this.query !== this.input.value || !this.hits.length) await this.search();
+      const h = this.hits[Math.max(0, this.active)];
+      if (h) this.choose(h);
+    });
     // Before blur, so that the list is still there when it is pressed.
     this.list.addEventListener('pointerdown', (e) => e.preventDefault());
     this.list.addEventListener('click', (e) => { const i = (e.target as HTMLElement).closest<HTMLElement>('[role=option]')?.dataset.i; if (i) this.choose(this.hits[Number(i)]); });
@@ -64,13 +70,13 @@ export class AddressSearch {
     onLanguage(() => this.show()); translate(this.el);
   }
   focus() { this.input.focus(); }
-  clear() { this.input.value = ''; this.hits = []; this.note = null; this.close(); }
+  clear() { this.input.value = ''; this.hits = []; this.query = ''; this.note = null; this.close(); }
   private close() { this.active = -1; this.list.hidden = true; this.input.setAttribute('aria-expanded', 'false'); }
 
   private async search() {
     const mine = ++this.turn, text = this.input.value;
-    try { const hits = await find(text); if (mine !== this.turn) return; this.hits = hits; this.note = hits.length || plain(text).length < 3 ? null : 'noResult'; }
-    catch { if (mine !== this.turn) return; this.hits = []; this.note = 'addressFailed'; }
+    try { const hits = await find(text); if (mine !== this.turn) return; this.hits = hits; this.query = text; this.note = hits.length || plain(text).length < 3 ? null : 'noResult'; }
+    catch { if (mine !== this.turn) return; this.hits = []; this.query = ''; this.note = 'addressFailed'; }
     this.active = -1; this.show();
   }
   private show() {
@@ -88,7 +94,7 @@ export class AddressSearch {
     if (open && this.active >= 0) this.input.setAttribute('aria-activedescendant', `${this.list.id}-${this.active}`); else this.input.removeAttribute('aria-activedescendant');
   }
   private choose(h: Hit) {
-    if (h.kind === 'street') { this.input.value = `${h.name} `; this.input.focus(); this.hits = []; this.note = 'houseNumber'; this.show(); return; }
+    if (h.kind === 'street') { this.input.value = `${h.name} `; this.input.focus(); this.hits = []; this.query = ''; this.note = 'houseNumber'; this.show(); return; }
     if (h.kind === 'house') this.input.value = `${h.house.street} ${h.house.number}`; else this.input.value = '';
     this.note = null; this.close(); this.show(); this.input.blur();
     if (h.kind === 'house') this.pick.house(h.house); else this.pick.spot(h.spot);
