@@ -39,7 +39,7 @@ const BEGIN = /* glsl */ `
   if(cL.r*uCityLamps>.004){ vec3 cD=vec3(cL.g,cL.a-cP.y*cL.r,cL.b)/cL.r; float cr=dot(cD.xz,cD.xz);
     // De kaart geldt op de grond; hoger of lager langs een gevel verschuift de afstand. Boven de lamp houdt de kap het licht tegen.
     float ck=min((cr+11.)/(cr+cD.y*cD.y+1.2),2.6)*smoothstep(-4.5,.6,cD.y); IncidentLight cityLamp; cityLamp.visible=true;
-    cityLamp.direction=normalize((viewMatrix*vec4(cD,0.)).xyz); cityLamp.color=vec3(${[WARM.lamp.r, WARM.lamp.g, WARM.lamp.b].map((v) => v.toFixed(3)).join()})*cL.r*ck*uCityLamps*mix(.45,1.,uCityNight);
+    vec3 cV=(viewMatrix*vec4(cD,0.)).xyz; cityLamp.direction=cV/max(length(cV),1e-4); cityLamp.color=vec3(${[WARM.lamp.r, WARM.lamp.g, WARM.lamp.b].map((v) => v.toFixed(3)).join()})*cL.r*ck*uCityLamps*mix(.45,1.,uCityNight);
     RE_Direct( cityLamp, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
 }
 #endif`;

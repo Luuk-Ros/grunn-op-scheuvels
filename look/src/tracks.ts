@@ -40,7 +40,7 @@ export class Tracks {
           vFade=mix(aB.z,aB.w,t)*(1.-smoothstep(.75,.98,age))*(.62+.38*exp(-age*22.));`);
       inject(sh, {}, /* glsl */ `
         float x=vCut.x; float g1=texture2D(uNoise,vec2(vCut.y/.9,x*.05)).b,g2=texture2D(uNoise,vec2(vCut.y/.13,x*.21+.4)).b;
-        float wide=max(vCut.z,1.); float core=1.-smoothstep(.06,.08+.24*wide,abs(x+(g1-.5)*.10)); float powder=exp(-pow((abs(x)-.34)/.30,2.))*smoothstep(.38,.85,g1*.6+g2*.4);
+        float wide=max(vCut.z,1.); float core=1.-smoothstep(.06,.08+.24*wide,abs(x+(g1-.5)*.10)); float px2=(abs(x)-.34)/.30; float powder=exp(-px2*px2)*smoothstep(.38,.85,g1*.6+g2*.4);
         float a=mix(max(core*.92,powder*.5)*(.72+.5*g1),.42/wide*(1.-smoothstep(.55,1.,abs(x)/wide)),smoothstep(1.,2.6,wide));
         diffuseColor=vec4(vec3(.86,.92,.98),clamp(a*vFade,0.,1.)); snGlint=.8*glints(W,V,dist);`, { pars: 'varying vec4 vCut; varying float vFade;' });
     };
@@ -62,10 +62,10 @@ export class Tracks {
         vec3 col=mix(snowAlbedo(.15),vec3(.33,.43,.62),dep*.88); col*=1.-.16*step(.03,-h0)*(.5+.5*texture2D(uNoise,W.xz/.05).b);
         float a=max(smoothstep(.02,.45,dep),rim*.75)*vFade*vPr.z; diffuseColor=vec4(col,a); snGlint=.5*(1.-dep)*glints(W,V,dist);`, { pars: /* glsl */ `varying vec4 vPr; varying float vFade; varying vec2 vDir;
         /** Hoogte van een laarsafdruk (m): zool en hak met profiel, opgedrukt randje eromheen. */
-        float bootH(vec2 p,float rag){ float y=clamp(p.y,-.105,.10); float cx=.010*sin((p.y+.12)*13.); float r=mix(.034,.047,smoothstep(-.09,.07,p.y))-.006*exp(-pow((p.y+.025)/.03,2.));
+        float bootH(vec2 p,float rag){ float y=clamp(p.y,-.105,.10); float cx=.010*sin((p.y+.12)*13.); float py=(p.y+.025)/.03; float r=mix(.034,.047,smoothstep(-.09,.07,p.y))-.006*exp(-py*py);
           float d=length(vec2(p.x-cx,p.y-y))-r+rag; float in_=smoothstep(.007,-.012,d); float arch=smoothstep(.022,.008,abs(p.y+.035));
           float tread=(smoothstep(-.35,.35,sin(p.y*190.+abs(p.x-cx)*70.))-.5)*.008*smoothstep(-.004,-.016,d);
-          return -in_*(.045-.014*arch)+tread*in_+.010*exp(-pow((d-.016)/.011,2.)); }` });
+          float dr=(d-.016)/.011; return -in_*(.045-.014*arch)+tread*in_+.010*exp(-dr*dr); }` });
     };
     pMat.customProgramCacheKey = () => 'look-stappen';
     this.prints = new THREE.Mesh(pGeo, pMat);

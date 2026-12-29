@@ -166,7 +166,7 @@ function propAtlas() {
 
 export const BUMP_GLSL = /* glsl */ `
 vec3 kitBump(vec3 n,vec3 vp,float h){ vec3 dx=dFdx(vp),dy=dFdy(vp),r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1);
-  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*n-g); }`;
+  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*n-g+n*1e-9); }`;
 
 let mat: THREE.MeshStandardMaterial | undefined;
 /** Het ene materiaal voor alle straatmeubels, boten en lantaarns. */

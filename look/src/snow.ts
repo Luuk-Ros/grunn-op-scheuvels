@@ -255,7 +255,7 @@ export function createSnowMaterials(q: Quality, opt: { iceY?: number } = {}): Sn
     vec3 n1=ndw(W.xz/34.); float d1=(n1.x-.5)/max(length(n1.yz)/34.,.004); vec3 n2=ndw(W.xz/21.+7.3); float d2=(n2.x-.47)/max(length(n2.yz)/21.,.006);
     float soft=.05+fwidth(d1)*.7; float car=(1.-smoothstep(.10,.10+soft+.05*c,abs(abs(d1)-.74)))*smoothstep(0.,1.,length(n1.yz)*1.6-.1);
     float bs=.02+fwidth(d2)*.7; float zw=.13*sin(W.x*.83+W.z*.31)+.06*sin(W.z*1.7-W.x*.6); float bike=(1.-smoothstep(.02,.02+bs,min(abs(d2+zw),abs(d2+zw*.55+.05*sin(W.x*.47+W.z*.9)))))*min(1.,.05/bs)*smoothstep(0.,1.,length(n2.yz)*1.6-.1);
-    float ridge=exp(-pow((abs(abs(d1)-.74)-.24)/.07,2.))*smoothstep(.2,.9,length(n1.yz)*1.6);
+    float rg=(abs(abs(d1)-.74)-.24)/.07; float ridge=exp(-rg*rg)*smoothstep(.2,.9,length(n1.yz)*1.6);
     float tread=.5+.5*sin((W.x+W.z*.6)*46.+c*2.); tread=mix(.5,tread,smoothstep(9.,3.,dist));
     // Hoogte van de aangereden sneeuw; waar die onder de stenen zakt komen klinkers door.
     // Midden in de straat is het platgelopen en schoongeveegd, tegen de gevels ligt een opgewaaide rand, en naast een berm loopt de sneeuw rafelig over de stoeprand.
