@@ -220,12 +220,95 @@ const wet = far.length ? intersect(union([...water, ...inset(far, -0.5)]), box) 
 console.time('grond');
 tessellate(wet, 32, (x, z, s) => flatPoly(bucket('ice', x + 1, z + 1), { outer: [[x, z], [x + s, z], [x + s, z + s], [x, z + s]], holes: [] }, iceY, true),
   (part, x, z) => { for (const p of polygonsOf(part)) flatPoly(bucket('ice', x + 1, z + 1), p, iceY, true); });
-drape('snow', difference(box, wet), 0);
 const pick = (kinds) => { const s = surfaces.filter((s) => kinds.includes(s.kind)); return s.length ? difference(union(s.flatMap((p) => union([p.outer], p.holes ?? []))), wet) : []; };
 const road = pick(['road', 'cycle']);
 const pave = pick(['pavement', 'square', 'quay']);
 // Neighbouring map areas do not always meet exactly. Slits up to 30 cm are closed, and the pavement runs on a little under the road, so no line of snow shows between them.
 const paved = pave.length || road.length ? difference(inset(inset(union([...pave, ...road]), -0.15), 0.15), wet) : [];
+// Canal-side terrain dips across the quay edge, burying vertical brick walls under a steep street slope.
+// Keep paved banks level up to the wall, leaving grass embankments, bridges, and Europapark untouched.
+{
+  const raster = (polys) => {
+    const mask = new Uint8Array(nx * nz);
+    for (const p of polys) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [x, z] of p.outer) { if (x < x0) x0 = x; if (z < z0) z0 = z; if (x > x1) x1 = x; if (z > z1) z1 = z; }
+      const i0 = Math.max(0, Math.floor((x0 - X0) / G)), i1 = Math.min(nx - 1, Math.ceil((x1 - X0) / G));
+      const j0 = Math.max(0, Math.floor((z0 - Z0) / G)), j1 = Math.min(nz - 1, Math.ceil((z1 - Z0) / G));
+      for (let j = j0; j <= j1; j++) {
+        const z = Z0 + j * G;
+        for (let i = i0; i <= i1; i++) if (!mask[j * nx + i] && inPoly(X0 + i * G, z, p)) mask[j * nx + i] = 1;
+      }
+    }
+    return mask;
+  };
+  const wetM = raster(polygonsOf(wet));
+  const pavedM = raster(polygonsOf(paved));
+  const grassM = raster(polygonsOf(pick(['grass'])));
+  const bridgeM = raster(read('bridges', []).map((b) => ({ outer: b.outer, holes: b.holes ?? [] })));
+  const crossesBarrier = (i, j, ni, nj) => {
+    const steps = Math.max(Math.abs(ni - i), Math.abs(nj - j)) * 2;
+    for (let s = 1; s < steps; s++) {
+      const mi = Math.round(i + (ni - i) * s / steps);
+      const mj = Math.round(j + (nj - j) * s / steps);
+      if ((mi === i && mj === j) || (mi === ni && mj === nj)) continue;
+      const k = mj * nx + mi;
+      if (wetM[k] || grassM[k]) return true;
+    }
+    return false;
+  };
+  const next = heights.slice();
+  let count = 0;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = X0 + i * G, z = Z0 + j * G;
+    if (x > 1300 && z > 600) continue; // preserve Europapark / Euroborg
+    const idx = j * nx + i;
+    if (bridgeM[idx]) continue;
+    const isWet = wetM[idx];
+    if (!isWet && grassM[idx]) continue;
+    if (isWet) {
+      let hasLand = false, nearestD = Infinity, nearestGrass = false;
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+        if (!di && !dj) continue;
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || ni >= nx || nj < 0 || nj >= nz) continue;
+        const k = nj * nx + ni;
+        if (!wetM[k]) {
+          hasLand = true;
+          const d = di * di + dj * dj;
+          if (d < nearestD) { nearestD = d; nearestGrass = !!grassM[k]; }
+          else if (d === nearestD && !grassM[k]) nearestGrass = false;
+        }
+      }
+      if (!hasLand || nearestGrass) continue;
+    } else {
+      let nearWet = false;
+      for (let dj = -2; dj <= 2 && !nearWet; dj++) for (let di = -2; di <= 2 && !nearWet; di++) {
+        if ((!di && !dj) || di * di + dj * dj > 4.5) continue;
+        const ni = i + di, nj = j + dj;
+        if (ni >= 0 && ni < nx && nj >= 0 && nj < nz && wetM[nj * nx + ni]) nearWet = true;
+      }
+      if (!nearWet) continue;
+    }
+    const samples = [];
+    for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+      if (di * di + dj * dj > 6.25) continue;
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || ni >= nx || nj < 0 || nj >= nz) continue;
+      const k = nj * nx + ni;
+      if (wetM[k] || !pavedM[k] || grassM[k] || crossesBarrier(i, j, ni, nj)) continue;
+      samples.push(heights[k]);
+    }
+    if (samples.length < 2) continue;
+    samples.sort((a, b) => a - b);
+    const mid = samples.length >> 1;
+    const ref = samples.length & 1 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2;
+    if (ref - heights[idx] >= 35) { next[idx] = Math.round(ref); count++; }
+  }
+  heights.set(next);
+  console.log(`kades vlakgemaakt langs het water: ${count} punten`);
+}
+drape('snow', difference(box, wet), 0);
 if (paved.length) drape('pave', road.length ? difference(paved, inset(road, 0.15)) : paved, 0.02);
 if (road.length) drape('road', road, 0.03);
 console.timeEnd('grond');
