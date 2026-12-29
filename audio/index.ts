@@ -44,7 +44,7 @@ function unlock() {
   // After a call or a long time away a phone can be left with audio that never starts again: begin anew.
   if (audio && (audio.ctx.state === 'closed' || failed >= 3)) {
     void audio.ctx.close().catch(() => {});
-    audio = null; failed = 0; open = false; running = 0;
+    audio = null; failed = 0; open = false; running = 0; busy = 0; quarter = -1;
   }
   if (!audio) {
     try {
@@ -127,12 +127,18 @@ export const sound = {
       if (over) return;
       try {
         if (!a) throw new Error('no audio');
+        if (over || !state.enabled || audio !== a) return finish();
         // Recordings are kept for a year. If the kept copy is damaged it would fail every time, so then fetch a fresh one.
         const buffer = await load(a.ctx, 'default').catch((e) => { console.warn('verhaal opnieuw ophalen', e); if (over) throw e; return load(a.ctx, 'reload'); });
-        if (over) return;
+        if (over || !state.enabled || audio !== a) return finish();
         const voice = new AudioBufferSourceNode(a.ctx, { buffer }), gain = new GainNode(a.ctx, { gain: 1 });
         voice.connect(gain).connect(a.master); voice.onended = () => finish(); a.duck.gain.setTargetAtTime(0.25, a.ctx.currentTime, 0.3); voice.start();
-        cut = () => { gain.gain.setTargetAtTime(0, a.ctx.currentTime, 0.05); voice.stop(a.ctx.currentTime + 0.3); };
+        cut = () => {
+          try {
+            gain.gain.setTargetAtTime(0, a.ctx.currentTime, 0.03);
+            voice.stop(a.ctx.currentTime + 0.12);
+          } catch { /* already stopped */ }
+        };
       } catch (e) { console.warn('verhaal niet afgespeeld', e); finish(e instanceof Error ? `${e.name}: ${e.message}` : String(e)); }
     })();
     return () => { cut(); finish(); };
