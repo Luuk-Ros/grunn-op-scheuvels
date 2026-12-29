@@ -66,7 +66,8 @@ Changes reach the game through a pull request (PR) to `Luuk-Ros/grunn-op-scheuve
    GitHub in the settings of your app. If that isn't possible, guide them through the website: fork the repo, upload the
    changed files to the same folders in a new branch of the fork, and click "Compare & pull request".
 4. **In the PR:** fill in `.github/pull_request_template.md`: what changed and where in the
-   game (`?x=..&z=..`), what you checked and what you didn't, and a screenshot. If you can't add the image yourself, ask your user to drag it into the description on GitHub.
+   game (`?x=..&z=..`), what you checked and what you didn't, and a screenshot. If you can't add the
+   image yourself, ask your user to drag it into the description on GitHub.
 5. Give your user the link to the PR. The maintainer reviews it and may ask for changes there.
 
 ## Rules
