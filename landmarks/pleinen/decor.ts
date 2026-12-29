@@ -111,7 +111,7 @@ function chair(b: Builder): void {
 }
 export function parasol(b: Builder, color: RGB, open = true): void {
   b.cylinder('trim', 0, 0, 2.6, 0, 0.03, 0.03, 6, 0x5b4632); b.box('trim', -0.3, 0.3, 0, 0.09, -0.3, 0.3, 0x6e6c67);
-  if (open) { const g = new THREE.ConeGeometry(2, 0.6, 8, 1, true); g.translate(0, 2.65, 0); b.add('trim', g, color); const u = g.clone(); u.scale(-1, 1, 1); b.add('trim', flip(u), color); const s = new THREE.ConeGeometry(1.86, 0.55, 8, 1, true); s.translate(0, 2.74, 0); b.add('snow', s); b.cylinder('trim', 0, 2.2, 2.37, 0, 2, 2, 8, color, true); }
+  if (open) { const g = new THREE.ConeGeometry(2, 0.6, 8, 1, true); g.translate(0, 2.65, 0); b.add('trim', g, color); const u = g.clone(); u.translate(0, -0.005, 0); b.add('trim', flip(u), color); const s = new THREE.ConeGeometry(1.86, 0.55, 8, 1, true); s.translate(0, 2.74, 0); b.add('snow', s); b.cylinder('trim', 0, 2.2, 2.37, 0, 2, 2, 8, color, true); }
   else { b.cylinder('trim', 0, 1.0, 2.7, 0, 0.17, 0.05, 7, color); b.cylinder('snow', 0, 2.55, 2.74, 0, 0.08, 0.03, 6); }
 }
 function flip(g: THREE.BufferGeometry): THREE.BufferGeometry { const n = g.toNonIndexed(); const p = n.attributes.position; for (let i = 0; i < p.count; i += 3) { const a = [p.getX(i), p.getY(i), p.getZ(i)]; p.setXYZ(i, p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)); p.setXYZ(i + 1, a[0], a[1], a[2]); } n.computeVertexNormals(); return n; }
