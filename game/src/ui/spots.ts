@@ -24,4 +24,5 @@ export const spots: Spot[] = [
   { id: 'martinitoren', name: 'Martinitoren', ice: false, at: [318, -205], to: [384, -265], photo: { from: [330, 3, -195], to: [384, 44, -265], fov: 52 } },
   { id: 'gezusters', name: 'De Drie Gezusters', ice: false, at: [362, -178], to: [380, -143], photo: { from: [361, 2.6, -178], to: [379, 13, -143], fov: 46 } },
   { id: 'forum', name: 'Forum', ice: false, at: [440, -215], to: [520, -225], photo: { from: [440, 3, -215], to: [522, 26, -224], fov: 55 } },
+  { id: 'euroborg', name: 'Euroborg', ice: true, at: [1845, 1285], to: [1935, 1225], photo: { from: [1840, 3, 1290], to: [1935, 22, 1240], fov: 62 } },
 ];

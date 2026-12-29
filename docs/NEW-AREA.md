@@ -10,9 +10,9 @@ than a setting. This guide was derived from the code; **a new area has not yet b
 | B. A separate map of another area | the place is outside it, like the Euroborg | large |
 | C. Enlarge the map of the centre | you want to get there from the city, as to the Euroborg | large |
 
-The Euroborg is around RD x=235410, y=580700. That is outside the area fetched now (x 232400 to 234900, y 580600 to
-582900), so it is route B or C. Skating from the city to the stadium is route C: the steps of B, but with a larger
-rectangle, keeping the origin, starting spots and landmarks of the centre. See also [TASKS.md](TASKS.md).
+The Euroborg was added by route C: the steps of B with a larger rectangle (now x 232400 to 235900, y 580200 to 582900),
+keeping the origin, starting spots and landmarks of the centre. The numbers for the Euroborg below are for a separate map.
+See also [TASKS.md](TASKS.md).
 
 ## A. Add a building
 1. Make `landmarks/<name>/index.ts` that exports `landmarks`. The folder is loaded automatically. The shape is described
