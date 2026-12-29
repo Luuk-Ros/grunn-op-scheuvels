@@ -192,7 +192,10 @@ export class UI {
   private setTime(v: Time) { this.time = v; this.game?.setTime(v, 2.5); this.refresh(); }
 
   // ---------------------------------------------------------------- going places
-  private start() { this.show('spel'); this.game!.begin(); }
+  private start() { this.show('spel'); this.game!.begin(); if (this.lowered) { this.lowered = false; setTimeout(() => this.hud!.say(t('backToAuto'), 7), 4500); /* after the stamp */ } }
+  /** The chosen quality was too heavy for this phone; without this the page would close again on every visit. */
+  backToAuto() { this.quality = 'auto'; store.set('beeld', 'auto'); this.lowered = true; }
+  private lowered = false;
   private select(s: Spot) { this.spot = s; this.refresh(); this.dip(() => { this.put(s); }); }
   /** Puts the player at a spot, without leaving the start screen. */
   put(s: Spot) {
