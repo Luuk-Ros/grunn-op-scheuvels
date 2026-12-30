@@ -2,7 +2,7 @@ import type { World, Deck, Slope } from './load';
 import type { Landmark, XZ } from '../contract';
 
 export type WallKind = 'quay' | 'edge' | 'rail' | 'building' | 'object' | 'low' | 'end';
-export interface Wall { ax: number; az: number; bx: number; bz: number; y0: number; y1: number; /** how far below y0 there must be room for a head */ head: number; kind: WallKind; ground: number; /** where the wall ends and the roof starts, for buildings */ eave: number }
+export interface Wall { ax: number; az: number; bx: number; bz: number; y0: number; y1: number; /** how far below y0 there must be room for a head */ head: number; kind: WallKind; ground: number; /** where the wall ends and the roof starts, for buildings */ eave: number; /** true once removed dynamically */ off?: boolean }
 export interface Contact { wall: Wall; nx: number; nz: number; px: number; pz: number }
 export interface Floor { y: number; kind: 'ice' | 'ground' | 'deck' | 'ramp'; ceiling: number }
 
@@ -148,6 +148,34 @@ export class Collision {
   addRound(x: number, y: number, z: number, r: number, h = 2) { this.ring(Array.from({ length: 8 }, (_, i): XZ => [x + Math.cos((i * Math.PI) / 4) * r, z + Math.sin((i * Math.PI) / 4) * r]), y, h); }
   /** Any small closed outline. */
   addOutline(p: XZ[], y: number, h: number) { this.ring(p, y, h); }
+  /** Dynamic oriented box collider (length along `rot` from `+x`), returning its walls so they can be removed later. */
+  addDynamicBox(x: number, y: number, z: number, rot: number, halfLen: number, halfWid: number, h = 1.05): Wall[] {
+    const dx = Math.cos(rot), dz = -Math.sin(rot), wx = -dz, wz = dx;
+    const pts: XZ[] = [
+      [x + dx * halfLen + wx * halfWid, z + dz * halfLen + wz * halfWid],
+      [x + dx * halfLen - wx * halfWid, z + dz * halfLen - wz * halfWid],
+      [x - dx * halfLen - wx * halfWid, z - dz * halfLen - wz * halfWid],
+      [x - dx * halfLen + wx * halfWid, z - dz * halfLen + wz * halfWid],
+    ];
+    return pts.map((a, i) => {
+      const b = pts[(i + 1) % 4];
+      const wall: Wall = { ax: a[0], az: a[1], bx: b[0], bz: b[1], y0: y - 1, y1: y + h, head: 0, kind: 'object', ground: y, eave: y + h };
+      this.addWallObj(wall);
+      return wall;
+    });
+  }
+  /** Marks walls inactive and removes them from every spatial grid cell they occupy. */
+  removeWalls(walls: Wall[]): void {
+    for (const w of walls) {
+      w.off = true;
+      this.wallCells(w.ax, w.az, w.bx, w.bz, (k) => {
+        const l = this.grid.get(k);
+        if (!l) return;
+        const idx = l.indexOf(w);
+        if (idx !== -1) { l.splice(idx, 1); if (!l.length) this.grid.delete(k); }
+      });
+    }
+  }
   private ring(p: XZ[], y: number, h: number) { p.forEach((a, i) => { const b = p[(i + 1) % p.length]; this.add(a[0], a[1], b[0], b[1], y - 1, y + h, 'object', y); }); }
   private addSolid(rings: XZ[][], y0: number, y1: number, kind: WallKind, eave = y1, head = 0) {
     for (const ring of rings) ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; this.add(a[0], a[1], b[0], b[1], y0, y1, kind, y0, eave, head); });
@@ -155,12 +183,19 @@ export class Collision {
     this.cells(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), (k) => { const l = this.solids.get(k); if (l) l.push(s); else this.solids.set(k, [s]); });
   }
   private add(ax: number, az: number, bx: number, bz: number, y0: number, y1: number, kind: WallKind, ground: number, eave = y1, head = 0) {
-    const wall = { ax, az, bx, bz, y0, y1, head, kind, ground, eave }, n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / CELL)), seen = new Set<number>();
+    this.addWallObj({ ax, az, bx, bz, y0, y1, head, kind, ground, eave });
+  }
+  private addWallObj(wall: Wall) {
+    this.wallCells(wall.ax, wall.az, wall.bx, wall.bz, (k) => {
+      const l = this.grid.get(k); if (l) l.push(wall); else this.grid.set(k, [wall]);
+    });
+  }
+  private wallCells(ax: number, az: number, bx: number, bz: number, f: (key: number) => void) {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / CELL)), seen = new Set<number>();
     for (let i = 0; i < n; i++) {
       const x0 = ax + ((bx - ax) * i) / n, z0 = az + ((bz - az) * i) / n, x1 = ax + ((bx - ax) * (i + 1)) / n, z1 = az + ((bz - az) * (i + 1)) / n;
       this.cells(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), (k) => {
-        if (seen.has(k)) return; seen.add(k);
-        const l = this.grid.get(k); if (l) l.push(wall); else this.grid.set(k, [wall]);
+        if (seen.has(k)) return; seen.add(k); f(k);
       });
     }
   }
@@ -223,6 +258,7 @@ export class Collision {
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
       this.near(p.x - radius, p.z - radius, p.x + radius, p.z + radius, (w) => {
+        if (w.off) return;
         if (y + 0.9 + w.head < w.y0 || y + 0.35 > w.y1) return;
         const c = closest(w, p.x, p.z), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
         if (d >= radius || d < 1e-9) return;
@@ -238,6 +274,7 @@ export class Collision {
   free(x: number, z: number, y: number, radius: number, ignore: WallKind[] = []): boolean {
     let ok = this.inArea(x, z) && !this.inBuilding(x, z, y);
     if (ok) this.near(x - radius, z - radius, x + radius, z + radius, (w) => {
+      if (w.off) return;
       if (!ok || ignore.includes(w.kind) || y + 0.9 + w.head < w.y0 || y + 0.35 > w.y1) return;
       const c = closest(w, x, z); if (Math.hypot(x - c.x, z - c.z) < radius) ok = false;
     });
@@ -247,6 +284,7 @@ export class Collision {
   nearest(x: number, z: number, reach: number, kinds: WallKind[]): Contact | null {
     let best: Contact | null = null, dist = reach;
     this.near(x - reach, z - reach, x + reach, z + reach, (w) => {
+      if (w.off) return;
       if (!kinds.includes(w.kind)) return;
       const c = closest(w, x, z), d = Math.hypot(x - c.x, z - c.z);
       if (d < dist && d > 1e-6) { dist = d; best = { wall: w, nx: (x - c.x) / d, nz: (z - c.z) / d, px: c.x, pz: c.z }; }
@@ -257,6 +295,7 @@ export class Collision {
   ray(x: number, z: number, dx: number, dz: number, reach: number, y: number, kinds: WallKind[] = ['building']): number {
     let t = Infinity; const ex = dx * reach, ez = dz * reach;
     this.near(Math.min(x, x + ex), Math.min(z, z + ez), Math.max(x, x + ex), Math.max(z, z + ez), (w) => {
+      if (w.off) return;
       if (!kinds.includes(w.kind) || y < w.y0 || y > w.eave) return;
       const wx = w.bx - w.ax, wz = w.bz - w.az, det = ex * wz - ez * wx; if (Math.abs(det) < 1e-9) return;
       const s = ((w.ax - x) * wz - (w.az - z) * wx) / det, u = ((w.ax - x) * ez - (w.az - z) * ex) / det;
@@ -283,6 +322,7 @@ export class Collision {
   sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
     let t = 1; const dx = bx - ax, dz = bz - az;
     this.near(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), (w) => {
+      if (w.off) return;
       if (w.kind !== 'building' && w.kind !== 'quay') return;
       const ex = w.bx - w.ax, ez = w.bz - w.az, det = dx * ez - dz * ex; if (Math.abs(det) < 1e-9) return;
       const s = ((w.ax - ax) * ez - (w.az - az) * ex) / det, u = ((w.ax - ax) * dz - (w.az - az) * dx) / det;

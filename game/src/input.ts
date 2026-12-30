@@ -22,7 +22,7 @@ export class Input {
   press(code: string) { if (this.on) this.hits.add(code); }
 
   constructor(private readonly el: HTMLElement) {
-    const used = /^(Key[WASDE]|Arrow\w+|Space|Shift\w+)$/;
+    const used = /^(Key[WASDEB]|Arrow\w+|Space|Shift\w+)$/;
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !this.on || (e.target as HTMLElement).tagName === 'INPUT' || !used.test(e.code)) return;
       e.preventDefault();
