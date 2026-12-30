@@ -38,7 +38,7 @@ export function createFleet(boats: Boat[], quality: Quality): PropField {
 let bulbs: THREE.MeshBasicMaterial | undefined;
 function bulbMaterial() {
   if (bulbs) return bulbs; const m = (bulbs = new THREE.MeshBasicMaterial({ color: WARM.bulb.clone().multiplyScalar(3.4) })); m.name = 'lampjes';
-  m.onBeforeCompile = (s) => { s.uniforms.uLamps = shared.uLamps; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamps;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.16+.84*uLamps;'); };
+  m.onBeforeCompile = (s) => { s.uniforms.uLamps = shared.uLamps; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLamps;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(vec3(.42, .41, .39), diffuseColor.rgb, uLamps);'); };
   m.customProgramCacheKey = () => 'lampjes'; return m;
 }
 export interface Festoon { from: [number, number, number]; to: [number, number, number]; sag: number; /** hangt er een ster in het midden? */ star?: boolean }
@@ -46,17 +46,41 @@ export interface Festoon { from: [number, number, number]; to: [number, number, 
 export function createFestoons(list: Festoon[]): { object: THREE.Object3D } {
   const g = new THREE.Group(); g.name = 'lichtsnoeren'; if (!list.length) return { object: g };
   const wire: number[] = [], bulb: THREE.Vector3[] = [], stars: { p: THREE.Vector3; a: number }[] = [], glow: Parameters<typeof createHalos>[0] = [], a = new THREE.Vector3(), b = new THREE.Vector3();
+  const pushTri = (p0: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3) => wire.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+  const pushMount = (center: THREE.Vector3, rx: THREE.Vector3, up: THREE.Vector3, fwd: THREE.Vector3) => {
+    const corner = (sx: number, sy: number, sz: number) => center.clone().addScaledVector(rx, sx * 0.045).addScaledVector(up, sy * 0.065).addScaledVector(fwd, sz * 0.045);
+    const faces: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3][] = [
+      [corner(-1, -1, 1), corner(1, -1, 1), corner(1, 1, 1), corner(-1, 1, 1)],
+      [corner(1, -1, -1), corner(-1, -1, -1), corner(-1, 1, -1), corner(1, 1, -1)],
+      [corner(1, -1, 1), corner(1, -1, -1), corner(1, 1, -1), corner(1, 1, 1)],
+      [corner(-1, -1, -1), corner(-1, -1, 1), corner(-1, 1, 1), corner(-1, 1, -1)],
+      [corner(-1, 1, 1), corner(1, 1, 1), corner(1, 1, -1), corner(-1, 1, -1)],
+      [corner(-1, -1, -1), corner(1, -1, -1), corner(1, -1, 1), corner(-1, -1, 1)],
+    ];
+    for (const [v0, v1, v2, v3] of faces) { pushTri(v0, v1, v2); pushTri(v0, v2, v3); }
+  };
+  const worldUp = new THREE.Vector3(0, 1, 0);
   for (const { from, to, sag, star } of list) {
     a.set(...from); b.set(...to); const L = a.distanceTo(b), at = (t: number) => { const p = a.clone().lerp(b, t); p.y -= sag * 4 * t * (1 - t); return p; }, n = Math.max(6, Math.ceil(L / 1.1));
     // Draad: een smal driehoekig kokertje van zes driehoeken per stuk.
-    const side = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize().multiplyScalar(0.011), up = new THREE.Vector3(0, 0.018, 0), ring = (p: THREE.Vector3) => [p.clone().add(side), p.clone().sub(side), p.clone().add(up)];
+    const fwd = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize(), right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const side = right.clone().multiplyScalar(0.011), up = new THREE.Vector3(0, 0.018, 0), ring = (p: THREE.Vector3) => [p.clone().add(side), p.clone().sub(side), p.clone().add(up)];
     for (let i = 0; i < n; i++) { const P = ring(at(i / n)), Q = ring(at((i + 1) / n)); for (let k = 0; k < 3; k++) { const l = (k + 1) % 3; for (const v of [P[k], Q[k], Q[l], P[k], Q[l], P[l]]) wire.push(v.x, v.y, v.z); } }
+    // Gevelbeugels/rozetten op beide ankerpunten.
+    pushMount(a, right, worldUp, fwd); pushMount(b, right, worldUp, fwd);
     const c = Math.max(4, Math.round(L / 0.62)); for (let i = 0; i < c; i++) { const t = (i + 0.5) / c; if (star && Math.abs(t - 0.5) * L < 0.7) continue; const p = at(t); p.y -= 0.075; bulb.push(p); if (i % 2 === 0) glow.push({ x: p.x, y: p.y, z: p.z, size: 0.55, power: 0.34 }); }
-    if (star) { const p = at(0.5); p.y -= 0.62; stars.push({ p, a: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2 }); glow.push({ x: p.x, y: p.y, z: p.z, size: 1.7, power: 0.3 }); }
+    if (star) {
+      const top = at(0.5), bot = top.clone(); bot.y -= 0.22;
+      const dr = right.clone().multiplyScalar(0.008), df = fwd.clone().multiplyScalar(0.008);
+      const drop = (q: THREE.Vector3) => [q.clone().add(dr), q.clone().sub(dr), q.clone().add(df)];
+      const P = drop(top), Q = drop(bot);
+      for (let k = 0; k < 3; k++) { const l = (k + 1) % 3; pushTri(P[k], Q[k], Q[l]); pushTri(P[k], Q[l], P[l]); }
+      const p = top.clone(); p.y -= 0.72; stars.push({ p, a: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2 }); glow.push({ x: p.x, y: p.y, z: p.z, size: 1.7, power: 0.3 });
+    }
   }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); g.add(new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: 0x0a0c10 })));
   const M = new THREE.Matrix4(), put = (geo: THREE.BufferGeometry, n: number, f: (i: number) => THREE.Matrix4) => { const m = new THREE.InstancedMesh(geo, bulbMaterial(), n); for (let i = 0; i < n; i++) m.setMatrixAt(i, f(i)); m.computeBoundingSphere(); g.add(m); };
-  put(new THREE.OctahedronGeometry(0.042, 0).scale(1, 1.35, 1), bulb.length, (i) => M.makeTranslation(bulb[i]));
+  put(new THREE.SphereGeometry(0.032, 8, 6).scale(1, 1.2, 1), bulb.length, (i) => M.makeTranslation(bulb[i]));
   if (stars.length) put(starGeometry(), stars.length, (i) => M.makeRotationY(stars[i].a).setPosition(stars[i].p));
   g.add(createHalos(glow)); return { object: g };
 }
