@@ -1,5 +1,5 @@
 // Photographs the places in src/ui/spots.ts for the stamps on the start screen, and the picture shown while loading.
-// Usage: npm run build && node tools/postzegels.mjs [id | man | vrouw | start ...], then build again. Writes src/ui/plekken/.
+// Usage: npm run build && node tools/postzegels.mjs [id | man | vrouw | fiets | start ...], then build again. Writes src/ui/plekken/.
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import fs from 'node:fs';
@@ -41,6 +41,22 @@ for (const who of await page.evaluate(() => Object.keys(spel.character.all))) {
     return small.toDataURL('image/webp', 0.85);
   }, who));
   console.log(who);
+}
+// The news on the start screen: Trijn on a bicycle in front of De Drie Gezusters.
+if (!only.length || only.includes('fiets')) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  save('fiets.webp', await page.evaluate(() => {
+    const { ui, player: pl, character, riddenBike, bikes, frame, draw, camera: cam, renderer, collision: c } = spel, was = ui.view, x = 350, z = -165, h = Math.atan2(20, 25);
+    const e = bikes.all.find((q) => q.spot.kind === 'omafiets'); character.choose('vrouw'); ui.view = 'spel'; pl.place(x, z, h); bikes.mount(e, pl); riddenBike.setBike('omafiets', e.spot.seed);
+    for (let i = 0; i < 50; i++) { pl.pos.set(x, c.floor(x, z, 50).y, z); pl.heading = h; pl.speed = 4; pl.vel.set(-Math.sin(h) * 4, -Math.cos(h) * 4); frame(1 / 60); }
+    character.object.traverse((o) => { if (o.name === 'adem') o.visible = false; });
+    const q = character.object.position, a = h + 0.7, right = [Math.cos(a), -Math.sin(a)]; // seen from in front; the pub comes in on the right
+    cam.fov = 33; cam.position.set(q.x - Math.sin(a) * 5, q.y + 1.2, q.z - Math.cos(a) * 5); cam.lookAt(q.x - right[0] * 0.55, q.y + 1.16, q.z - right[1] * 0.55); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); draw(1 / 60);
+    const small = document.createElement('canvas'); small.width = 640; small.height = 400; small.getContext('2d').drawImage(renderer.domElement, 0, 0, 640, 400);
+    bikes.restoreActive(); pl.placeOnIce(-205, 60, 0); character.choose(ui.who); ui.view = was; frame(1 / 60);
+    return small.toDataURL('image/webp', 0.84);
+  }));
+  console.log('fiets');
 }
 if (!only.length || only.includes('start')) {
   await page.setViewportSize({ width: 1600, height: 900 });

@@ -16,6 +16,7 @@ export const icons = {
   locate: icon('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
   jump: icon('<path d="M12 19V6M6 11l6-6 6 6"/>'),
   run: icon('<path d="m6 6 6 6-6 6M13 6l6 6-6 6"/>'),
+  news: icon('<path d="M4 10v4h3l8 4.5v-13L7 10ZM7.5 14.5 9 20h2.5l-1.3-4.3M18.5 9.5a4 4 0 0 1 0 5"/>'),
   code: icon('<path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>'),
   skate: icon('<path d="M7 3v7l8 2.5c3 .8 4 2 4 4.5H7ZM7 3h5v8M3 21h15c2 0 3-1 3-2M9 17v4M16 17v4"/>'),
   settings: icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>'),

@@ -32,6 +32,7 @@ export interface Game {
   /** The player was put somewhere else. */ moved(): void;
   /** From the start screen into the game. */ begin(): void;
   plate(number: string, at: [number, number, number]): void;
+  /** Where to stand to get on a bicycle near the Grote Markt. */ bikeSpot(): { x: number; z: number; heading: number } | null;
 }
 export interface SoundSwitch { on: boolean; toggle(): boolean }
 
@@ -40,8 +41,14 @@ const spotName = (s: Spot) => (language() === 'en' && s.nameEn ? s.nameEn : s.na
 /** The public code of the game: on the start screen and in every part of the menu. */
 const REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels';
 const repoLink = `<a class="github" href="${REPO}" target="_blank" rel="noopener">${icons.code}<span data-t="buildAlong"></span></a>`;
+/** The page with everything that changed; refresh() adds the language. */
+const UPDATES = 'https://luuk-ros.github.io/grunn-op-scheuvels/';
+const updatesLink = `<a class="github updates" href="${UPDATES}" target="_blank" rel="noopener">${icons.news}<span data-t="updates"></span></a>`;
 /** The stories as a list, each going straight to its board. */
 const storyList = `<div class="verhalen" role="group" data-l="storyHint">${stories.map((s) => `<button type="button" class="luister" data-story="${s.id}"><i></i><span><b></b><small></small></span></button>`).join('')}</div>`;
+/** What is new in the game: an oversized stamp on the start screen, postmarked as soon as the city is there. For other news change this, the news words and plekken/fiets.webp. */
+const news = `<button type="button" id="nieuws"><span class="papier"><span class="foto"><img alt="" src="${stamps['./plekken/fiets.webp'] ?? ''}"></span><span class="bericht"><strong data-t="newsTitle"></strong><span data-t="newsText"></span><em data-t="newsSecret"></em><span class="heen">${icons.bike}<span data-t="newsGo"></span></span></span></span>
+  <svg class="poststempel" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="stempelrand" d="M60 60m-41 0a41 41 0 1 1 82 0a41 41 0 1 1-82 0"/></defs><circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="34"/><text class="rand"><textPath href="#stempelrand" textLength="250">GRUNN OP FIETSEN · GRUNN OP FIETSEN ·</textPath></text><path class="balk" d="M2 44h116v32H2Z"/><text class="nieuw" x="60" y="69" data-t="newsStamp"></text></svg></button>`;
 /** The parts of the menu. */
 const TABS = [['spel', 'tabGame', 'skate'], ['verhalen', 'tabStories', 'listen'], ['instellingen', 'tabSettings', 'settings'], ['uitleg', 'tabHelp', 'help']] as const;
 type Tab = (typeof TABS)[number][0];
@@ -73,9 +80,9 @@ export class UI {
   constructor(direct: boolean, tests: boolean) {
     this.root.innerHTML = `
 <section id="start"><div class="binnen">
-  <div class="top"><button class="rond" id="andere-taal" data-l="otherLanguage"></button>${repoLink}</div>
+  <div class="top"><button class="rond" id="andere-taal" data-l="otherLanguage"></button>${updatesLink}${repoLink}</div>
   <div class="tekst">${logo()}<p class="intro" data-t="tagline"></p><p class="intro leer"><i>${icons.listen}</i><span data-t="learn"></span></p></div>
-  <button class="knop goud" id="begin"><span></span><small></small></button><div class="zoekplek"></div>${persons}
+  <button class="knop goud" id="begin"><span></span><small></small></button><div class="zoekplek"></div>${persons}${news}
   <div class="postzegels" role="group" data-l="spots">${spots.map((s) => `<button class="zegel" data-id="${s.id}"><span class="papier"><img alt="" src="${stamps[`./plekken/${s.id}.webp`] ?? ''}"><b></b></span><svg class="stempel" viewBox="0 0 100 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="16"/><path d="M58 18q6-5 12 0t12 0 12 0M58 27q6-5 12 0t12 0 12 0M58 36q6-5 12 0t12 0 12 0M58 45q6-5 12 0t12 0 12 0"/><text x="30" y="34">GRUNN</text></svg></button>`).join('')}</div>
 </div></section>
 <section id="spelbeeld" hidden>
@@ -88,7 +95,7 @@ export class UI {
 <p id="bronnen"><span class="lang">${credits} · <span data-t="cityCredit"></span></span><span class="kort">© <a href="https://docs.3dbag.nl/en/copyright/" target="_blank" rel="noopener">3DBAG</a> · Gemeente Groningen (CC BY 4.0)</span></p>
 <section id="menu" role="dialog" aria-modal="true" data-l="menu" hidden><div class="paneel" tabindex="-1">
   <div class="kop">${logo()}</div><button class="rond" data-do="close" data-l="close">${icons.close}</button>
-  <nav class="tabs">${TABS.map(([id, label, i]) => `<button type="button" data-tab="${id}">${icons[i]}<span data-t="${label}"></span></button>`).join('')}</nav>${repoLink}
+  <nav class="tabs">${TABS.map(([id, label, i]) => `<button type="button" data-tab="${id}">${icons[i]}<span data-t="${label}"></span></button>`).join('')}</nav><div class="links">${updatesLink}${repoLink}</div>
   <div class="vak">
   <div class="blok" data-blok="spel"><button class="knop goud" data-do="close" data-t="back"></button>
     <div class="tegels"><button type="button" data-do="map">${icons.map}<b data-t="map"></b><small data-t="mapSub"></small></button><button type="button" data-do="house">${icons.search}<b data-t="houseTile"></b><small data-t="houseSub"></small></button></div>
@@ -108,7 +115,7 @@ export class UI {
     this.find('#start .zoekplek').append(this.search().el);
     this.root.addEventListener('click', (e) => this.click(e.target as HTMLElement));
     addEventListener('keydown', (e) => this.key(e));
-    for (const [q, ev] of [['#begin', () => this.start()], ['#open-menu', () => this.show('menu')], ['#open-kaart', () => this.show('kaart')], ['#tijd', () => this.nextTime()], ['#geluid', () => this.toggleSound()], ['#andere-taal', () => setLanguage(language() === 'nl' ? 'en' : 'nl')]] as const) this.find(q).addEventListener('click', ev);
+    for (const [q, ev] of [['#begin', () => this.start()], ['#nieuws', () => this.toBike()], ['#open-menu', () => this.show('menu')], ['#open-kaart', () => this.show('kaart')], ['#tijd', () => this.nextTime()], ['#geluid', () => this.toggleSound()], ['#andere-taal', () => setLanguage(language() === 'nl' ? 'en' : 'nl')]] as const) this.find(q).addEventListener('click', ev);
     this.find('#snel').addEventListener('click', (e) => { if (!this.game) return; this.game.input.running = !this.game.input.running; (e.currentTarget as HTMLElement).blur(); });
     onLanguage(() => this.refresh()); this.refresh(); this.progress(0);
     this.find('#laden').hidden = tests; for (const q of ['#start', '#spelbeeld']) this.find(q).inert = !tests;
@@ -133,7 +140,7 @@ export class UI {
   }
   /** Lifts the loading screen: from here on the player can do things. */
   reveal() {
-    this.revealed = true;
+    this.revealed = true; this.root.classList.add('klaar');
     const cover = this.find('#laden'); cover.classList.add('weg'); setTimeout(() => { cover.hidden = true; }, 900);
     for (const q of ['#start', '#spelbeeld']) this.find(q).inert = false;
     this.game!.input.enabled = this.view === 'spel';
@@ -217,6 +224,12 @@ export class UI {
     sound.enter();
     this.dip(() => { const g = this.game!, p = readingSpot(s); this.story.close(); g.player.place(p.x, p.z, p.heading, 50); g.moved(); this.stampWait = 7; this.show('spel'); });
   }
+  /** From the news on the start screen: next to a bicycle, where the hint tells how to get on. */
+  private toBike() {
+    const p = this.game!.bikeSpot(); if (!p) return this.start();
+    sound.enter(); this.stampWait = 7;
+    this.dip(() => { const g = this.game!; g.player.place(p.x, p.z, p.heading, 50); g.moved(); this.show('spel'); });
+  }
   private toPlace(x: number, z: number) {
     this.dip(() => { const g = this.game!, [a, b] = nearestFree(g.collision, x, z, 'any'); g.player.place(a, b, g.player.heading); g.moved(); this.show('spel'); });
   }
@@ -276,6 +289,7 @@ export class UI {
 
   private refresh() {
     document.documentElement.lang = language(); translate(this.root);
+    for (const a of this.root.querySelectorAll<HTMLAnchorElement>('.updates')) a.href = UPDATES + (language() === 'en' ? 'en/' : '');
     const begin = this.find('#begin');
     begin.querySelector('span')!.textContent = t(this.spot.ice ? 'onIce' : 'intoTown'); begin.querySelector('small')!.textContent = `${t('from')} ${spotName(this.spot)}`;
     for (const b of this.root.querySelectorAll<HTMLElement>('.zegel')) { const s = spots.find((q) => q.id === b.dataset.id)!; b.querySelector('b')!.textContent = spotName(s); b.setAttribute('aria-pressed', String(s === this.spot)); b.classList.toggle('geweest', this.visited.has(s.id)); }
