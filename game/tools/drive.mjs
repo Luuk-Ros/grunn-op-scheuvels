@@ -205,9 +205,9 @@ const menu = await page.evaluate(() => {
   const { ui } = spel, q = (x) => document.querySelector(x), was = ui.view, bad = [];
   if (document.documentElement.lang !== 'nl') bad.push('niet Nederlands');
   ui.show('menu');
-  for (const b of document.querySelectorAll('#menu [data-tab]')) { b.click(); const open = [...document.querySelectorAll('#menu [data-blok]')].filter((e) => !e.hidden); if (open.length !== 1 || open[0].dataset.blok !== b.dataset.tab) bad.push(b.dataset.tab); if (!q('#menu .github').offsetWidth) bad.push('geen GitHub'); }
+  for (const b of document.querySelectorAll('#menu [data-tab]')) { b.click(); const open = [...document.querySelectorAll('#menu [data-blok]')].filter((e) => !e.hidden); if (open.length !== 1 || open[0].dataset.blok !== b.dataset.tab) bad.push(b.dataset.tab); if (!q('#menu .github:not(.updates)').offsetWidth) bad.push('geen GitHub'); if (!q('#menu .updates').offsetWidth) bad.push('geen Updates'); }
   q('#menu [data-tab=spel]').click(); q('#menu [data-do=house]').click(); if (ui.view !== 'kaart' || document.activeElement !== q('#kaart input')) bad.push('vind je huis');
-  ui.show('start'); if (!q('#start .github').offsetWidth) bad.push('geen GitHub op start'); ui.show(was); return bad;
+  ui.show('start'); if (!q('#start .github:not(.updates)').offsetWidth) bad.push('geen GitHub op start'); if (!q('#start .updates').offsetWidth) bad.push('geen Updates op start'); ui.show(was); return bad;
 });
 check('menu en taal', !menu.length, menu.join(', ') || 'geen fouten');
 

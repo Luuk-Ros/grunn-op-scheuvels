@@ -9,7 +9,7 @@ const words = {
   addressFailed: ['De adressen konden niet worden geladen.', 'The addresses could not be loaded.'],
   houseNumber: ['Kies een huisnummer', 'Add a house number'], results: ['Gevonden adressen', 'Addresses found'],
   spots: ['Begin bij een van deze plekken', 'Start at one of these places'], stamped: ['Afgestempeld', 'Stamped'], allStamped: ['Je hebt ze allemaal. De kaart is vol!', 'You found them all. Your card is full!'],
-  learn: ['Leer de stad kennen: op iconische plekken hoor je het verhaal.', 'Get to know the city: iconic places tell you their story.'], buildAlong: ['Bouw mee op GitHub', 'Build along on GitHub'], otherLanguage: ['Switch to English', 'Naar het Nederlands'],
+  learn: ['Leer de stad kennen: op iconische plekken hoor je het verhaal.', 'Get to know the city: iconic places tell you their story.'], updates: ['Updates', 'Updates'], buildAlong: ['Bouw mee op GitHub', 'Build along on GitHub'], otherLanguage: ['Switch to English', 'Naar het Nederlands'],
   newsStamp: ['NIEUW', 'NEW'], newsTitle: ['Pak de fiets!', 'Grab a bike!'], newsText: ['Overal in de stad staan fietsen klaar. Loop erheen en stap op.', 'Bikes are waiting all over the city. Walk up to one and hop on.'],
   newsSecret: ['Psst… er staan ook een paar fatbikes verstopt.', 'Psst… a few fatbikes are hidden out there too.'], newsGo: ['Naar een fiets', 'Take me to a bike'],
   tabGame: ['Spel', 'Game'], tabStories: ['Verhalen', 'Stories'], tabSettings: ['Instellingen', 'Settings'], tabHelp: ['Uitleg', 'Help'], storiesTitle: ['Verhalen van de stad', 'Stories of the city'],
