@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.resolve(process.argv[2] ?? path.join(here, 'dist'));
-const SITE = 'https://luuk-ros.github.io/grunn-op-scheuvels/', GAME = 'https://scheuvels.grunn.cc/', REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels';
+const SITE = 'https://updates.grunn.cc/', GAME = 'https://scheuvels.grunn.cc/', REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels';
 /** So many days of small updates are open; older ones fold away. */
 const DAYS = 6;
 

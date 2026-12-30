@@ -1,4 +1,4 @@
-# Puts updates/ online at https://luuk-ros.github.io/grunn-op-scheuvels/ after every change on main.
+# Puts updates/ online at https://updates.grunn.cc/ after every change on main.
 # On a pull request it only checks that the site builds. One-time setting: Settings > Pages > Source: GitHub Actions.
 name: Updates site
 on:

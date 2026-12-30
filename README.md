@@ -6,7 +6,7 @@
 
 ### ▶ [Play it: scheuvels.grunn.cc](https://scheuvels.grunn.cc)
 
-**[What's new?](https://luuk-ros.github.io/grunn-op-scheuvels/en/)**
+**[What's new?](https://updates.grunn.cc/en/)**
 
 ![Scenes from the game](docs/beeld/trailer.webp)
 

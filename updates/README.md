@@ -1,6 +1,6 @@
 # Updates site
 
-What is new in the game, at **https://luuk-ros.github.io/grunn-op-scheuvels/**. You only write text; after a merge to `main`
+What is new in the game, at **https://updates.grunn.cc/**. You only write text; after a merge to `main`
 the site updates itself. You can edit these files on github.com, no tools needed.
 
 ## A small update
