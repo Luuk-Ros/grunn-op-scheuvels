@@ -33,6 +33,8 @@ Facades and bridges were drawn by hand in code, with reference to photos on Wiki
 and, for part of the Grote Markt, the maker's own screenshots of street imagery. No photo or texture from those images is
 in the repo or in the game.
 
+For the Euroborg and its towers they were by Wutsje, Bouwe Brouwer, Rickazio and Kevster (CC BY-SA 3.0), Hardscarf, Nathalie Schram
+and Moinsen95 (CC BY-SA 4.0), plus photos supplied by a contributor.
 The Stadsschouwburg follows photos on Wikimedia Commons by Wutsje (CC BY-SA 4.0), Piet Kramer (public domain) and the Rijksdienst
 voor het Cultureel Erfgoed (CC BY-SA 4.0).
 De Oosterpoort follows photos on Wikimedia Commons by Wutsje, Bouwe Brouwer and Rickazio (CC BY-SA 3.0) and photos supplied by a
