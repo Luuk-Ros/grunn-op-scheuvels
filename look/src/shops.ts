@@ -7,7 +7,7 @@ import { WARM, rng, shared } from './shared';
  * Winkels in de gewone straten. De pui zelf (ruiten, plint, etalage) tekent de gevelshader; hier komt wat ervoor hangt:
  * naambord, luifel, uithangbord, lampjes en stoepbord. Alle namen zijn verzonnen.
  */
-export interface Shop { /** midden van de pui op straathoogte */ x: number; y: number; z: number; /** naar buiten */ nx: number; nz: number; len: number; top: number; seed: number; awning?: boolean }
+export interface Shop { /** midden van de pui op straathoogte */ x: number; y: number; z: number; /** naar buiten */ nx: number; nz: number; /** eenheidsvector langs oplopende uv.x */ tx?: number; tz?: number; len: number; top: number; seed: number; awning?: boolean }
 
 const fr = (x: number) => x - Math.floor(x);
 interface Front extends Shop { from: number; to: number }
@@ -21,8 +21,10 @@ function fronts(m: THREE.Mesh): Front[] {
       const len = L.getX(i), top = T.getX(i), u = U.getX(i), side = u < 0.05 ? 0 : u > len - 0.05 ? 1 : -1; if (side < 0 || len <= 4 || len >= 16 || top <= 5.5 || Math.abs(N.getY(i)) > 0.1) continue;
       const k = ((Math.round(len * 100) * 20000 + Math.round(top * 100)) * 21 + Math.round(N.getX(i) * 10) + 10) * 21 + Math.round(N.getZ(i) * 10) + 10, e = ends.get(k) ?? [-1, -1]; if (e[side] < 0 || U.getY(i) < U.getY(e[side])) e[side] = i; ends.set(k, e);
     }
-    for (const [a, b] of ends.values()) if (a >= 0 && b >= 0 && Math.abs(U.getY(a)) < 0.9 && Math.abs(U.getY(b)) < 0.9)
-      out.push({ from, to, seed, len: L.getX(a), top: T.getX(a), x: (P.getX(a) + P.getX(b)) / 2, z: (P.getZ(a) + P.getZ(b)) / 2, y: (P.getY(a) - U.getY(a) + P.getY(b) - U.getY(b)) / 2, nx: N.getX(a), nz: N.getZ(a) });
+    for (const [a, b] of ends.values()) if (a >= 0 && b >= 0 && Math.abs(U.getY(a)) < 0.9 && Math.abs(U.getY(b)) < 0.9) {
+      const dx = P.getX(b) - P.getX(a), dz = P.getZ(b) - P.getZ(a), d = Math.hypot(dx, dz) || 1;
+      out.push({ from, to, seed, len: L.getX(a), top: T.getX(a), x: (P.getX(a) + P.getX(b)) / 2, z: (P.getZ(a) + P.getZ(b)) / 2, y: (P.getY(a) - U.getY(a) + P.getY(b) - U.getY(b)) / 2, nx: N.getX(a), nz: N.getZ(a), tx: dx / d, tz: dz / d });
+    }
     from = to;
   }
   return out;
@@ -40,7 +42,7 @@ export function openShops(walls: THREE.Mesh[], street: (x: number, z: number, nx
       const kinds = list.map((f) => street(f.x, f.z, f.nx, f.nz)), best = Math.max(...kinds), at = list.filter((_, i) => kinds[i] === best).sort((a, b) => b.len - a.len)[0], r = fr(at.x * 0.317 + at.z * 0.731);
       const want = best === 2 ? r < 0.86 : best === 1 && r < 0.045, is = list.some((f) => wallLayout(f.seed, f.top, f.len).shop);
       if (want !== is) { const s = Math.fround(findSeed(at.top, at.len, (l) => l.shop === want, r)); for (let i = from; i < at.to; i++) S.setX(i, s); S.needsUpdate = true; for (const f of list) f.seed = s; }
-      if (want) list.forEach((f, i) => { if (kinds[i] && wallLayout(f.seed, f.top, f.len).shop) out.push({ x: f.x, y: f.y, z: f.z, nx: f.nx, nz: f.nz, len: f.len, top: f.top, seed: f.seed }); });
+      if (want) list.forEach((f, i) => { if (kinds[i] && wallLayout(f.seed, f.top, f.len).shop) out.push({ x: f.x, y: f.y, z: f.z, nx: f.nx, nz: f.nz, tx: f.tx, tz: f.tz, len: f.len, top: f.top, seed: f.seed }); });
     }
   }
   return out;

@@ -277,18 +277,30 @@ export interface Placement { x: number; y: number; z: number; /** draaiing om y 
 export interface LodLevel { geometry: THREE.BufferGeometry; material: THREE.Material; from: number; to: number; cast: boolean }
 /** Verdeelt instanties op afstand over detailniveaus; per variant en niveau één InstancedMesh. */
 export class InstanceLod {
-  readonly object = new THREE.Group(); private last = new THREE.Vector3(1e9, 0, 0); private m: Float32Array; private by: number[][]; private meshes: THREE.InstancedMesh[][] = [];
+  readonly object = new THREE.Group(); private last = new THREE.Vector3(1e9, 0, 0); private m: Float32Array; private by: number[][]; private alive: boolean[]; private meshes: THREE.InstancedMesh[][] = [];
+  private static tmpM = new THREE.Matrix4(); private static tmpQ = new THREE.Quaternion(); private static tmpP = new THREE.Vector3(); private static tmpS = new THREE.Vector3(); private static up = new THREE.Vector3(0, 1, 0);
   constructor(private list: Placement[], variantOf: (i: number) => number, readonly variants: LodLevel[][], private radius = 3, private margin = 0) {
-    this.m = new Float32Array(list.length * 16); this.by = variants.map(() => []); const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    list.forEach((l, i) => { const s = l.scale ?? 1; M.compose(new THREE.Vector3(l.x, l.y, l.z), q.setFromAxisAngle(up, l.rot ?? 0), new THREE.Vector3(s * (l.stretch?.[0] ?? 1), s, s * (l.stretch?.[1] ?? 1))).toArray(this.m, i * 16); this.by[variantOf(i)].push(i); });
+    this.m = new Float32Array(list.length * 16); this.alive = list.map(() => true); this.by = variants.map(() => []);
+    list.forEach((l, i) => { this.writeMatrix(i, l); this.by[variantOf(i)].push(i); });
     variants.forEach((lv, v) => { this.meshes.push(lv.map((L) => { const im = new THREE.InstancedMesh(L.geometry, L.material, Math.max(1, this.by[v].length)); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.visible = false; im.castShadow = L.cast; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(); this.object.add(im); return im; })); });
+  }
+  private writeMatrix(i: number, l: Placement) {
+    const s = l.scale ?? 1;
+    InstanceLod.tmpM.compose(InstanceLod.tmpP.set(l.x, l.y, l.z), InstanceLod.tmpQ.setFromAxisAngle(InstanceLod.up, l.rot ?? 0), InstanceLod.tmpS.set(s * (l.stretch?.[0] ?? 1), s, s * (l.stretch?.[1] ?? 1))).toArray(this.m, i * 16);
+  }
+  /** Verbergt (null) of verplaatst een individueel exemplaar; het eerstvolgende update() werkt de buffers bij. */
+  setPlacement(i: number, p: Placement | null) {
+    if (i < 0 || i >= this.list.length) return;
+    if (p === null) { this.alive[i] = false; }
+    else { this.alive[i] = true; this.list[i] = p; this.writeMatrix(i, p); }
+    this.refresh();
   }
   refresh() { this.last.set(1e9, 0, 0); }
   update(focus: THREE.Vector3) {
     if (Math.hypot(focus.x - this.last.x, focus.z - this.last.z) < 2.5) return false; this.last.copy(focus);
     this.variants.forEach((lv, v) => lv.forEach((L, k) => {
       const im = this.meshes[v][k], out = im.instanceMatrix.array as Float32Array; let n = 0; const a = L.from - this.margin, b = L.to + this.margin; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
-      if (L.to > L.from) for (const i of this.by[v]) { const p = this.list[i], d = Math.hypot(p.x - focus.x, p.z - focus.z); if (d < a || d >= b) continue; const o = i * 16, t = n++ * 16; for (let c = 0; c < 16; c++) out[t + c] = this.m[o + c]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+      if (L.to > L.from) for (const i of this.by[v]) { if (!this.alive[i]) continue; const p = this.list[i], d = Math.hypot(p.x - focus.x, p.z - focus.z); if (d < a || d >= b) continue; const o = i * 16, t = n++ * 16; for (let c = 0; c < 16; c++) out[t + c] = this.m[o + c]; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
       im.count = n; im.visible = n > 0; if (!n) return; im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
       im.boundingSphere!.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); im.boundingSphere!.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + this.radius;
     })); return true;

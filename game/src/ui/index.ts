@@ -79,7 +79,7 @@ export class UI {
   <div class="postzegels" role="group" data-l="spots">${spots.map((s) => `<button class="zegel" data-id="${s.id}"><span class="papier"><img alt="" src="${stamps[`./plekken/${s.id}.webp`] ?? ''}"><b></b></span><svg class="stempel" viewBox="0 0 100 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="16"/><path d="M58 18q6-5 12 0t12 0 12 0M58 27q6-5 12 0t12 0 12 0M58 36q6-5 12 0t12 0 12 0M58 45q6-5 12 0t12 0 12 0"/><text x="30" y="34">GRUNN</text></svg></button>`).join('')}</div>
 </div></section>
 <section id="spelbeeld" hidden>
-  <div id="hud"><div id="plaats"></div><div id="snelheid"><b>0</b> <span data-t="speed"></span></div><button type="button" id="snel" data-l="run" aria-pressed="false" hidden>${icons.run}<span data-t="run"></span></button></div>
+  <div id="hud"><div id="plaats"></div><div id="snelheid"><b>0</b> <span data-t="speed"></span></div><div id="fiets" hidden></div><button type="button" id="snel" data-l="run" aria-pressed="false" hidden>${icons.run}<span data-t="run"></span></button></div>
   <div id="tip" role="status"></div>
   <nav id="knoppen"><button class="rond" id="tijd" data-l="time"></button><button class="rond" id="geluid" data-l="sound" hidden></button><button class="rond" id="open-menu" data-l="menu">${icons.menu}</button></nav>
   <button id="open-kaart" data-l="openMap"><canvas id="minimap"></canvas></button>
@@ -96,7 +96,7 @@ export class UI {
   <div class="blok" data-blok="verhalen"><h2 data-t="storiesTitle"></h2><p data-t="storyHint"></p>${storyList}</div>
   <div class="blok" data-blok="instellingen"><h2 data-t="tabSettings"></h2><div id="menu-geluid" hidden>${choices('geluid', 'sound', ['on', 'off'])}</div>${choices('beeld', 'picture', ['auto', 'high', 'medium', 'low'])}${choices('taal', 'language', ['nl', 'en'])}</div>
   <div class="blok" data-blok="uitleg"><h2 data-t="controls"></h2>
-  <dl class="toetsen"><dt data-t="cSkate"></dt><dd>${key('W', '↑')}</dd><dt data-t="cSteer"></dt><dd>${key('A', 'D')}</dd><dt data-t="cBrake"></dt><dd>${key('S')}</dd><dt data-t="cFast"></dt><dd>${key('Shift')}</dd><dt data-t="cStep"></dt><dd>${key('E')}</dd><dt data-t="cJump"></dt><dd><kbd data-t="space"></kbd></dd><dt data-t="cLook"></dt><dd data-t="cDrag"></dd></dl>
+  <dl class="toetsen"><dt data-t="cSkate"></dt><dd>${key('W', '↑')}</dd><dt data-t="cSteer"></dt><dd>${key('A', 'D')}</dd><dt data-t="cBrake"></dt><dd>${key('S')}</dd><dt data-t="cFast"></dt><dd>${key('Shift')}</dd><dt data-t="cStep"></dt><dd>${key('E')}</dd><dt data-t="cBell"></dt><dd>${key('B')}</dd><dt data-t="cJump"></dt><dd><kbd data-t="space"></kbd></dd><dt data-t="cLook"></dt><dd data-t="cDrag"></dd></dl>
   <ul class="aanraakuitleg"><li data-t="tStick"></li><li data-t="tLook"></li><li data-t="tMove"></li><li data-t="tHome"></li></ul>
   <h2 data-t="openTitle"></h2><p data-t="openText"></p>
   <h2 data-t="sources"></h2><p class="klein">${credits}<br><span data-t="cityCredit"></span><br><span data-t="otherSources"></span></p></div>
