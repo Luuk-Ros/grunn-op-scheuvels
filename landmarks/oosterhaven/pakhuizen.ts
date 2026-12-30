@@ -111,7 +111,11 @@ const albino = pakhuis('albino', 'Pakhuis Albino', '10915714', [[1107.87, 161.76
   k.wall('brick', muur(len, AH), o, AL);
   for (let i = 0; i < n; i++) for (const [f, y] of rij.entries()) if (!(lang && i === 0 && f === 0)) { const x = -len / 2 + (i + 0.5) * U; k.box('plain', x, y - 0.3, 0.22, 1.6, 0.42, 0.44, 0x27393c, 0.07); }
   for (let i = 1; i < n; i++) k.box('brick', -len / 2 + i * U, 1.1, 0.04, 0.3, AH - 2.2, 0.08, 0xa44f37);
-  band(k, -len / 2, len / 2, -0.8, 1.75, 0x8d7b6c, 0.05); k.box('plain', 0, 0.95, 0.06, len, 0.12, 0.12, 0xa79a8b, 0.04);
+  // Plint, met openingen voor de kelderraampjes.
+  band(k, -len / 2, len / 2, -0.8, 1.1, 0x8d7b6c, 0.05); band(k, -len / 2, len / 2, 0.85, 0.1, 0x8d7b6c, 0.05);
+  const gaten = Array.from({ length: n }, (_, i) => -len / 2 + (i + 0.5) * U).slice(lang ? 1 : 0);
+  [-len / 2, ...gaten.map((x) => x + 0.5)].forEach((x, i) => band(k, x, i < gaten.length ? gaten[i] - 0.5 : len / 2, 0.3, 0.55, 0x8d7b6c, 0.05));
+  k.box('plain', 0, 0.95, 0.06, len, 0.12, 0.12, 0xa79a8b, 0.04);
   // Muizentand onder de rand.
   for (let i = 0, m = Math.round(len / 0.45); i < m; i++) k.box('brick', -len / 2 + (i + 0.5) * len / m, AH - 0.72, 0.08, 0.2, 0.32, 0.16, 0x9b4a34);
   k.box('brick', 0, AH - 0.4, 0.1, len + 0.2, 0.28, 0.24, 0xa44f37); k.box('plain', 0, AH - 0.12, 0.02, len + 0.3, 0.14, 0.5, 0x4a3c36, 0.12);
