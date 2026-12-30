@@ -6,7 +6,7 @@
 
 ### ▶ [Spelen: scheuvels.grunn.cc](https://scheuvels.grunn.cc)
 
-**[Wat is er nieuw?](https://updates.grunn.cc/)**
+**[Updates: updates.grunn.cc](https://updates.grunn.cc/)** · **[Instagram: @grunnopscheuvels](https://www.instagram.com/grunnopscheuvels/)**
 
 ![Beelden uit het spel](docs/beeld/trailer.webp)
 
