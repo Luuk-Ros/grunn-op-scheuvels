@@ -23,7 +23,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: repos/${{ github.repository }}
       # Ordinary places for a contribution. Everything outside them counts as sensitive, so a new kind of file does too.
-      ORDINARY: ^"((landmarks|look|audio|docs|data/out|game/src|game/public/tex)/|game/(README\.md|public/(og\.jpg|icoon\.png|licenties\.txt))"|(README|README\.nl|CONTRIBUTING|CREDITS)\.md")
+      ORDINARY: ^"((landmarks|look|audio|docs|data/out|game/src|game/public/tex|updates/big|updates/img)/|updates/(README|small)\.md"|game/(README\.md|public/(og\.jpg|icoon\.png|licenties\.txt))"|(README|README\.nl|CONTRIBUTING|CREDITS)\.md")
       # Sensitive wherever they are: scripts that run on a computer, packages, settings, hidden files, AI instructions.
       ALWAYS: (\.(mjs|cjs|py|sh|ya?ml|toml|html)"$|/tools/|/scripts/|package[^/]*\.json"$|tsconfig[^/]*\.json"$|\.config\.|["/]\.|(AGENTS|CLAUDE)[^/]*\.md"$)
     steps:

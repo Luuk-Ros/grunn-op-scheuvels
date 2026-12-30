@@ -12,6 +12,7 @@ you help. Documentation is in English; code comments and many names in the code 
 | `landmarks/` | hand-built buildings and bridges, one folder per area | the folder's `README.md` |
 | `look/` | ice, snow, light, facades, people | `look/README.md` |
 | `audio/` | sound computed in the browser, spoken stories | `audio/README.md` |
+| `updates/` | the updates site: news and small changes, as text files | `updates/README.md` |
 
 `docs/ARCHITECTURE.md` is the contract between these parts. `docs/NEW-AREA.md` explains how to add a building or an area.
 `docs/BUILDING-RULES.md` has the limits for style, weight, company names and interiors that a pull request is checked against.
@@ -68,7 +69,8 @@ Changes reach the game through a pull request (PR) to `Luuk-Ros/grunn-op-scheuve
 4. **In the PR:** fill in `.github/pull_request_template.md`: what changed and where in the
    game (`?x=..&z=..`), what you checked and what you didn't, and a screenshot. If you can't add the
    image yourself, ask your user to drag it into the description on GitHub.
-5. Give your user the link to the PR. The maintainer reviews it and may ask for changes there.
+5. Will players notice the change? Add one line to `updates/small.md`, or a file in `updates/big/` for something big.
+6. Give your user the link to the PR. The maintainer reviews it and may ask for changes there.
 
 ## Rules
 - Only own work or open data whose licence allows it. No Google Street View or Google Maps material, nothing from other

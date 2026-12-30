@@ -1,0 +1,22 @@
+<!-- Newest day on top. One line per change: Dutch | English (#pull request). See README.md. -->
+
+## 2026-12-30
+- De kades langs Spilsluizen en Lopendediep lopen niet meer schuin het water in. | The quays along Spilsluizen and Lopendediep no longer slope into the water. (#66)
+- Lichtslingers en kabels hangen niet meer voor de ramen. | String lights and cables no longer hang in front of windows. (#65)
+- Straten, daken, pleisterwerk en hout zien er echter uit. | Streets, roofs, plaster and wood look more real. (#64)
+
+## 2026-12-29
+- De kerstboom, de marktkramen en de winkels zijn mooier afgewerkt. | The Christmas tree, market stalls and shops have a better finish. (#63)
+- Zet je het geluid uit, dan stopt ook het verhaal. | Turning the sound off now stops the story too. (#53)
+- De klokken van de Martinitoren hoor je alleen nog in de binnenstad. Elke buurt heeft een eigen wintergeluid. | You only hear the Martinitoren bells in the city centre now. Every area has its own winter sound. (#52)
+- Luifels steken niet meer door de gevels op de Grote Markt en de Vismarkt. | Awnings no longer poke through the facades on the Grote Markt and Vismarkt. (#51)
+- Het spel gebruikt minder geheugen op je telefoon. Loopt het toch vast, dan gaat de beeldkwaliteit vanzelf terug naar automatisch. | The game uses less memory on your phone. If it still crashes, graphics go back to automatic. (#46)
+- Je schaatst niet meer door losse meerpalen heen. | You no longer skate straight through mooring posts. (#43)
+- Rondkijken met je duim stopt niet meer als je met een andere vinger tikt. | Looking around with your thumb no longer stops when you tap with another finger. (#42)
+- De grote kaart blijft niet meer aan je muis of vinger hangen. | The large map no longer sticks to your mouse or finger. (#40)
+- Enter kiest nu het adres dat je in de zoeklijst hebt aangewezen. | Enter now picks the address you selected in the search list. (#38)
+- Tik één keer op Shift om te blijven rennen. | Tap Shift once to keep running. (#22)
+
+## 2026-12-28
+- Lukt het afspelen van een verhaal niet, dan probeert het spel het opnieuw. | If a story doesn't play, the game tries again. (#19)
+- Nieuw startscherm en menu, passend op telefoon, tablet en breed scherm. | New start screen and menu that fit phones, tablets and wide screens. (#12)
