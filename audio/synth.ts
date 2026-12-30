@@ -81,6 +81,40 @@ export const clink = (ctx: BaseAudioContext) => buffer(ctx, 0.5, (d, rate) => {
   }
 });
 
+/** Authentic Dutch brass bicycle bell: bright double "tring-tring!" with inharmonic partials. */
+export const bikeBell = (ctx: BaseAudioContext, deep = false) => buffer(ctx, 1.15, (d, rate) => {
+  const base = deep ? rnd(1060, 1140) : rnd(1460, 1580);
+  const partials: [number, number, number][] = deep
+    ? [[1, 1.0, 4.2], [2.76, 0.58, 6.8], [5.4, 0.28, 11.5], [8.93, 0.1, 18]]
+    : [[1, 1.0, 4.8], [2.76, 0.55, 7.8], [5.4, 0.32, 13], [8.93, 0.12, 20]];
+  const clickFilter = resonator(base * 2.2, 1.8, rate);
+  const strikes: [number, number][] = [[0.005, 1.0], [0.165, 0.92]];
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate;
+    let s = 0;
+    for (const [at, amp] of strikes) {
+      const dt = t - at;
+      if (dt < 0) continue;
+      const atk = Math.min(1, dt / 0.002);
+      const flutter = 1 + 0.14 * Math.sin(TAU * 36 * dt) * Math.exp(-dt * 26);
+      let ring = 0;
+      for (const [ratio, gain, decay] of partials) ring += Math.sin(TAU * base * ratio * dt) * gain * Math.exp(-dt * decay);
+      const click = dt < 0.02 ? clickFilter(rnd(-1, 1)) * Math.exp(-dt * 240) * 0.45 : 0;
+      s += (ring * atk * flutter + click) * amp;
+    }
+    d[i] = s * Math.min(1, (d.length - i) / (rate * 0.04));
+  }
+});
+
+/** Tiny subtle metallic pawl click of a bicycle freewheel while coasting. */
+export const freewheel = (ctx: BaseAudioContext) => buffer(ctx, 0.032, (d, rate) => {
+  const hi = resonator(rnd(3400, 4800), 6.5, rate), body = resonator(rnd(1700, 2400), 4, rate);
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate, x = rnd(-1, 1);
+    d[i] = (hi(x) * 0.85 + body(x) * 0.45) * Math.exp(-t * 280);
+  }
+}, ctx.sampleRate, 0.85);
+
 /** A quiet shift or creak in the frozen canal ice. */
 export const iceCreak = (ctx: BaseAudioContext) => buffer(ctx, rnd(0.4, 0.7), (d, rate) => {
   const dur = d.length / rate, f0 = rnd(190, 260), f1 = rnd(65, 95), crack = resonator(rnd(1200, 2200), 3.5, rate);
