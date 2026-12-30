@@ -1,10 +1,13 @@
 // The soundscape: turns what the player does and where they are into sound, on any audio context.
 import { chime } from './bells';
 import { MuseumMusic, type Indoors } from './museum';
-import { babble, brown, clink, crunch, distantSkate, iceCreak, knock, scrape, tick, underBridge, white, winterBird } from './synth';
+import { babble, bikeBell, brown, clink, crunch, distantSkate, freewheel, iceCreak, knock, scrape, tick, underBridge, white, winterBird } from './synth';
+
+export type BikeKind = 'omafiets' | 'stadsfiets' | 'bakfiets' | 'fatbike';
 
 export interface SoundFrame {
-  mode: 'skate' | 'walk'; speed: number; turn: number; grounded: boolean; braking: boolean; pushing: boolean; climb: number | null;
+  mode: 'skate' | 'walk' | 'bike'; bikeKind?: BikeKind;
+  speed: number; turn: number; grounded: boolean; braking: boolean; pushing: boolean; climb: number | null;
   /** Where the player is, in local metres. */
   position: { x: number; z: number };
   /** For left and right; a THREE.Camera fits. */
@@ -40,20 +43,23 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export class Soundscape {
   private readonly noise: AudioBuffer;
-  private readonly samples: Record<'scrape' | 'tick' | 'crunch' | 'knock' | 'clink' | 'creak' | 'bird' | 'distantSkate', AudioBuffer[]>;
+  private readonly samples: Record<'scrape' | 'tick' | 'crunch' | 'knock' | 'clink' | 'creak' | 'bird' | 'distantSkate' | 'freewheel' | 'bellBright' | 'bellDeep', AudioBuffer[]>;
   private readonly sfx: GainNode; private readonly outdoors: BiquadFilterNode; private readonly echo: GainNode;
-  private readonly glide; private readonly rumble; private readonly carve; private readonly brake; private readonly wind; private readonly rush; private readonly city;
+  private readonly glide; private readonly rumble; private readonly carve; private readonly brake;
+  private readonly bikeRoll; private readonly bikeRollGrit; private readonly bikeBrake; private readonly ebikeHum: { osc: OscillatorNode; filter: BiquadFilterNode; gain: GainNode };
+  private readonly wind; private readonly rush; private readonly city;
   private readonly crowds: ((typeof CROWDS)[number] & { pan: StereoPannerNode; filter: BiquadFilterNode; gain: GainNode })[];
   /** The voices in the pub, right around you. */ private readonly pub: GainNode;
   /** Resolves when the voices of the crowds have been made. */
   readonly ready: Promise<void>;
   private readonly bells: { in: GainNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode };
-  private was = { left: true, right: true, grounded: true, climb: false };
+  private readonly bikeBellSlap: GainNode;
+  private was = { left: true, right: true, grounded: true, climb: false, bikeBraking: false };
   private last = { left: -1, right: -1 };
   /** Made when the player first enters the museum. */
   music: MuseumMusic | null = null;
   private t = 0; private walked = 0; private lastStep = -1; private onFoot = 0; private lastCrunch: AudioBuffer | null = null; private nextClink = 0; private nextBike = 8;
-  private nextCreak = 6; private nextBird = 10; private nextSkater = 5;
+  private nextCreak = 6; private nextBird = 10; private nextSkater = 5; private nextFreewheel = 0;
 
   constructor(private readonly ctx: BaseAudioContext, private readonly out: AudioNode = ctx.destination) {
     this.noise = white(ctx);
@@ -61,6 +67,7 @@ export class Soundscape {
     this.samples = {
       scrape: many(4, scrape), tick: many(3, tick), crunch: many(12, crunch), knock: many(4, knock), clink: many(6, clink),
       creak: many(4, iceCreak), bird: many(4, winterBird), distantSkate: many(4, distantSkate),
+      freewheel: many(6, freewheel), bellBright: many(2, (c) => bikeBell(c, false)), bellDeep: many(2, (c) => bikeBell(c, true)),
     };
 
     const limit = ctx.createDynamicsCompressor();
@@ -78,6 +85,21 @@ export class Soundscape {
     // Ice shavings spray in bursts.
     const chop = ctx.createOscillator(), depth = ctx.createGain(); chop.type = 'sawtooth'; chop.frequency.value = 27; depth.gain.value = 1100;
     chop.connect(depth).connect(this.brake.filter.frequency); chop.start();
+
+    // Bicycle beds: rubber tire roll on winter pavement/snow, muffled skid brake, and soft e-bike hub motor whirr.
+    this.bikeRoll = this.bed(dark, 'bandpass', 280, 0.7, this.sfx, 3.1);
+    this.bikeRollGrit = this.bed(this.noise, 'bandpass', 900, 0.85, this.sfx, 1.7);
+    this.bikeBrake = this.bed(this.noise, 'bandpass', 780, 0.85, this.sfx, 4.3);
+    const humGain = this.gain(0, this.sfx), humFilter = this.filter('lowpass', 380, 1.2, humGain);
+    const humOsc = ctx.createOscillator(); humOsc.type = 'triangle'; humOsc.frequency.value = 140;
+    humOsc.connect(humFilter); humOsc.start();
+    this.ebikeHum = { osc: humOsc, filter: humFilter, gain: humGain };
+
+    // Subtle mild slap reflection for the rider's own bicycle bell.
+    const bellDelay = ctx.createDelay(0.4), bellWet = this.gain(0.14, this.outdoors);
+    bellDelay.delayTime.value = 0.085; bellDelay.connect(this.filter('lowpass', 3400, 0.6, bellWet));
+    this.bikeBellSlap = this.gain(1, bellDelay);
+
     this.wind = this.bed(dark, 'lowpass', 420, 1.2, this.outdoors);
     this.rush = this.bed(this.noise, 'bandpass', 700, 0.5, this.outdoors);
     this.city = this.bed(dark, 'lowpass', 150, 0.5, this.outdoors);
@@ -107,17 +129,65 @@ export class Soundscape {
   /** Ring the bells now; returns the seconds it takes. */
   ring(quarter = 0, hours = 0) { return chime(this.ctx, this.bells.in, this.ctx.currentTime + 0.05, quarter, hours); }
 
+  /** Ring the player's bicycle bell with mild stereo presence and reverb. */
+  ringBell(kind?: BikeKind) {
+    const key = kind === 'bakfiets' ? 'bellDeep' : 'bellBright';
+    const pan = kind === 'bakfiets' ? -0.07 : 0.08;
+    const rate = 0.97 + Math.random() * 0.06;
+    this.play(key, kind === 'bakfiets' ? 0.25 : 0.22, rate, pan, this.sfx);
+    this.play(key, 0.08, rate, -pan * 2, this.bikeBellSlap);
+  }
+
   /** Silence everything the player makes, for when the game stops sending frames. */
-  still() { this.music?.update(null); for (const b of [this.glide, this.rumble, this.carve, this.brake, this.rush]) this.to(b.gain.gain, 0, 0.1); }
+  still() {
+    this.music?.update(null);
+    for (const b of [this.glide, this.rumble, this.carve, this.brake, this.bikeRoll, this.bikeRollGrit, this.bikeBrake, this.ebikeHum, this.rush]) {
+      this.to(b.gain.gain, 0, 0.1);
+    }
+  }
 
   update(dt: number, f: SoundFrame) {
     this.t += dt;
-    const v = f.speed, fast = clamp(v / 9), skating = f.mode === 'skate' && f.grounded && f.climb === null;
+    const v = f.speed, fast = clamp(v / 9);
+    const skating = f.mode === 'skate' && f.grounded && f.climb === null;
+    const biking = f.mode === 'bike' && f.grounded && f.climb === null;
+    const fat = f.bikeKind === 'fatbike', electric = f.bikeKind === 'bakfiets' || fat;
+
     this.to(this.glide.gain.gain, skating ? 0.05 * Math.pow(fast, 1.3) : 0);
     this.to(this.glide.filter.frequency, 2200 + 190 * v);
     this.to(this.rumble.gain.gain, skating ? 0.13 * fast : 0);
     this.to(this.carve.gain.gain, skating ? 0.09 * clamp(Math.abs(f.turn) / 1.8) * fast : 0);
     this.to(this.brake.gain.gain, skating && f.braking ? 0.3 * clamp(v / 7) : 0, 0.05);
+
+    // Continuous winter tire roll: deeper and wider rumble for fatbike knobby tires.
+    const bikeFast = clamp(v / 10);
+    this.to(this.bikeRoll.gain.gain, biking && v > 0.2 ? (fat ? 0.19 : 0.12) * Math.pow(bikeFast, 0.9) : 0, 0.09);
+    this.to(this.bikeRoll.filter.frequency, fat ? 165 + 20 * v : 280 + 28 * v, 0.1);
+    this.to(this.bikeRoll.filter.Q, fat ? 0.5 : 0.72, 0.1);
+    const gritScale = f.ground === 'ice' ? 0.35 : 1;
+    this.to(this.bikeRollGrit.gain.gain, biking && v > 0.35 ? (fat ? 0.052 : 0.042) * bikeFast * gritScale : 0, 0.09);
+    this.to(this.bikeRollGrit.filter.frequency, fat ? 520 + 40 * v : 850 + 65 * v, 0.1);
+
+    // Gentle electric hub motor whirr when pedaling bakfiets or fatbike.
+    const humOn = biking && f.pushing && electric && v > 0.3;
+    const humFreq = f.bikeKind === 'bakfiets' ? 115 + v * 22 : 145 + v * 28;
+    this.to(this.ebikeHum.gain.gain, humOn ? 0.024 * clamp(v / 6.5) : 0, 0.14);
+    this.to(this.ebikeHum.osc.frequency, humFreq, 0.12);
+    this.to(this.ebikeHum.filter.frequency, humFreq * 2.6, 0.12);
+
+    // Muffled tire brake crunch/skid on winter pavement or snow.
+    const bikeBraking = biking && f.braking && v > 1.5;
+    this.to(this.bikeBrake.gain.gain, bikeBraking ? 0.16 * clamp((v - 1.2) / 6) : 0, 0.05);
+    this.to(this.bikeBrake.filter.frequency, 620 + v * 55, 0.06);
+    if (bikeBraking && !this.was.bikeBraking) this.play('crunch', 0.12 * clamp(v / 7), 0.72 + Math.random() * 0.16, Math.random() * 0.16 - 0.08);
+    this.was.bikeBraking = bikeBraking;
+
+    // Subtle metallic freewheel clicks while coasting.
+    if (biking && !f.pushing && v > 1.8 && this.t >= this.nextFreewheel) {
+      const interval = clamp(0.16 / Math.max(0.7, v / 4), 0.042, 0.14);
+      this.nextFreewheel = this.t + interval * (0.94 + Math.random() * 0.12);
+      this.play('freewheel', 0.036 * clamp(v / 8), (fat ? 0.86 : 1) * (0.94 + Math.random() * 0.12), 0.06);
+    }
 
     const urban = clamp(1 - Math.hypot(f.position.x - CENTRE.x, f.position.z - CENTRE.z) / 950);
     const station = clamp(1 - Math.hypot(f.position.x - STATION.x, f.position.z - STATION.z) / 180);
@@ -147,6 +217,10 @@ export class Soundscape {
   private feet(dt: number, f: SoundFrame) {
     const w = this.was, climbing = f.climb !== null, feet = f.feet;
     const down = { left: feet ? feet.leftDown : w.left, right: feet ? feet.rightDown : w.right };
+    if (f.mode === 'bike') {
+      w.left = down.left; w.right = down.right; w.grounded = f.grounded; w.climb = climbing;
+      return;
+    }
     if (climbing !== w.climb) { this.land(f, 0.7); w.climb = climbing; }
     else if (!climbing) {
       if (f.grounded && !w.grounded) this.land(f, 1);

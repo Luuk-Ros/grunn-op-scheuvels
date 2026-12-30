@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { sound } from '../../audio';
 import type { Hall } from '../../audio/museum';
+import { BikeFleet } from './bikes';
 import { FollowCamera, startView } from './camera';
 import { Cast } from './cast';
 import type { Landmark, LightSource, LookModule, MaterialName, Prop, Quality, XZ } from './contract';
@@ -20,7 +21,7 @@ import { Player } from './player';
 import { buildLanterns, buildPiers } from './props';
 import { buildStoryboards } from './storyboards';
 import { placeWalkers } from './walkers';
-import { readingSpot, stories } from './stories';
+import { readingSpot, stories, storyNear } from './stories';
 import { store } from './ui/i18n';
 import { CityMap, loadLayers } from './ui/map';
 import { HousePlate } from './ui/plate';
@@ -136,6 +137,7 @@ async function start(ui: UI) {
   const inTown = <T extends { x: number; z: number }>(l: T[]) => l.filter((s) => collision.inArea(s.x, s.z) || !collision.nearest(s.x, s.z, 6, ['end']));
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
   const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placed.flatMap((l) => l.stands ?? []), ...placeBystanders(data, shops, collision)]; await breathe();
+  const bikes = new BikeFleet(street.bikes, collision);
   // Rooms behind the lit windows, and their light on the street.
   for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls, ...hout, piers]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
   look.setCity?.({
@@ -144,7 +146,9 @@ async function start(ui: UI) {
   });
   const paths = placeWalkers(data, collision, crowding); await breathe();
   const props: Prop[] = [], people = await bodies; if (people) module.loadBodies?.(people.list, people.data);
-  for (const [i, make] of [() => module.createTrees?.(trees), () => module.createLamps?.(lamps), () => buildLanterns(lights.arms, lights.cables), () => module.createBoats?.(boats), () => module.createFestoons?.(festoons.strings), () => module.createSmoke?.(placeSmoke(data, hidden)), () => module.createShopfronts?.(onLevelGround(inTown(shops), collision), street.chalk), () => module.createStreetProps?.(street.bikes, street.planters), () => module.createStalls?.(snacks.stalls), () => module.createIcicles?.(walls), () => module.createGables?.(walls, look.materials.wall!, streetInFront(data)), () => module.createZopie?.(snacks.zopie), () => module.createPeople?.(paths, stands)].entries()) { progress('city')(0.6 + i * 0.04); await breathe(); const p = make(); if (p) props.push(p); }
+  let streetProps: (Prop & { setBike?(index: number, spot: (typeof street.bikes)[number] | null): void }) | undefined;
+  for (const [i, make] of [() => module.createTrees?.(trees), () => module.createLamps?.(lamps), () => buildLanterns(lights.arms, lights.cables), () => module.createBoats?.(boats), () => module.createFestoons?.(festoons.strings), () => module.createSmoke?.(placeSmoke(data, hidden)), () => module.createShopfronts?.(onLevelGround(inTown(shops), collision), street.chalk), () => (streetProps = module.createStreetProps?.(street.bikes, street.planters, street.racks)), () => module.createStalls?.(snacks.stalls), () => module.createIcicles?.(walls), () => module.createGables?.(walls, look.materials.wall!, streetInFront(data)), () => module.createZopie?.(snacks.zopie), () => module.createPeople?.(paths, stands)].entries()) { progress('city')(0.6 + i * 0.04); await breathe(); const p = make(); if (p) props.push(p); }
+  if (streetProps?.setBike) bikes.setOnChange((id, spot) => streetProps!.setBike!(id, spot));
   props.push(boards); look.skipReflection?.(boards.object);
   { const p = buildOutside(module.shared); props.push(p); look.skipReflection?.(p.object); }
   const edge = buildEdge(data, (x, z) => collision.groundAt(x, z), scene); props.push(edge); look.skipReflection?.(edge.object);
@@ -152,7 +156,9 @@ async function start(ui: UI) {
 
   const map = new CityMap(data, await layers, new Set(placed.flatMap((l) => l.replaces)));
   const character = new Cast(module, ui.who); scene.add(character.object);
+  const riddenBike = module.createRiddenBike?.(); if (riddenBike) { riddenBike.object.visible = false; character.object.add(riddenBike.object); }
   const input = new Input(canvas), player = new Player(collision), follow = new FollowCamera(camera, collision), plate = new HousePlate(scene);
+  player.onForceDismount = () => { bikes.restoreActive(); if (riddenBike) riddenBike.object.visible = false; };
   if (query.has('x')) player.place(Number(query.get('x')), Number(query.get('z')), Number(query.get('h') ?? 0));
   else player.placeOnIce(...spots[0].at, 0);
   follow.snap(player);
@@ -177,9 +183,34 @@ async function start(ui: UI) {
   const seen: Seen = { pos: shown, heading: player.heading, duck: 0, speed: 0 }; let headed = player.heading, ducked = 0;
   const simulate = (dt: number) => {
     before.copy(player.pos); headed = player.heading; ducked = player.duck;
-    // E reads a board, unless the quay is within reach.
-    const act = input.take('KeyE'), read = act && !player.offer && ui.tellStory();
-    player.step(dt, { forward: input.forward, back: input.back, turn: input.turn, fast: input.fast, jump: input.take('Space'), step: act && !read });
+    const bell = input.take('KeyB');
+    if (bell && player.mode === 'bike') sound.bell(player.bikeKind ?? undefined);
+    const nearEntry = player.mode === 'walk' ? bikes.nearest(player.pos.x, player.pos.z, player.pos.y) : null;
+    player.nearBike = nearEntry?.spot.kind ?? null;
+    // E: dismount bike, read story (unless quay is in reach), hop quay, or mount nearby bike.
+    const act = input.take('KeyE');
+    let read = false, didBike = false;
+    if (act) {
+      if (player.mode === 'bike') {
+        bikes.dismount(player);
+        if (riddenBike) riddenBike.object.visible = false;
+        didBike = true;
+      } else if (player.offer !== 'up' && player.offer !== 'down' && ui.tellStory()) {
+        read = true;
+      } else if (player.offer !== 'up' && player.offer !== 'down' && nearEntry) {
+        if (bikes.mount(nearEntry, player)) {
+          riddenBike?.setBike(nearEntry.spot.kind, nearEntry.spot.seed);
+          if (riddenBike) riddenBike.object.visible = true;
+          didBike = true;
+        }
+      }
+    }
+    player.step(dt, { forward: input.forward, back: input.back, turn: input.turn, fast: input.fast, jump: input.take('Space'), step: act && !read && !didBike });
+    if (player.mode === 'walk' && !player.offer) {
+      const stillNear = bikes.nearest(player.pos.x, player.pos.z, player.pos.y);
+      player.nearBike = stillNear?.spot.kind ?? null;
+      if (stillNear && !storyNear(player.pos.x, player.pos.z)) player.offer = 'bike';
+    }
   };
   // Buildings you can enter are made when the player comes near, and wait behind their door. Those that can be cleared go again when the player is far away.
   interface House<T extends Inside = Inside> { door: Door; /** made within this distance */ near: number; /** cleared beyond this one */ far: number; load: (a: Around) => Promise<T>; it: T | null; making: Promise<T> | null; fails: number; next: number }
@@ -211,6 +242,7 @@ async function start(ui: UI) {
       if (h.it?.dispose && d > h.far) { h.it.dispose(); h.it = h.making = null; }
       if (!h.making && open && h.fails < 3 && elapsed >= h.next && d < h.near) void openHouse(h).then(() => { h.fails = 0; }, (e) => { h.fails++; h.next = elapsed + 5 * h.fails; console.error('binnen', e); });
       if (h.door.reached(shown.x, shown.y, shown.z, player.heading)) {
+        if (player.mode === 'bike') { bikes.dismount(player); if (riddenBike) riddenBike.object.visible = false; }
         const gen = moveGen;
         return pass(h, async () => { const it = await openHouse(h); if (ui.view !== 'spel' || moveGen !== gen) return false; it.enter(); });
       }
@@ -223,7 +255,13 @@ async function start(ui: UI) {
     const part = rest / STEP; shown.lerpVectors(before, player.pos, part);
     seen.heading = THREE.MathUtils.lerp(headed, player.heading, part); seen.duck = THREE.MathUtils.lerp(ducked, player.duck, part); seen.speed = player.speed;
     character.object.position.copy(shown); character.object.rotation.y = seen.heading;
-    character.update(dt, player.state);
+    const pState = player.state;
+    character.update(dt, pState);
+    if (riddenBike) {
+      const riding = player.mode === 'bike';
+      riddenBike.object.visible = riding;
+      if (riding) riddenBike.update(dt, { speed: player.speed, steer: player.bikeSteer, pedal: player.bikePedal, turn: pState.turn, braking: pState.braking });
+    }
     if (ui.view === 'start') startView(camera, collision, player, elapsed);
     else {
       follow.update(dt, seen, input);
@@ -242,7 +280,7 @@ async function start(ui: UI) {
     if (!inside) for (const p of props) p.update?.(dt, shown);
     look.update(dt, elapsed, shown);
     plate.update(elapsed); ui.update(dt, shown.x, shown.z);
-    if (ui.view !== 'start') sound.update(dt, { ...player.state, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: home ? { hall: inside as Hall | 'kroeg', cheer: home.it!.cheer } : undefined });
+    if (ui.view !== 'start') sound.update(dt, { ...pState, bikeKind: player.bikeKind ?? undefined, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: home ? { hall: inside as Hall | 'kroeg', cheer: home.it!.cheer } : undefined });
   };
   const draw = (dt: number) => { if (look.render) look.render(dt); else renderer.render(scene, camera); };
   let slow = 0, warm = 3, busy = false, pendingLevel: number | null = null;
@@ -285,7 +323,7 @@ async function start(ui: UI) {
   before.copy(player.pos); frame(0); draw(0);
 
   // Used by tools/drive.mjs: steps the game without the clock.
-  Object.assign(window, { spel: { character, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum: () => openHouse(museum), openPub: () => openHouse(pub), get museum() { return museum.it; }, get pub() { return pub.it; } } });
+  Object.assign(window, { spel: { character, bikes, riddenBike, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum: () => openHouse(museum), openPub: () => openHouse(pub), get museum() { return museum.it; }, get pub() { return pub.it; } } });
   if (tests) return ui.reveal();
   await look.prepare?.(scene.children.filter((o) => !props.some((p) => p.object === o) && o !== character.object), progress('card'));
 

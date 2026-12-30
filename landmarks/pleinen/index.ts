@@ -99,7 +99,6 @@ STALLS.forEach((n, i) => {
 });
 for (const [x, z] of [[366, -190], [381, -205], [366, -206]] as const) groteMarktItems.push(it(x, z, 0, 0.8, 0.8, 1, (b) => D.brazier(b)));
 for (const [x, z, r] of [[350, -183, 0.4], [352, -213, 0.4], [394, -188, 1.1], [338, -219, 0.35]] as const) groteMarktItems.push(it(x, z, r, 2, 0.5, 0.6, (b) => D.bench(b)));
-groteMarktItems.push(it(330, -229.5, 0.33, 6, 1.9, 1.1, (b) => D.bikeRow(b, 10, 4)), it(345, -231, 0.33, 6, 1.9, 1.1, (b) => D.bikeRow(b, 10, 9)));
 for (const [x, z, s] of [[340, -200, 1], [398, -178, 2], [356, -226, 3]] as const) groteMarktItems.push(it(x, z, 0, 0, 0, 0, (b) => D.snowHeap(b, 1.5, 0.6, s)));
 
 // ---------- terras van De Drie Gezusters ----------
@@ -149,7 +148,6 @@ const vismarktItems: Item[] = [], straat: Item[] = [], bomen: Item[] = [];
     const [x, z] = at(i * 6.2, side * 5.2 + (r() - 0.5) * 0.3), c = cols[Math.floor(r() * 4)];
     vismarktItems.push(it(x, z, rot + (side < 0 ? 0 : Math.PI), 4.2, 2.6, 3.1, (b) => D.marketStall(b, c[0], c[1], i * 2 + (side > 0 ? 1 : 0))));
   }
-  for (let i = 0; i < 6; i++) { const [x, z] = at(i * 14 + 3, i % 2 ? -12.5 : 12.5); straat.push(it(x, z, rot, 5, 1.9, 1.1, (b) => D.bikeRow(b, 9, i + 20))); }
   for (let i = 0; i < 4; i++) { const [x, z] = at(i * 20 + 10, i % 2 ? 12 : -12); straat.push(it(x, z, rot, 2, 0.5, 0.6, (b) => D.bench(b))); const [u, v] = at(i * 20 + 1, i % 2 ? -12 : 12); straat.push(it(u, v, 0, 0, 0, 0, (b) => D.snowHeap(b, 1.2, 0.5, i + 9))); }
   const [bx, bz] = at(83, 0); vismarktItems.push(it(bx, bz, 0, 0.8, 0.8, 1, (b) => D.brazier(b)));
   // de echte bomen uit het bomenregister van de gemeente: x, z en hoogte
