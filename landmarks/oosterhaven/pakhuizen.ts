@@ -133,9 +133,9 @@ const albino = pakhuis('albino', 'Pakhuis Albino', '10915714', [[1107.87, 161.76
 
 // ---- Graansilo aan de Griffeweg: gesloten bovenbouw van rode baksteen, witte band, lantaarn op het dak ----
 const GS = 0xa8583c, silo = pakhuis('graansilo', 'Graansilo', '10944382', [[1073.15, 217.92], [1056.75, 211.78], [1051.56, 223.6], [1069.39, 230.27]], 1.64, 16.2, (k, len, r, a) => {
-  const lang = len > 15, o: Opening[] = [], n = lang ? 6 : 4, H = 16.2, B = 6.3;
+  const lang = len > 15, water = lang && a[1] < 220, o: Opening[] = [], n = lang ? 6 : 4, H = 16.2, B = 6.3; // aan het water staat de muur op de kade: geen deur of trap
   for (let i = 0; i < n; i++) {
-    const x = -len / 2 + (i + 0.5) * len / n, deur = lang ? i === 3 : i === 1;
+    const x = -len / 2 + (i + 0.5) * len / n, deur = lang ? !water && i === 3 : i === 1;
     o.push(raam(r, x - (deur ? 0.62 : 0.55), deur ? 1.25 : 2.0, x + (deur ? 0.62 : 0.55), 4.1, { shape: 'segment', bars: [2, 2], barColor: deur ? 0xe8e6df : 0x33413d, sill: !deur, depth: 0.28 }));
     o.push(raam(r, x - 0.5, 0.2, x + 0.5, 0.75, { shape: 'segment', bars: [2, 1], barColor: 0x33302c, sill: false }));
     o.push(raam(r, x - 0.75, H - 1.25, x + 0.75, H - 0.75, { bars: [3, 1], barColor: 0xdcdad0, sill: false }));
@@ -147,7 +147,7 @@ const GS = 0xa8583c, silo = pakhuis('graansilo', 'Graansilo', '10944382', [[1073
   band(k, -len / 2, len / 2, 4.55, B - 4.55, 0xbd8268, 0.05, 'brick'); band(k, -len / 2, len / 2, -0.8, 0.95, 0x9b8c7d, 0.08);
   k.box('plain', 0, B, 0.07, len + 0.2, 0.42, 0.24, 0xeae7de, 0.07);
   if (!lang) for (const x of [-len * 0.4, len * 0.4]) k.box('plain', x, 0, 0.12, 0.14, H, 0.14, 0xc9c5ba);
-  if (lang || a[0] > 1070) { const x = lang ? -len / 2 + 3.5 * len / n : -len / 2 + 1.5 * len / n; for (let i = 0; i < 6; i++) k.box('stone', x + 0.7 + i * 0.32, -0.6, 0.7, 0.34, 1.7 - i * 0.2, 1.3, 0xa7a197, 0.03); k.box('stone', x, -0.6, 0.7, 1.7, 1.8, 1.3, 0xa7a197, 0.05); for (const z of [0.1, 1.3]) tube(k, 'metal', [[x - 0.8, 2.2, z], [x + 0.7, 2.2, z], [x + 2.6, 1.0, z]], 0.03, 0xd9d6cc); }
+  if (!water && (lang || a[0] > 1070)) { const x = lang ? -len / 2 + 3.5 * len / n : -len / 2 + 1.5 * len / n; for (let i = 0; i < 6; i++) k.box('stone', x + 0.7 + i * 0.32, -0.6, 0.7, 0.34, 1.7 - i * 0.2, 1.3, 0xa7a197, 0.03); k.box('stone', x, -0.6, 0.7, 1.7, 1.8, 1.3, 0xa7a197, 0.05); for (const z of [0.1, 1.3]) tube(k, 'metal', [[x - 0.8, 2.2, z], [x + 0.7, 2.2, z], [x + 2.6, 1.0, z]], 0.03, 0xd9d6cc); }
   k.box('plain', 0, H - 0.1, 0.3, len + 1.3, 0.24, 1.0, 0xe3e1d8);
 }, (k) => {
   k.at(-0.02, 16.35, -0.15, -0.358, () => {
