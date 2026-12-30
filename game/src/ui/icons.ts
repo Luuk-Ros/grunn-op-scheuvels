@@ -21,4 +21,6 @@ export const icons = {
   settings: icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>'),
   help: icon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.8v.1"/>'),
   home: icon('<path d="m4 11 8-7 8 7v9h-5v-6H9v6H4Z"/>'),
+  bike: icon('<circle cx="6.5" cy="16.5" r="3.5"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M6.5 16.5 10 10h5.5l2 6.5M10 10l1.8 6.5H6.5M11.8 16.5 15.5 10M9.3 7.5l.7 2.5M8 7.5h3M15.5 10 14.8 6.5H17"/>'),
+  bell: icon('<path d="M5 17a7 7 0 0 1 14 0Z"/><path d="M3 17h18M12 10V8M10 8h4M4.8 9.2a9.5 9.5 0 0 1 2.6-2.7M19.2 9.2a9.5 9.5 0 0 0-2.6-2.7"/>'),
 };

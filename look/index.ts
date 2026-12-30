@@ -17,10 +17,11 @@ import { shared } from './src/shared';
 import { createFleet as fleet, createFestoons, createSmoke, type Boat } from './src/dressing';
 import { Windows } from './src/windows';
 import { createShopfronts as shopfronts, openShops, type Shop } from './src/shops';
-import { createInstanced, type Placement } from './src/props';
+import { createInstanced, type Placement, type PropField, type PropKind } from './src/props';
+import { createRiddenBike, BIKE_RIG, type BikeKind, type RiddenBike } from './src/props-bike';
 import { addCityChunk, bakeCity, type LightSource, type CityInput } from './src/city-light';
 
-export { addSnowCap, shared, QUALITY, type Quality, type QualityName, type TimeOfDay, type Character };
+export { addSnowCap, shared, QUALITY, type Quality, type QualityName, type TimeOfDay, type Character, createRiddenBike, BIKE_RIG, type BikeKind, type RiddenBike };
 /** Leest de vooraf gebouwde lichamen (game/tools/bodies.mjs), vóór createCharacter en createPeople. */
 export { loadBodies, type Entry as PackedBody } from './src/body-store';
 export { TIMES } from './src/atmosphere';
@@ -45,8 +46,8 @@ export interface Look {
   /** Licht binnen een gebouw; null = weer buiten. */
   setIndoor(o: Indoor | null): void;
   setQuality(q: QualityName): void;
-  /** Schaatssporen, voetstappen en opspattend ijs. */
-  tracks: { update(feet: Character['feet'], mode: 'skate' | 'walk', floor?: number): void; spray(position: THREE.Vector3, velocity: THREE.Vector3, amount: number): void; clear(): void };
+  /** Schaatssporen, voetstappen, bandensporen en opspattend ijs. */
+  tracks: { update(feet: Character['feet'], mode: 'skate' | 'walk' | 'bike', floor?: number): void; spray(position: THREE.Vector3, velocity: THREE.Vector3, amount: number): void; clear(): void };
   /** Hoe hard het sneeuwt, 0..1. */
   setSnowfall(amount: number): void;
   /** Waterpolygonen uit water.json: legt meer sneeuw langs kades en boten. */
@@ -150,10 +151,47 @@ export const createLamps = (list: Parameters<typeof lamps>[0]) => follow(lamps(l
 export const createBoats = (list: Boat[]) => follow(fleet(list, current));
 export { createFestoons, createSmoke, openShops };
 export const createShopfronts = (shops: Shop[], chalk: Parameters<typeof shopfronts>[1]) => follow(shopfronts(shops, chalk));
-/** Geparkeerde fietsen en plantenbakken langs de gevels. */
-export function createStreetProps(bikes: Placement[], planters: Placement[]) {
-  const object = new THREE.Group(); object.name = 'straat'; const parts = [createInstanced('bike', bikes, current, 10, 85), createInstanced('planter', planters, current, 10, 90)]; for (const p of parts) object.add(p.object);
-  return follow({ object, update(dt: number, focus: THREE.Vector3) { for (const p of parts) p.update(dt, focus); }, setQuality(q: Quality) { for (const p of parts) p.setQuality(q); } });
+/** Geparkeerde fietsen (per soort), plantenbakken en fietsenrekken langs de gevels. */
+export type BikePlacement = Placement & { kind?: BikeKind; seed?: number };
+const BIKE_PROP: Record<BikeKind, PropKind> = { omafiets: 'bike', stadsfiets: 'stadsfiets', bakfiets: 'bakfiets', fatbike: 'fatbike' };
+const BIKE_KINDS: BikeKind[] = ['omafiets', 'stadsfiets', 'bakfiets', 'fatbike'];
+export function createStreetProps(bikes: BikePlacement[], planters: Placement[], racks: Placement[] = []) {
+  const object = new THREE.Group(); object.name = 'straat';
+  const buckets: Record<BikeKind, Placement[]> = { omafiets: [], stadsfiets: [], bakfiets: [], fatbike: [] };
+  const refs: { kind: BikeKind; local: number }[] = [];
+  for (const b of bikes) {
+    const kind: BikeKind = b.kind ?? 'omafiets';
+    const local = buckets[kind].length;
+    buckets[kind].push(b);
+    refs.push({ kind, local });
+  }
+  const byKind: Partial<Record<BikeKind, PropField>> = {};
+  const parts: PropField[] = [];
+  for (const kind of BIKE_KINDS) {
+    if (!buckets[kind].length) continue;
+    const field = createInstanced(BIKE_PROP[kind], buckets[kind], current, 10, 85);
+    byKind[kind] = field;
+    parts.push(field);
+    object.add(field.object);
+  }
+  const planterField = createInstanced('planter', planters, current, 10, 90);
+  parts.push(planterField); object.add(planterField.object);
+  if (racks.length) {
+    const rackField = createInstanced('bikerack', racks, current, 20, 140);
+    parts.push(rackField); object.add(rackField.object);
+  }
+  const bikeMap = refs.map((r) => ({ lod: byKind[r.kind]!, local: r.local, kind: r.kind }));
+  return follow({
+    object,
+    setBike(index: number, spot: BikePlacement | null) {
+      const entry = bikeMap[index];
+      if (!entry) return;
+      if (spot === null) { entry.lod.setPlacement(entry.local, null); return; }
+      entry.lod.setPlacement(entry.local, spot);
+    },
+    update(dt: number, focus: THREE.Vector3) { for (const p of parts) p.update(dt, focus); },
+    setQuality(q: Quality) { for (const p of parts) p.setQuality(q); },
+  });
 }
 export interface PeopleLine { line: [number, number, number][]; mode: 'skate' | 'walk'; closed: boolean; busy?: number; floor?(x: number, z: number, y: number): number | null }
 /** Zonder aantal: hooguit 42 lopers en schaatsers (22 op 'low'); ze blijven in de buurt van de speler. stands: plekken waar mensen stilstaan. */

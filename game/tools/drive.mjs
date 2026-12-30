@@ -375,6 +375,58 @@ const roam = await run(() => {
   return r;
 });
 check('20 minuten willekeurig spelen', !roam.inside && !roam.fallen && !roam.out, JSON.stringify(roam));
+// Bikes: variety, Euroborg exit special bike, shop door clearance, racks, mounting, riding, bell, dismounting & teleport safety.
+const bikeCheck = await run(() => {
+  const { bikes, street, shops, player: p, collision: c, input, frame } = spel;
+  const counts = {};
+  for (const b of street.bikes) counts[b.kind] = (counts[b.kind] ?? 0) + 1;
+  const euroExit = street.bikes.filter((b) => (b.kind === 'fatbike' || b.kind === 'bakfiets') && b.x >= 700 && b.x <= 1120 && b.z >= 60 && b.z <= 300);
+  // Check shop bikes don't sit on the door side.
+  let shopBikes = 0, blockingDoor = 0;
+  const fr = (v) => v - Math.floor(v);
+  for (const s of shops) {
+    const door = fr(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1;
+    const rx = s.tx ?? -s.nz, rz = s.tz ?? s.nx;
+    const dx = s.x + rx * door * (s.len / 2 - 1.07), dz = s.z + rz * door * (s.len / 2 - 1.07);
+    for (const b of street.bikes) {
+      if (b.kind !== 'omafiets' && b.kind !== 'stadsfiets') continue;
+      const distWall = Math.abs((b.x - s.x) * s.nx + (b.z - s.z) * s.nz);
+      const along = (b.x - s.x) * rx + (b.z - s.z) * rz;
+      if (distWall < 1.2 && Math.abs(along) < s.len / 2 + 0.1) {
+        shopBikes++;
+        if (Math.hypot(b.x - dx, b.z - dz) < 1.1) blockingDoor++;
+      }
+    }
+  }
+  // Mount, ride, ring bell, dismount, and teleport-to-ice safety.
+  const entry = bikes.all.find((e) => e.spot.kind === 'fatbike') ?? bikes.all[0];
+  p.place(entry.spot.x + 1.0, entry.spot.z, 0, entry.spot.y + 0.5);
+  frame(1 / 60);
+  const nearBefore = !!bikes.nearest(p.pos.x, p.pos.z, p.pos.y);
+  input.press('KeyE'); frame(1 / 60);
+  const mounted = p.mode === 'bike' && entry.taken && bikes.activeBike === entry;
+  input.press('KeyB'); frame(1 / 60);
+  let maxSpd = 0;
+  for (let i = 0; i < 180; i++) { p.step(1 / 60, { ...idle, forward: true, fast: true }); maxSpd = Math.max(maxSpd, p.speed); }
+  input.press('KeyE'); frame(1 / 60);
+  const dismounted = p.mode === 'walk' && !entry.taken && !bikes.activeBike && !c.inWater(p.pos.x, p.pos.z);
+  // Mount again and teleport to ice -> must cleanly dismount & restore active bike.
+  const entry2 = bikes.all.find((e) => e.spot.kind === 'bakfiets') ?? bikes.all[1];
+  p.place(entry2.spot.x + 1.0, entry2.spot.z, 0, entry2.spot.y + 0.5);
+  frame(1 / 60);
+  input.press('KeyE'); frame(1 / 60);
+  const mounted2 = p.mode === 'bike';
+  p.placeOnIce(-205, 60, 0); frame(1 / 60);
+  const safeTeleport = p.mode === 'skate' && !entry2.taken && !bikes.activeBike;
+  return { counts, racks: street.racks.length, euroExit: euroExit.map((b) => `${b.kind}@${Math.round(b.x)},${Math.round(b.z)}`), shopBikes, blockingDoor, nearBefore, mounted, maxSpd, dismounted, mounted2, safeTeleport };
+});
+check('fietsen: soorten, rekken en Euroborg-fiets',
+  bikeCheck.counts.omafiets > 200 && bikeCheck.counts.stadsfiets > 50 && bikeCheck.counts.bakfiets >= 2 && bikeCheck.counts.fatbike >= 4 && bikeCheck.racks >= 6 && bikeCheck.euroExit.length >= 1,
+  `${JSON.stringify(bikeCheck.counts)}, rekken: ${bikeCheck.racks}, Euroborg: ${bikeCheck.euroExit.join(' ')}`);
+check('fietsen: winkeldeuren vrij', bikeCheck.shopBikes > 50 && bikeCheck.blockingDoor <= bikeCheck.shopBikes * 0.05, `${bikeCheck.blockingDoor} van ${bikeCheck.shopBikes} voor deur`);
+check('fietsen: opstappen, rijden, afstappen en teleport', bikeCheck.nearBefore && bikeCheck.mounted && bikeCheck.maxSpd > 9.5 && bikeCheck.dismounted && bikeCheck.mounted2 && bikeCheck.safeTeleport,
+  `max ${(bikeCheck.maxSpd * 3.6).toFixed(0)} km/u, near=${bikeCheck.nearBefore} mount=${bikeCheck.mounted} dismount=${bikeCheck.dismounted} tp=${bikeCheck.safeTeleport}`);
+
 const info = await run(() => { spel.player.placeOnIce(-205, 60, 0); spel.frame(1 / 60); spel.renderer.info.reset(); spel.draw(1 / 60); const i = spel.renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries }; });
 console.log('tekenwerk', JSON.stringify(info));
 check('geen fouten in de browser', !errors.length, errors.slice(0, 5).join(' | '));

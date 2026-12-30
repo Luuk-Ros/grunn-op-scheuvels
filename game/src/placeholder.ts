@@ -75,7 +75,7 @@ function treeGeometry() {
   return mergeGeometries(parts)!;
 }
 
-export const placeholder: Required<Omit<LookModule, 'shared' | 'createPeople' | 'loadBodies' | 'createBoats' | 'createFestoons' | 'createSmoke' | 'openShops' | 'loadPhotos' | 'createIcicles' | 'createGables' | 'createZopie' | 'createShopfronts' | 'createStreetProps' | 'createStalls'>> = {
+export const placeholder: Required<Omit<LookModule, 'shared' | 'createPeople' | 'loadBodies' | 'createBoats' | 'createFestoons' | 'createSmoke' | 'openShops' | 'loadPhotos' | 'createIcicles' | 'createGables' | 'createZopie' | 'createShopfronts' | 'createStreetProps' | 'createRiddenBike' | 'createStalls'>> = {
   createLook, createCharacter,
   createTrees: (at) => instanced(treeGeometry(), 0x3a302c, at.map((p) => ({ ...p, s: p.h }))),
   createLamps: (at) => instanced(mergeGeometries([new THREE.CylinderGeometry(0.05, 0.07, 3.6, 6).translate(0, 1.8, 0), new THREE.CylinderGeometry(0.2, 0.13, 0.4, 6).translate(0, 3.8, 0)])!, 0x2c3a35, at.map((p) => ({ ...p, s: 1 }))),

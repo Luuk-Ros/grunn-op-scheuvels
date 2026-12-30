@@ -96,20 +96,35 @@ export class Tracks {
   setQuality(q: Quality) { this.contact.setQuality(q); this.max = Math.round(SPRAY * (0.35 + 0.65 * q.detail)); }
 
   /** Donkere vlek onder elke voet en een ruime, zwakke onder het lijf. floor = hoogte van de grond onder de speler. */
-  private ground(left: THREE.Vector3, right: THREE.Vector3, mode: 'skate' | 'walk', floor: number) {
+  private ground(left: THREE.Vector3, right: THREE.Vector3, mode: 'skate' | 'walk' | 'bike', floor: number) {
     const yaw = Math.atan2(this.heading.x, this.heading.y), ice = mode === 'skate' ? 0.72 : 1;
+    if (mode === 'bike') {
+      const mx = (left.x + right.x) / 2, mz = (left.z + right.z) / 2, hx = this.heading.x, hz = this.heading.y;
+      this.contact.set(0, mx - hx * 0.56, floor, mz - hz * 0.56, yaw, 0.2, 0.44, 0.92);
+      this.contact.set(1, mx + hx * 0.56, floor, mz + hz * 0.56, yaw, 0.2, 0.44, 0.92);
+      this.contact.set(2, mx, floor, mz, yaw, 0.58, 1.15, 0.78);
+      this.contact.flush();
+      return;
+    }
     [left, right].forEach((p, i) => { const h = Math.max(0, p.y - floor), k = 1 / (1 + h * 9); this.contact.set(i, p.x, floor, p.z, yaw, 0.17 + h * 0.35, 0.33 + h * 0.35, 1.05 * k * k * ice); });
     const h = Math.max(0, Math.min(left.y, right.y) - floor), k = 1 / (1 + h * 1.6); this.contact.set(2, (left.x + right.x) / 2, floor, (left.z + right.z) / 2, yaw, 0.62 + h * 0.2, 0.7 + h * 0.2, 0.8 * k * ice); this.contact.flush();
   }
   /** Voetposities (wereld) en of ze de grond raken; elk beeld aanroepen. */
-  update(left: THREE.Vector3, right: THREE.Vector3, mode: 'skate' | 'walk', leftDown: boolean, rightDown: boolean, floor = Math.min(left.y, right.y)) {
+  update(left: THREE.Vector3, right: THREE.Vector3, mode: 'skate' | 'walk' | 'bike', leftDown: boolean, rightDown: boolean, floor = Math.min(left.y, right.y)) {
     this.ground(left, right, mode, floor);
     const mx = (left.x + right.x) / 2, mz = (left.z + right.z) / 2, dx = mx - this.mid.x, dz = mz - this.mid.z, l = Math.hypot(dx, dz);
     // Sprong (spawn, teleport): niets verbinden.
     const jump = !(l < 3); if (jump || mode !== this.mode) this.feet.forEach((f) => { f.on = false; f.slot = -1; }); this.mode = mode;
     if (jump) this.mid.set(mx, 0, mz); else if (l > 0.04) { const k = Math.min(1, l * 5); this.heading.lerp(new THREE.Vector2(dx / l, dz / l), k); if (this.heading.lengthSq() < 1e-4) this.heading.set(dx / l, dz / l); this.heading.normalize(); this.mid.set(mx, 0, mz); }
+    if (mode === 'bike') {
+      this.bikeCenter.set(mx, floor, mz);
+      this.cut(this.feet[0], this.bikeCenter, !jump);
+      this.feet[1].on = false; this.feet[1].slot = -1;
+      return;
+    }
     [left, right].forEach((p, i) => { const down = i ? rightDown : leftDown; if (mode === 'skate') this.cut(this.feet[i], p, down); else this.step(this.feet[i], p, down, i ? 1 : -1); });
   }
+  private bikeCenter = new THREE.Vector3();
   private step(f: Foot, p: THREE.Vector3, down: boolean, side: number) {
     if (down && !f.on && p.distanceTo(f.last) > 0.12) {
       const i = this.printHead, a = side * 0.1, h = this.heading, x = h.x * Math.cos(a) - h.y * Math.sin(a), z = h.x * Math.sin(a) + h.y * Math.cos(a), g = this.prints.geometry as THREE.InstancedBufferGeometry;

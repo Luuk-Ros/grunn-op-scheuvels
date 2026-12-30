@@ -2,7 +2,8 @@
 import type * as THREE from 'three';
 
 export type Quality = 'low' | 'medium' | 'high';
-export type Mode = 'skate' | 'walk';
+export type Mode = 'skate' | 'walk' | 'bike';
+export type BikeKind = 'omafiets' | 'stadsfiets' | 'bakfiets' | 'fatbike';
 export type XZ = [number, number];
 
 export interface Landmark {
@@ -26,6 +27,8 @@ export interface CharacterState {
   mode: Mode; speed: number; /** rad/s, positive is left */ turn: number; grounded: boolean; braking: boolean; pushing: boolean;
   /** 0..1, ducking under a low bridge */ duck: number;
   /** 0..1 while stepping on or off the quay, otherwise null */ climb: number | null;
+  /** Set while riding a bike: type, crank angle (rad), and handlebar angle (rad, positive left). */
+  bike?: { kind: BikeKind; pedal: number; steer: number };
 }
 /** Where the feet are in the world, for tracks. */
 export interface Feet { left: THREE.Vector3; right: THREE.Vector3; leftDown: boolean; rightDown: boolean }
@@ -67,8 +70,14 @@ export interface Indoor { sun: THREE.ColorRepresentation; sunPower: number; /** 
 export interface LightSource { x: number; y: number; z: number; power: number; reach: number }
 export interface LookContext { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; quality: Quality; iceY?: number }
 /** The middle of a shopfront at street level, with the direction it looks in. */
-export interface Shop { x: number; y: number; z: number; nx: number; nz: number; len: number; top: number; seed: number; awning?: boolean }
+export interface Shop { x: number; y: number; z: number; nx: number; nz: number; tx?: number; tz?: number; len: number; top: number; seed: number; awning?: boolean }
 export interface Spot { x: number; y: number; z: number; rot: number }
+export interface BikeSpot extends Spot { kind: BikeKind; seed: number }
+export interface RiddenBike {
+  object: THREE.Object3D;
+  setBike(kind: BikeKind, seed: number): void;
+  update(dt: number, state: { speed: number; steer: number; pedal: number; turn: number; braking: boolean }): void;
+}
 export type Who = 'man' | 'vrouw';
 export interface LookModule {
   createLook(ctx: LookContext): Look;
@@ -96,8 +105,10 @@ export interface LookModule {
   openShops?(walls: THREE.Mesh[], street: (x: number, z: number, nx: number, nz: number) => number): Shop[];
   /** Name boards, awnings and hanging signs on the shops; chalk: boards on the pavement. */
   createShopfronts?(shops: Shop[], chalk: Spot[]): Prop;
-  /** Parked bicycles and planters; rot turns the length from +x. */
-  createStreetProps?(bikes: Spot[], planters: Spot[]): Prop;
+  /** Parked bicycles (with optional kind/seed), planters, and square bike racks; rot turns the length from +x. */
+  createStreetProps?(bikes: (Spot | BikeSpot)[], planters: Spot[], racks?: Spot[]): Prop & { setBike?(index: number, spot: BikeSpot | null): void };
+  /** Animated bicycle rig attached to the character while riding. */
+  createRiddenBike?(): RiddenBike;
   /** Stalls with snacks, 3.2 by 2 metres; the counter looks to +z, turned by rot. */
   createStalls?(list: Spot[]): Prop;
   /** Smoke from chimneys. */
