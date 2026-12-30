@@ -67,7 +67,7 @@ export const driehoek: Landmark = {
     for (let y = 0; y < 8; y++) tube(k, 'metal', acht.map(([x, z]): P3 => [x, H + 0.4 + y * 0.45, z]), 0.07, 0xc9cdce, true);
     for (const [x, z] of acht) k.box('metal', x, H, z, 0.16, 3.9, 0.16, 0xc9cdce);
     k.box('metal', acht[1][0], H, acht[1][1] + 5, 8, 2.4, 6, 0xaab0b2, 0.14); k.box('metal', acht[8][0] + 7, H, acht[8][1] - 6, 9, 2.6, 7, 0xaab0b2, 0.14);
-    for (let i = 0; i < 9; i++) { const f = i / 9, a: XZ = [1938 + f * 34, 1064 - f * 66]; k.at(a[0] - C[0], H + 0.15, a[1] - C[1], 0, () => k.quad('glass', [0, 0.5, 0.2], [10 - f * 4, 0.5, 0.2 + 2], [10 - f * 4, 0, 0.9 + 2], [0, 0, 0.9])); }
+    for (let i = 0; i < 9; i++) { const f = i / 9, a: XZ = [1938 + f * 34, 1064 - f * 66]; k.at(a[0] - C[0], H + 0.15, a[1] - C[1], 0, () => k.quad('glass', [0, 0, 0.9], [10 - f * 4, 0, 0.9 + 2], [10 - f * 4, 0.5, 0.2 + 2], [0, 0.5, 0.2])); }
     return metBeton(k.finish('boumaboulevard-driehoek'));
   },
 };
