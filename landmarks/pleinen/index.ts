@@ -6,6 +6,8 @@ import * as D from './decor';
 import * as G from './gevels';
 import * as O from './oost';
 import * as Z from './zuid';
+import { pintelier } from './pintelier';
+import * as U from './uurwerk';
 import { grond } from './grond';
 
 export interface Landmark {
@@ -14,11 +16,13 @@ export interface Landmark {
   colliders?: { outer: [number, number][]; y0: number; y1: number }[];
   /** Gevellijnen [x0, z0, x1, z1] die een gewoon huis helemaal bedekken: daar komen geen gewone winkelpuien voor. */
   covers?: [number, number, number, number][];
+  /** Mensen die hier stilstaan; yaw 0 kijkt naar -z. */
+  stands?: { x: number; y: number; z: number; yaw: number }[];
 }
 /** Afstand van de schil tot de BAG-gevel, zodat de 3DBAG-muur er altijd achter blijft. */
 const OFFSET = 0.4;
 /** Extra uitsprong waar de BAG-gevel een erker of verspringing heeft. */
-const UIT: Record<string, number> = {"gm34": 0.07, "grandtheatre": 0.05, "dg39": 0.22, "gm41": 0.54, "gm42": 0.49, "gm43": 0.6, "gm44": 0.58, "gm9": 0.42, "gm9b": 0.42, "pint-top": 0.1, "gm19": 1.13, "vm18": 0.26, "vm34": 0.28, "vm54": 0.2, "vm52": 1.28, "vm35": 0.19, "vm29": 0.18, "vm21": 0.22, "pint-lang": 0.1, "mulder": 0.51};
+const UIT: Record<string, number> = {"gm34": 0.07, "grandtheatre": 0.05, "dg39": 0.22, "gm41": 0.54, "gm42": 0.49, "gm43": 0.6, "gm44": 0.58, "gm9": 0.42, "gm9b": 0.42, "gm19": 1.13, "vm18": 0.26, "vm34": 0.28, "vm54": 0.2, "vm52": 1.28, "vm35": 0.19, "vm29": 0.18, "vm21": 0.22, "mulder": 0.51};
 
 function placeFacade(b: Builder, p: G.Placed, o: [number, number, number]): void {
   const dx = p.b[0] - p.a[0], dz = p.b[1] - p.a[1], L = Math.hypot(dx, dz), th = Math.atan2(-dz, dx), off = OFFSET + (UIT[p.spec.id] ?? 0);
@@ -50,6 +54,19 @@ function faces(id: string, name: string, list: O.Face[], blok?: typeof O.hotelBl
       if (blok) b.move(0, blok.g - position[1], 0, 0, () => blok.draw(b, [position[0], position[2]]));
       return b.finish(id, quality);
     },
+  };
+}
+
+/** Tempert het licht dat ramen en lampjes op straat werpen: op een klein plein tellen ze anders te hard op. */
+const gedimd = (k: number, l: Landmark): Landmark => ({ ...l, build: (c) => { const o = l.build(c); o.userData.licht = k; return o; } });
+
+/** Het Uurwerkersplein ligt buiten het raster van grond.ts en is vlak; daar staat alles op één hoogte. */
+function pleintje(id: string, name: string, items: typeof U.plein, extra?: (b: Builder, o: [number, number, number]) => void, stands?: Landmark['stands']): Landmark {
+  const [x, z] = U.plek(12, 5), position: [number, number, number] = [x, U.VLOER, z];
+  return {
+    id, name, replaces: [], position, rotationY: 0, stands,
+    colliders: items.filter((i) => i.w > 0).map((i) => ({ ...box(i), y0: U.VLOER - 0.5, y1: U.VLOER + i.h })),
+    build({ quality }) { const b = new Builder(); for (const i of items) b.move(i.x - x, 0, i.z - z, i.r, () => i.draw(b)); extra?.(b, position); return b.finish(id, quality); },
   };
 }
 
@@ -161,7 +178,11 @@ export const landmarks: Landmark[] = [
   row('huize-maas', 'Huize Maas', G.huizeMaas),
   row('vismarkt-noord-1', 'Vismarkt, noordzijde', G.vismarktNoord.slice(0, 7)),
   row('vismarkt-noord-2', 'Vismarkt, noordzijde', G.vismarktNoord.slice(7)),
-  row('pintelier', 'De Pintelier', G.pintelier),
+  gedimd(0.6, faces('pintelier', 'De Pintelier', pintelier)),
+  pleintje('pintelier-terras', 'Terras van De Pintelier', U.pintTerras),
+  gedimd(0.6, { ...faces('uurwerkersplein', 'Uurwerkersplein', U.uurwerk), colliders: U.dicht }),
+  gedimd(0.5, faces('bollampen', 'Kleine Kromme Elleboog', U.steegwand)),
+  gedimd(0.45, pleintje('uurwerkersplein-terras', 'Terras op het Uurwerkersplein', U.plein, U.snoeren, U.gasten)),
   row('wolthoorn', 'Café Wolthoorn & Co', G.wolthoorn),
   row('mulder', 'Café Mulder', G.mulder),
   row('huis-de-beurs', 'Huis de Beurs', G.huisDeBeurs),

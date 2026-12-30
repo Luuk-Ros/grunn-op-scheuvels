@@ -213,7 +213,7 @@ export class Builder {
       if (!g) throw new Error(`samenvoegen mislukt: ${name}/${key}`);
       const mesh = new THREE.Mesh(g, mats[key]);
       mesh.name = `${name}:${key}`;
-      mesh.castShadow = key !== 'bulb' && key !== 'sign' && key !== 'window-lit' && key !== 'glass';
+      mesh.castShadow = key !== 'bulb' && key !== 'sign' && key !== 'window-lit' && key !== 'glass' && key !== 'kijk';
       mesh.receiveShadow = key !== 'bulb';
       group.add(mesh);
     }

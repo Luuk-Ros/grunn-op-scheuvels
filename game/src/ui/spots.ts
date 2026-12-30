@@ -19,7 +19,7 @@ export const spots: Spot[] = [
   { id: 'station', name: 'Hoofdstation', nameEn: 'Main station', ice: false, at: [128, 624], to: [123, 670], photo: { from: [132, 2.6, 620], to: [122, 13, 670], fov: 50 } },
   { id: 'aakerk', name: 'Der Aa-kerk', ice: false, at: [-56, 80], to: [0, 63], photo: { from: [-75, 3, 110], to: [0, 34, 65], fov: 62 } },
   { id: 'vismarkt', name: 'Vismarkt', pin: [150, -15], ice: false, at: [150, -15], to: [65, 36], photo: { from: [150, 2.4, -15], to: [65, 16, 36], fov: 34 } },
-  { id: 'pintelier', name: 'De Pintelier', ice: false, at: [-33, -171], to: [-45, -163], photo: { from: [-34, 2.2, -171], to: [-46, 6, -162], fov: 60 } },
+  { id: 'pintelier', name: 'De Pintelier', ice: false, at: [-50.5, -181.3], to: [-52.2, -174.9], photo: { from: [-49.6, 1.9, -183.4], to: [-51.8, 7.6, -174.9], fov: 58 } },
   { id: 'academie', name: 'Academie\u00adgebouw', nameEn: 'University', ice: false, at: [20, -215], to: [50, -255], photo: { from: [20, 2.4, -215], to: [50, 28, -255], fov: 66 } },
   { id: 'martinitoren', name: 'Martinitoren', ice: false, at: [318, -205], to: [384, -265], photo: { from: [330, 3, -195], to: [384, 44, -265], fov: 52 } },
   { id: 'gezusters', name: 'De Drie Gezusters', ice: false, at: [362, -178], to: [380, -143], photo: { from: [361, 2.6, -178], to: [379, 13, -143], fov: 46 } },

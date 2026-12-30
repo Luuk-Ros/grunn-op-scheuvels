@@ -70,6 +70,8 @@ export class Windows {
       const mat = m.material as THREE.MeshStandardMaterial; if (mat.name !== 'window-lit' || mat === this.material || mat.alphaTest > 0 || !mat.isMeshStandardMaterial) return;
       m.geometry = this.panes(m, mat, church, groundAt, out); m.material = this.material; m.castShadow = false;
     });
+    // Een plein vol etalages en lampjes mag niet overbelicht raken: een herkenningspunt kan zijn eigen licht temperen.
+    const k = o.userData.licht as number | undefined; if (k !== undefined) for (const s of out) s.power *= k;
     return out;
   }
 

@@ -131,7 +131,7 @@ async function start(ui: UI) {
   // The ridge of snow at the edge of the city would bury a name board.
   const inTown = <T extends { x: number; z: number }>(l: T[]) => l.filter((s) => collision.inArea(s.x, s.z) || !collision.nearest(s.x, s.z, 6, ['end']));
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
-  const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placeBystanders(data, shops, collision)]; await breathe();
+  const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placed.flatMap((l) => l.stands ?? []), ...placeBystanders(data, shops, collision)]; await breathe();
   // Rooms behind the lit windows, and their light on the street.
   for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls, ...hout, piers]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
   look.setCity?.({
