@@ -58,8 +58,10 @@ function eaves(wall: THREE.Mesh): Edge[] {
   return out;
 }
 
+let sharedTrim: THREE.Material | undefined;
+
 export function gables(walls: THREE.Mesh[], wallMaterial: THREE.Material, street: StreetInFront) {
-  const object = new THREE.Group(); object.name = 'topgevels'; const trim = createTrimMaterial();
+  const object = new THREE.Group(); object.name = 'topgevels'; const trim = (sharedTrim ??= createTrimMaterial());
   for (const wall of walls) {
     const W = new WallBuilder(), b = new TrimBuilder();
     for (const e of eaves(wall)) {
@@ -99,5 +101,12 @@ export function gables(walls: THREE.Mesh[], wallMaterial: THREE.Material, street
     }
     for (const [geo, mat] of [[W.p.length ? W.build() : null, wallMaterial], [b.p.length ? b.build() : null, trim]] as const) if (geo) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; object.add(m); }
   }
-  return { object, update() {} };
+  return {
+    object,
+    update() {},
+    dispose() {
+      for (const child of object.children) { const m = child as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }
+      object.clear();
+    },
+  };
 }

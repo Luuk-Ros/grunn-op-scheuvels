@@ -35,6 +35,23 @@ await run(() => {
 
 const s0 = await run(() => ({ x: spel.player.pos.x, z: spel.player.pos.z, mode: spel.player.mode, y: spel.player.pos.y }));
 check('start op het ijs', s0.mode === 'skate' && Math.abs(s0.y - await run(() => spel.data.iceY)) < 0.01, JSON.stringify(s0));
+const streamInit = await run(() => spel.streamer.stats());
+check('wereld laadt in delen',
+  streamInit.totalChunks >= 10 && streamInit.loadedChunks > 0 && streamInit.loadedChunks < streamInit.totalChunks * 0.75 && streamInit.initialBytes < streamInit.totalBytes * 0.75,
+  `${streamInit.loadedChunks}/${streamInit.totalChunks} chunks, ${(streamInit.initialBytes / 1e6).toFixed(2)}/${(streamInit.totalBytes / 1e6).toFixed(2)} MB initieel`);
+const streamMove = await run(async () => {
+  const { player: p, streamer, frame, renderer } = spel;
+  const startStats = streamer.stats();
+  p.place(1980, 1174, 0, 12); frame(0); streamer.update(0, p.pos, false); await streamer.waitIdle();
+  const atEuro = streamer.stats(), geoEuro = renderer.info.memory.geometries;
+  p.place(360, -180, 0, 12); frame(0); streamer.update(0, p.pos, false); await streamer.waitIdle();
+  const atGM = streamer.stats(), geoGM = renderer.info.memory.geometries;
+  p.placeOnIce(-207, 18, 0); frame(0); streamer.update(0, p.pos, false); await streamer.waitIdle();
+  return { startChunks: startStats.loadedChunks, euroChunks: atEuro.loadedChunks, gmChunks: atGM.loadedChunks, total: atEuro.totalChunks, geoEuro, geoGM };
+});
+check('tegels laden en opruimen bij verplaatsen',
+  streamMove.euroChunks > 0 && streamMove.euroChunks < streamMove.total && streamMove.gmChunks > 0 && streamMove.gmChunks < streamMove.total,
+  `euro=${streamMove.euroChunks}/${streamMove.total} (${streamMove.geoEuro} geo), gm=${streamMove.gmChunks}/${streamMove.total} (${streamMove.geoGM} geo)`);
 await shot('1-start');
 const v = await run(() => go(6, { forward: true })); check('snelheid opbouwen', v.speed > 5.5, `${(v.speed * 3.6).toFixed(0)} km/u`);
 const glide = await run(() => go(3, {})); check('uitglijden zonder te trappen', glide.speed > v.speed * 0.6 && glide.speed < v.speed, `${(glide.speed * 3.6).toFixed(0)} km/u`);
@@ -212,6 +229,7 @@ const menu = await page.evaluate(() => {
 check('menu en taal', !menu.length, menu.join(', ') || 'geen fouten');
 
 // Every street light stands on something or hangs from a wall that is really drawn, and no landmark starts above the ground.
+await run(() => spel.streamer.loadAll());
 const loose = await run(() => {
   const { lights, trees, scene, camera, collision: c, landmarks } = spel, V = camera.position.constructor, out = [];
   for (const p of lights.posts) if (Math.abs(c.floor(p.x, p.z, p.y + 0.1).y - p.y) > 0.15 || c.inBuilding(p.x, p.z, p.y)) out.push(`mast ${p.x.toFixed(1)},${p.z.toFixed(1)}`);

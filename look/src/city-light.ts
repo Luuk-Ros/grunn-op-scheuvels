@@ -72,36 +72,62 @@ export interface CityInput {
   sources: LightSource[]; /** Meshes met sneeuwgrond, in wereldcoördinaten. */ snow: THREE.BufferGeometry[]; /** Bestrating; ligt op de sneeuwgrond en wint dus. */ pave: THREE.BufferGeometry[];
 }
 
+const CLIP = 'vec4((w-uBox.xy)*uBox.zw*2.-1.,0.,1.)';
+const makeMat = (u: { uBox: { value: THREE.Vector4 } }, vs: string, fs: string, max: boolean) => new THREE.RawShaderMaterial({
+  glslVersion: THREE.GLSL3, uniforms: u, vertexShader: `precision highp float; uniform vec4 uBox; ${vs}`, fragmentShader: `precision highp float; out vec4 o; ${fs}`,
+  side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending,
+  blendEquation: max ? THREE.MaxEquation : THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+});
+const makeLightMat = (u: { uBox: { value: THREE.Vector4 } }) => makeMat(
+  u,
+  'in vec2 corner; in vec3 at; in vec2 how; flat out vec3 vL; flat out vec2 vH; out vec2 vP; void main(){ vec2 w=at.xz+corner*how.y; vP=w; vL=at; vH=how; gl_Position=' + CLIP + '; }',
+  'flat in vec3 vL; flat in vec2 vH; in vec2 vP; void main(){ vec2 d=vL.xz-vP; float r=dot(d,d),q=r/(vH.y*vH.y); if(q>=1.) discard; float e=vH.x*11./(r+11.)*(1.-q)*(1.-q); o=vec4(e,d*e,vL.y*e); }',
+  false,
+);
+const makeQuads = (n: number, attrs: Record<string, [Float32Array, number]>) => {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('corner', new THREE.Float32BufferAttribute([-1, -1, 1, -1, 1, 1, -1, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
+  for (const [k, [a, s]] of Object.entries(attrs)) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s));
+  return g;
+};
+const makeLightQuads = (sources: LightSource[]) => {
+  const p = new Float32Array(sources.length * 3), a = new Float32Array(sources.length * 2);
+  sources.forEach((s, i) => { p.set([s.x, s.y, s.z], i * 3); a.set([s.power, s.reach], i * 2); });
+  return makeQuads(sources.length, { at: [p, 3], how: [a, 2] });
+};
+const addMesh = (scene: THREE.Scene, g: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh); };
+const drawTarget = (renderer: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, scene: THREE.Scene, cam: THREE.Camera, clear: boolean) => {
+  const old = renderer.getRenderTarget(), auto = renderer.autoClear, color = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+  renderer.setRenderTarget(rt); if (clear) renderer.setClearColor(0, 0); renderer.autoClear = clear; renderer.render(scene, cam);
+  renderer.setRenderTarget(old); renderer.autoClear = auto; renderer.setClearColor(color, alpha);
+};
+
 let prev: { light: THREE.WebGLRenderTarget; map: THREE.WebGLRenderTarget; ground: THREE.DataTexture } | null = null;
 /** Tekent de kaarten één keer op de videokaart; duurt hooguit enkele milliseconden. */
 export function bakeCity(renderer: THREE.WebGLRenderer, q: Quality, o: CityInput) {
   const { minX, minZ, maxX, maxZ } = o.bounds, w = maxX - minX, d = maxZ - minZ, S = q.name === 'low' ? 1024 : 2048, W = w >= d ? S : Math.round((S * w) / d), H = w >= d ? Math.round((S * d) / w) : S;
-  const box = city.uCityBox.value.set(minX, minZ, 1 / w, 1 / d), cam = new THREE.Camera(), clip = 'vec4((w-uBox.xy)*uBox.zw*2.-1.,0.,1.)', u = { uBox: { value: box } };
-  const mat = (vs: string, fs: string, max: boolean) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, vertexShader: `precision highp float; uniform vec4 uBox; ${vs}`, fragmentShader: `precision highp float; out vec4 o; ${fs}`, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: max ? THREE.MaxEquation : THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
-  const quads = (n: number, attrs: Record<string, [Float32Array, number]>) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('corner', new THREE.Float32BufferAttribute([-1, -1, 1, -1, 1, 1, -1, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; for (const [k, [a, s]] of Object.entries(attrs)) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s)); return g; };
-  const target = (type: THREE.TextureDataType) => { const t = new THREE.WebGLRenderTarget(W, H, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); return t; };
-  const draw = (rt: THREE.WebGLRenderTarget, scene: THREE.Scene) => {
-    const old = renderer.getRenderTarget(), auto = renderer.autoClear, color = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
-    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.autoClear = true; renderer.render(scene, cam); renderer.setRenderTarget(old); renderer.autoClear = auto; renderer.setClearColor(color, alpha);
-  };
-  const scene = new THREE.Scene(), add = (g: THREE.BufferGeometry, m: THREE.Material) => { const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh); };
+  const box = city.uCityBox.value.set(minX, minZ, 1 / w, 1 / d), cam = new THREE.Camera(), u = { uBox: { value: box } };
+  const target = (type: THREE.TextureDataType) => new THREE.WebGLRenderTarget(W, H, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const scene = new THREE.Scene();
 
   // Licht
-  const p = new Float32Array(o.sources.length * 3), a = new Float32Array(o.sources.length * 2); o.sources.forEach((s, i) => { p.set([s.x, s.y, s.z], i * 3); a.set([s.power, s.reach], i * 2); });
-  const lm = mat('in vec2 corner; in vec3 at; in vec2 how; flat out vec3 vL; flat out vec2 vH; out vec2 vP; void main(){ vec2 w=at.xz+corner*how.y; vP=w; vL=at; vH=how; gl_Position=' + clip + '; }',
-    'flat in vec3 vL; flat in vec2 vH; in vec2 vP; void main(){ vec2 d=vL.xz-vP; float r=dot(d,d),q=r/(vH.y*vH.y); if(q>=1.) discard; float e=vH.x*11./(r+11.)*(1.-q)*(1.-q); o=vec4(e,d*e,vL.y*e); }', false);
-  const lg = quads(o.sources.length, { at: [p, 3], how: [a, 2] });
-  add(lg, lm); const light = target(THREE.HalfFloatType); draw(light, scene); scene.clear(); lg.dispose();
+  const light = target(THREE.HalfFloatType);
+  if (o.sources.length) { const lm = makeLightMat(u), lg = makeLightQuads(o.sources); addMesh(scene, lg, lm); drawTarget(renderer, light, scene, cam, true); scene.clear(); lg.dispose(); lm.dispose(); }
+  else drawTarget(renderer, light, scene, cam, true);
 
   // Afstand tot gevels, en waar sneeuwgrond ligt
-  let n = 0; for (const r of o.buildings) n += r.length / 2; const s = new Float32Array(n * 4); let k = 0;
-  for (const r of o.buildings) for (let i = 0, m = r.length; i < m; i += 2) { s[k++] = r[i]; s[k++] = r[i + 1]; s[k++] = r[(i + 2) % m]; s[k++] = r[(i + 3) % m]; }
-  const wm = mat('in vec2 corner; in vec4 seg; flat out vec4 vS; out vec2 vP; void main(){ vec2 c=(seg.xy+seg.zw)*.5,e=seg.zw-seg.xy; float l=length(e); e=l>1e-4?e/l:vec2(1.,0.); vec2 w=c+e*corner.x*(l*.5+6.)+vec2(-e.y,e.x)*corner.y*6.; vP=w; vS=seg; gl_Position=' + clip + '; }',
-    'flat in vec4 vS; in vec2 vP; void main(){ vec2 e=vS.zw-vS.xy,q=vP-vS.xy; float d=length(q-e*clamp(dot(q,e)/max(dot(e,e),1e-6),0.,1.)); o=vec4(max(0.,1.-d/6.),0.,0.,0.); }', true);
-  const sm = mat('in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + clip + '; }', 'void main(){ o=vec4(0.,1.,0.,0.); }', true);
-  const pm = mat('in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + clip + '; }', 'void main(){ o=vec4(0.,0.,1.,0.); }', true);
-  const wg = quads(n, { seg: [s, 4] });
-  add(wg, wm); for (const g of o.snow) add(g, sm); for (const g of o.pave) add(g, pm); const map = target(THREE.UnsignedByteType); draw(map, scene); scene.clear(); wg.dispose(); for (const m of [lm, wm, sm, pm]) m.dispose();
+  const map = target(THREE.UnsignedByteType), mats: THREE.Material[] = [];
+  let n = 0; for (const r of o.buildings) n += r.length / 2;
+  let wg: THREE.InstancedBufferGeometry | null = null;
+  if (n) {
+    const s = new Float32Array(n * 4); let k = 0;
+    for (const r of o.buildings) for (let i = 0, m = r.length; i < m; i += 2) { s[k++] = r[i]; s[k++] = r[i + 1]; s[k++] = r[(i + 2) % m]; s[k++] = r[(i + 3) % m]; }
+    const wm = makeMat(u, 'in vec2 corner; in vec4 seg; flat out vec4 vS; out vec2 vP; void main(){ vec2 c=(seg.xy+seg.zw)*.5,e=seg.zw-seg.xy; float l=length(e); e=l>1e-4?e/l:vec2(1.,0.); vec2 w=c+e*corner.x*(l*.5+6.)+vec2(-e.y,e.x)*corner.y*6.; vP=w; vS=seg; gl_Position=' + CLIP + '; }',
+      'flat in vec4 vS; in vec2 vP; void main(){ vec2 e=vS.zw-vS.xy,q=vP-vS.xy; float d=length(q-e*clamp(dot(q,e)/max(dot(e,e),1e-6),0.,1.)); o=vec4(max(0.,1.-d/6.),0.,0.,0.); }', true);
+    wg = makeQuads(n, { seg: [s, 4] }); mats.push(wm); addMesh(scene, wg, wm);
+  }
+  if (o.snow.length) { const sm = makeMat(u, 'in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + CLIP + '; }', 'void main(){ o=vec4(0.,1.,0.,0.); }', true); mats.push(sm); for (const g of o.snow) addMesh(scene, g, sm); }
+  if (o.pave.length) { const pm = makeMat(u, 'in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + CLIP + '; }', 'void main(){ o=vec4(0.,0.,1.,0.); }', true); mats.push(pm); for (const g of o.pave) addMesh(scene, g, pm); }
+  drawTarget(renderer, map, scene, cam, true); scene.clear(); wg?.dispose(); for (const m of mats) m.dispose();
 
   // Maaiveld
   const h = new Uint16Array(o.ground.heights.length); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(o.ground.heights[i] / 100);
@@ -111,4 +137,20 @@ export function bakeCity(renderer: THREE.WebGLRenderer, q: Quality, o: CityInput
   city.uCityLight.value = light.texture; city.uCityMap.value = map.texture; city.uCityGround.value = g; city.uCityPar.value.x = o.iceY; city.uCityPar.value.y = 1;
   prev = { light, map, ground: g };
   if (old) { old.light.dispose(); old.map.dispose(); old.ground.dispose(); } else init?.forEach((t) => t.dispose());
+}
+
+/** Stempelt extra lantaarns, sneeuw- en bestratingsvlakken van een bijgeladen vak in de bestaande kaarten. */
+export function addCityChunk(renderer: THREE.WebGLRenderer, snow: THREE.BufferGeometry[], pave: THREE.BufferGeometry[], sources: LightSource[]) {
+  if (!prev || (!snow.length && !pave.length && !sources.length)) return;
+  const cam = new THREE.Camera(), u = { uBox: { value: city.uCityBox.value } }, scene = new THREE.Scene();
+  if (sources.length) {
+    const lm = makeLightMat(u), lg = makeLightQuads(sources);
+    addMesh(scene, lg, lm); drawTarget(renderer, prev.light, scene, cam, false); scene.clear(); lg.dispose(); lm.dispose();
+  }
+  if (snow.length || pave.length) {
+    const mats: THREE.Material[] = [];
+    if (snow.length) { const sm = makeMat(u, 'in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + CLIP + '; }', 'void main(){ o=vec4(0.,1.,0.,0.); }', true); mats.push(sm); for (const g of snow) addMesh(scene, g, sm); }
+    if (pave.length) { const pm = makeMat(u, 'in vec3 position; void main(){ vec2 w=position.xz; gl_Position=' + CLIP + '; }', 'void main(){ o=vec4(0.,0.,1.,0.); }', true); mats.push(pm); for (const g of pave) addMesh(scene, g, pm); }
+    drawTarget(renderer, prev.map, scene, cam, false); scene.clear(); for (const m of mats) m.dispose();
+  }
 }
