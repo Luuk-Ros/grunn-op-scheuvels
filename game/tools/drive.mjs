@@ -405,6 +405,11 @@ const bikeCheck = await run(() => {
 check('fietsen: soorten, rekken en Euroborg-fiets',
   bikeCheck.counts.omafiets > 200 && bikeCheck.counts.stadsfiets > 50 && bikeCheck.counts.bakfiets >= 2 && bikeCheck.counts.fatbike >= 4 && bikeCheck.racks >= 6 && bikeCheck.euroExit.length >= 1,
   `${JSON.stringify(bikeCheck.counts)}, rekken: ${bikeCheck.racks}, Euroborg: ${bikeCheck.euroExit.join(' ')}`);
+// The news on the start screen puts the player next to a bicycle, and E gets on it.
+await run(() => { spel.player.placeOnIce(-205, 60, 0); spel.ui.show('start'); document.querySelector('#nieuws').click(); });
+await page.waitForTimeout(400);
+const news = await run(() => { const { ui, player: p, input, frame, bikes } = spel; frame(1 / 60); const near = p.offer === 'bike', at = [p.pos.x, p.pos.z].map(Math.round); input.press('KeyE'); frame(1 / 60); const on = p.mode === 'bike'; for (let i = 0; i < 90; i++) p.step(1 / 60, { ...idle, forward: true }); const rode = p.speed; input.press('KeyE'); frame(1 / 60); return { view: ui.view, near, at, on, rode, off: !bikes.activeBike }; });
+check('fietsen: aankondiging op het startscherm', news.view === 'spel' && news.near && news.on && news.rode > 2 && news.off, JSON.stringify(news));
 check('fietsen: winkeldeuren vrij', bikeCheck.shopBikes > 50 && bikeCheck.blockingDoor <= bikeCheck.shopBikes * 0.05, `${bikeCheck.blockingDoor} van ${bikeCheck.shopBikes} voor deur`);
 check('fietsen: opstappen, rijden, afstappen en teleport', bikeCheck.nearBefore && bikeCheck.mounted && bikeCheck.maxSpd > 9.5 && bikeCheck.dismounted && bikeCheck.mounted2 && bikeCheck.safeTeleport,
   `max ${(bikeCheck.maxSpd * 3.6).toFixed(0)} km/u, near=${bikeCheck.nearBefore} mount=${bikeCheck.mounted} dismount=${bikeCheck.dismounted} tp=${bikeCheck.safeTeleport}`);

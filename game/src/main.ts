@@ -309,6 +309,7 @@ async function start(ui: UI) {
     },
     begin: () => { glide.t = 0; glide.from.copy(camera.position); glide.turn.copy(camera.quaternion); glide.fov = camera.fov; follow.snap(player); },
     plate: (number, at) => plate.show(number, at),
+    bikeSpot: () => bikes.standBeside(352, -236), // on or near the Grote Markt
   });
   ui.addSound({ on: sound.enabled, toggle: () => sound.toggle() });
   if (ui.view === 'start') ui.put(ui.spot);
