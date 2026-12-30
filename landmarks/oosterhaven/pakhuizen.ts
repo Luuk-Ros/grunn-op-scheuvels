@@ -6,11 +6,19 @@ import { sides, tube } from '../centrum/parts';
 import type { Landmark } from '../centrum/types';
 import { band, ccw, raam, type XZ } from './hulp';
 
+/** De stoep voor een zijde, waar je niet doorheen loopt: van x tot x langs de gevel, en hoe ver naar buiten. */
+type Stoep = (len: number, a: XZ) => [number, number, number] | undefined;
 type Zijde = (k: Kit, len: number, r: () => number, a: XZ, b: XZ) => void;
-function pakhuis(id: string, name: string, pand: string, plan: XZ[], ground: number, H: number, zijde: Zijde, extra?: (k: Kit, q: P2[]) => void, na?: (g: THREE.Group, c: XZ) => void): Landmark {
+function pakhuis(id: string, name: string, pand: string, plan: XZ[], ground: number, H: number, zijde: Zijde, extra?: (k: Kit, q: P2[]) => void, na?: (g: THREE.Group, c: XZ) => void, stoep?: Stoep): Landmark {
   const p = ccw(plan), c: XZ = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+  const stoepen = p.flatMap((a, i) => {
+    const b = p[(i + 1) % p.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], v = stoep?.(len, a);
+    if (!v) return [];
+    const [x0, x1, uit] = v, vlak: P2[] = [[x0, -0.3], [x1, -0.3], [x1, uit], [x0, uit]];
+    return [{ outer: ccw(vlak.map(([x, z]): XZ => [(a[0] + b[0]) / 2 + x * u[0] - z * u[1], (a[1] + b[1]) / 2 + x * u[1] + z * u[0]])), y0: ground - 1.5, y1: ground + 3 }];
+  });
   return {
-    id, name, replaces: [`00141000${pand}`], position: [c[0], ground, c[1]], rotationY: 0, colliders: [{ outer: p, y0: ground - 1.5, y1: ground + H }],
+    id, name, replaces: [`00141000${pand}`], position: [c[0], ground, c[1]], rotationY: 0, colliders: [{ outer: p, y0: ground - 1.5, y1: ground + H }, ...stoepen],
     build({ quality }) {
       const k = new Kit(quality), r = rng(pand.length + plan.length * 7), q = p.map(([x, z]): P2 => [x - c[0], z - c[1]]);
       sides(k, q, 0, (len, i) => zijde(k, len, r, p[i], p[(i + 1) % p.length]));
@@ -133,7 +141,7 @@ const albino = pakhuis('albino', 'Pakhuis Albino', '10915714', [[1107.87, 161.76
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const a: XZ = INHAM, b: XZ = [1096.77, 183.47], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], m = new THREE.Mesh(new THREE.PlaneGeometry(l - 4.6, 1.3), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
   const s = l / 2 + 2; m.position.set(a[0] + u[0] * s - u[1] * 0.12 - c[0], AH - 1.42, a[1] + u[1] * s + u[0] * 0.12 - c[1]); m.rotation.y = Math.atan2(-u[1], u[0]); m.name = 'albino-opschrift'; g.add(m);
-});
+}, (len, a) => { const x = -len / 2 + len / Math.round(len / 4.05) / 2; return len > 20 && Math.hypot(a[0] - INHAM[0], a[1] - INHAM[1]) < 0.1 ? [x - 1.5, x + 1.5, 1.5] : undefined; });
 
 // ---- Graansilo aan de Griffeweg: gesloten bovenbouw van rode baksteen, witte band, lantaarn op het dak ----
 const GS = 0xa8583c, silo = pakhuis('graansilo', 'Graansilo', '10944382', [[1073.15, 217.92], [1056.75, 211.78], [1051.56, 223.6], [1069.39, 230.27]], 1.64, 16.2, (k, len, r, a) => {
@@ -161,5 +169,5 @@ const GS = 0xa8583c, silo = pakhuis('graansilo', 'Graansilo', '10944382', [[1073
     for (const [w, d, a] of [[3.4, 1.4, 0], [3.4, 1.4, Math.PI], [2.8, 1.7, Math.PI / 2], [2.8, 1.7, -Math.PI / 2]]) k.at(0, 4.8, 0, a, () => k.at(0, 0, d, 0, () => { const m = 4; for (let i = 0; i < m; i++) { const x = -w / 2 + (i + 0.5) * w / m; k.quad('window-lit', [x - w / m / 2, 0, 0], [x + w / m / 2, 0, 0], [x + w / m / 2, 1.8, 0], [x - w / m / 2, 1.8, 0]); k.box('plain', x - w / m / 2, 0, 0.02, 0.12, 1.8, 0.1, 0xe9e7df); } k.box('plain', w / 2, 0, 0.02, 0.12, 1.8, 0.1, 0xe9e7df); k.box('plain', 0, 0.85, 0.02, w, 0.08, 0.08, 0xe9e7df); }));
     k.hipRoof(0, 6.6, 0, 3.5, 2.9, 0.9, 0.7, 0x465057, 0.4, 0.12);
   });
-});
+}, undefined, (len, a) => { const x = len / 12; return len > 15 && a[1] > 220 ? [x - 0.85, x + 2.5, 1.35] : undefined; });
 export const pakhuizen: Landmark[] = [oosterkade, trompkade, albino, silo];
