@@ -33,6 +33,10 @@ Facades and bridges were drawn by hand in code, with reference to photos on Wiki
 and, for part of the Grote Markt, the maker's own screenshots of street imagery. No photo or texture from those images is
 in the repo or in the game.
 
+Along the Oude Winschoterdiep the reference photos on Wikimedia Commons were by Wutsje, Kevster and Rickazio (CC BY-SA 3.0), Hardscarf (CC BY-SA 4.0), Sjaak Kempe
+(CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain). The curved footbridge at the stadium was drawn after looking at
+press photos of its placing (OOG Groningen, June 2020).
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary

@@ -15,6 +15,9 @@ const views = {
   // Ordinary places, the ones people pass all the time.
   diep: { at: [-203, 90], to: [-207, 18] }, 'diep-schuin': { at: [-207, 40], to: [-250, 0] }, lopende: { at: [-60, -430], to: [60, -470] }, zuiderdiep: { at: [400, 520], to: [330, 545] }, folkinge: { at: [126, 79], to: [150, 134] }, heres: { at: [320, -23], to: [350, 43] }, boteringe: { at: [100, -323], to: [140, -253] }, visser: { at: [-215, -240], to: [-150, -276] },
   euroborg: { at: [1845, 1285], to: [1935, 1225] }, 'euroborg-omloop': { cam: [1950, 9.6, 1253], see: [1985, 7, 1180], fov: 65 }, 'euroborg-plein': { cam: [1935, 9.2, 1306], see: [1985, 13.5, 1275], fov: 60 }, 'euroborg-lucht': { cam: [1790, 120, 1400], see: [1965, 5, 1190], fov: 50 }, 'winschoterdiep': { at: [1370, 700], to: [1420, 800] }, griffebrug: { at: [1065, 205], to: [1118, 232] },
+  // Along the Oude Winschoterdiep.
+  'media-ijs': { away: true, cam: [1850, 5, 1325], see: [1868, 12, 1395], fov: 65 }, 'media-kop': { away: true, cam: [1950, 4, 1425], see: [1893, 13, 1432], fov: 65 }, 'media-zuid': { away: true, cam: [1800, 4, 1470], see: [1850, 11, 1420], fov: 65 }, 'alfa-college': { away: true, cam: [1812, 4, 1122], see: [1862, 13, 1096], fov: 62 }, 'winschoterdiep-50': { away: true, cam: [1560, 6, 905], see: [1600, 9, 865], fov: 65 },
+  eelkemastraat: { away: true, cam: [1716, 2.6, 1150], see: [1709, 10, 1110], fov: 65 }, boumabrug: { away: true, cam: [1728, 2.4, 1160], see: [1748, 2.5, 1178], fov: 62 }, 'boumabrug-ijs': { at: [1720, 1148], to: [1745, 1180] },
   ijs: { away: true, cam: [-205, 1.5, 70], see: [-206, 0.5, 64], fov: 50 }, dak: { cam: [-150, 46, 110], see: [40, 10, -40], fov: 55 }, held: { at: [-207, 18], to: [-213, -45], front: true }, gevel: { cam: [-206, 3.2, 40], see: [-225, 6, 32], fov: 50 },
 };
 const executablePath = process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium', '/usr/bin/google-chrome'].find((f) => fs.existsSync(f));
