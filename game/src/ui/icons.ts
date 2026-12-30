@@ -4,6 +4,7 @@ export const icons = {
   middag: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
   schemer: icon('<path d="M3 19h18M7 15a5 5 0 0 1 10 0M12 7V3M12 7 9.5 4.5M12 7l2.5-2.5M4 11l1.5 1M20 11l-1.5 1"/>'),
   nacht: icon('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>'),
+  unfold: icon('<path d="m6 9 6 6 6-6"/>'),
   menu: icon('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   close: icon('<path d="m6 6 12 12M18 6 6 18"/>'),
   map: icon('<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14M15 6v14"/>'),

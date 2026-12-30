@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 - Grunn op scheuvels zit op Instagram. De link staat op het startscherm, in het menu en op deze pagina. | Grunn op scheuvels is on Instagram. The link is on the start screen, in the menu and on this page. (#89)
+- Het startscherm is rustiger: op laptops en tablets klap je de startplekken uit als je ze nodig hebt. | A calmer start screen: on laptops and tablets the starting points unfold when you need them. (#89)
 
 ## 2026-12-30
 - Je kunt De Pintelier in, vanaf het Uurwerkersplein en door de zijdeur om de hoek van de voorgevel. Het plein heeft nu een terras en een grote klok op het raam. | You can go into De Pintelier, from the Uurwerkersplein and through the side door round the corner of the front gable. The square now has a terrace and a big clock on the window. (#87)

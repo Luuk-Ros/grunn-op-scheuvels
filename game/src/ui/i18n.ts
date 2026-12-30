@@ -8,6 +8,7 @@ const words = {
   noResult: ['Niet gevonden. De kaart loopt tot en met de straten langs het diep.', 'Not found. The map ends at the streets along the canals.'],
   addressFailed: ['De adressen konden niet worden geladen.', 'The addresses could not be loaded.'],
   houseNumber: ['Kies een huisnummer', 'Add a house number'], results: ['Gevonden adressen', 'Addresses found'],
+  spotsShow: ['Kies een startplek', 'Choose where to start'], spotsHide: ['Startplekken inklappen', 'Hide the places'],
   spots: ['Begin bij een van deze plekken', 'Start at one of these places'], stamped: ['Afgestempeld', 'Stamped'], allStamped: ['Je hebt ze allemaal. De kaart is vol!', 'You found them all. Your card is full!'],
   learn: ['Leer de stad kennen: op iconische plekken hoor je het verhaal.', 'Get to know the city: iconic places tell you their story.'], updates: ['Updates', 'Updates'], buildAlong: ['Bouw mee op GitHub', 'Build along on GitHub'], otherLanguage: ['Switch to English', 'Naar het Nederlands'],
   newsStamp: ['NIEUW', 'NEW'], newsTitle: ['Pak de fiets!', 'Grab a bike!'], newsText: ['Overal in de stad staan fietsen klaar. Loop erheen en stap op.', 'Bikes are waiting all over the city. Walk up to one and hop on.'],
