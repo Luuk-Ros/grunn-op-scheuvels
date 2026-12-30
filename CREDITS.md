@@ -16,7 +16,7 @@ The required lines are shown in the game, bottom right and in the menu. Keep the
 ## Textures, fonts and libraries
 | what | licence |
 |---|---|
-| Brick `red_brick_03` from [Poly Haven](https://polyhaven.com), scaled down | CC0 |
+| Shared textures from [Poly Haven](https://polyhaven.com), scaled to 512×512 JPEG (`red_brick_03`, `brick_pavement`, `painted_plaster_wall`, `roof_slates_02`, `brushed_concrete_03`, `weathered_planks`) | CC0 |
 | [three.js](https://threejs.org) | MIT |
 | Rethink Sans and Barlow (via Fontsource) | SIL Open Font License 1.1 |
 | earcut (only when baking) | ISC |
@@ -35,6 +35,13 @@ in the repo or in the game.
 
 For the Euroborg and its towers they were by Wutsje, Bouwe Brouwer, Rickazio and Kevster (CC BY-SA 3.0), Hardscarf, Nathalie Schram
 and Moinsen95 (CC BY-SA 4.0), plus photos supplied by a contributor.
+The Stadsschouwburg follows photos on Wikimedia Commons by Wutsje (CC BY-SA 4.0), Piet Kramer (public domain) and the Rijksdienst
+voor het Cultureel Erfgoed (CC BY-SA 4.0).
+De Oosterpoort follows photos on Wikimedia Commons by Wutsje, Bouwe Brouwer and Rickazio (CC BY-SA 3.0) and photos supplied by a
+contributor. None of them is in this repository or used as a texture.
+Along the Oude Winschoterdiep the reference photos on Wikimedia Commons were by Wutsje, Kevster and Rickazio (CC BY-SA 3.0), Hardscarf (CC BY-SA 4.0), Sjaak Kempe
+(CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain). The curved footbridge at the stadium was drawn after looking at
+press photos of its placing (OOG Groningen, June 2020).
 
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
