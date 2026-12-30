@@ -1,7 +1,7 @@
 // Sound for the game. The menu uses `sound.on/off/toggle/setVolume`; the game calls `sound.update` each frame.
-import { BELL_RANGE, Soundscape, TOWER, type SoundFrame } from './engine';
+import { BELL_RANGE, Soundscape, TOWER, type BikeKind, type SoundFrame } from './engine';
 
-export type { SoundFrame };
+export type { BikeKind, SoundFrame };
 export interface SoundState { enabled: boolean; volume: number }
 
 const KEY = 'groningen.geluid';
@@ -109,6 +109,11 @@ export const sound = {
   },
   /** 0..1 */
   setVolume(v: number) { state.volume = Math.min(1, Math.max(0, v)); changed(); },
+  /** Rings the bicycle bell; safe no-op when audio is muted, locked, or not yet unlocked. */
+  bell(kind?: BikeKind) {
+    if (!audio || !state.enabled || audio.ctx.state !== 'running') return;
+    audio.scape.ringBell(kind);
+  },
   /** Called with the new state after every change; returns a function that stops that. */
   onChange(f: (s: SoundState) => void) { listeners.add(f); return () => { listeners.delete(f); }; },
   /** Plays a recorded voice while the city goes quieter. `done` is called once, when it has ended or could not be played;
