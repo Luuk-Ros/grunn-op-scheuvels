@@ -8,23 +8,27 @@ import { chain, glazing, rect, wall, type Face } from './oost';
 import { binnen } from './binnenkijk';
 import type { SignStyle } from './textures';
 
-const STEEN = 0x9c6653, DONKER = 0x7c4c3e, GEEL = 0xe0b95e, CREME = 0xecd796, WIT = 0xe6e0d0, ANTRACIET = 0x2b303c, ZWART = 0x17191b, GROEN = 0x24392f;
+/** De voorgevel ligt altijd in de schaduw en krijgt daarom een lichtere steen dan de rest. */
+const GEVEL = 0xffac7c, ROODBRUIN = 0xd87a54;
+const STEEN = 0x9c6653, DONKER = 0x7c4c3e, GEEL = 0xffc65e, CREME = 0xffcf70, WIT = 0xe6e0d0, ANTRACIET = 0x2b303c, ZWART = 0x17191b, GROEN = 0x24392f;
 const naam: SignStyle = { bg: '#ecd9a4', fg: '#3a1c12', font: 'serif' }, zeil: SignStyle = { bg: null, fg: '#f4f1e6', font: 'serif' }, krijt: SignStyle = { bg: null, fg: '#e8e6dc', font: 'script' };
 
 const arcRing = (u0: number, u1: number, v0: number, spring: number): Pt[] => [[u0, v0], [u1, v0], ...arcTop(u0, u1, spring, 'round', 12)];
 
-/** Kaal klimop met sneeuw op de takken: een wirwar van dunne twijgen binnen een vlak. */
-export function twijgen(b: Builder, n: number, seed: number, in_: (u: number, v: number) => boolean, box: [number, number, number, number], groen = 0): void {
+/** Klimplant tegen een muur: een paar doorlopende stammen, en daarop een dichte vacht van bladeren in bosjes. `in_` begrenst het vlak, `stammen` zijn lijnen van de voet omhoog. */
+export function klimop(b: Builder, n: number, seed: number, in_: (u: number, v: number) => boolean, box: [number, number, number, number], stammen: Pt[][], groen = [0x7d8f46, 0x95a052, 0x66793c, 0xb09a55, 0x967246]): void {
   const r = rng(seed);
-  for (let i = 0; i < n; i++) {
-    let u = box[0] + r() * (box[1] - box[0]), v = box[2] + r() * (box[3] - box[2]), a = Math.PI / 2 + (r() - 0.5) * 2.6;
-    for (let k = 0; k < 3; k++) {
-      const l = 0.25 + r() * 0.4, x = u + Math.cos(a) * l, y = v + Math.sin(a) * l, d = 0.012 + r() * 0.014; if (!in_(u, v) || !in_(x, y)) break;
-      const nx = -Math.sin(a) * d, ny = Math.cos(a) * d, w = 0.03 + r() * 0.1, q: Pt[] = [[u - nx, v - ny], [x - nx, y - ny], [x + nx, y + ny], [u + nx, v + ny]];
-      b.poly('trim', q, [], w, [0x5a4634, 0x463629, 0x6d5741][i % 3]);
-      if (Math.abs(Math.cos(a)) > 0.5 && r() < 0.6) b.poly('snow', x > u ? [[u, v + 0.005], [x, y + 0.005], [x, y + 0.045], [u, v + 0.045]] : [[x, y + 0.005], [u, v + 0.005], [u, v + 0.045], [x, y + 0.045]], [], w + 0.012);
-      if (r() < groen) { const s = 0.05 + r() * 0.07; b.poly('trim', [[x - s, y], [x, y - s], [x + s, y], [x, y + s]], [], w + 0.02, [0x33502c, 0x46632f, 0x274022][k]); }
-      u = x; v = y; a += (r() - 0.5) * 1.3;
+  for (const lijn of stammen) for (const s of [0, 1]) { // twee stengels die om elkaar heen kronkelen
+    const c = new THREE.CatmullRomCurve3(lijn.map(([u, v], i) => V(u + (s ? 0.07 : -0.03) * Math.cos(i * 2.3), v, 0.03 + s * 0.02))), g = new THREE.TubeGeometry(c, lijn.length * 4, s ? 0.018 : 0.032, 4, false); b.add('trim', g, s ? 0x5a4530 : 0x463424);
+  }
+  // Bosjes: donker onderin, lichter naar buiten toe. Een blad is een ruit met een punt.
+  const per = 13;
+  for (let i = 0; i < n / per; i++) {
+    const cu = box[0] + r() * (box[1] - box[0]), cv = box[2] + r() * (box[3] - box[2]), R = 0.2 + r() * 0.2; if (!in_(cu, cv)) continue;
+    for (let k = 0; k < per; k++) {
+      const a = r() * 6.283, q = Math.sqrt(r()) * R, u = cu + Math.cos(a) * q * 1.25, v = cv + Math.sin(a) * q, w = 0.03 + (k / per) * 0.13, s = 0.055 + r() * 0.05, t = -Math.PI / 2 + (r() - 0.5) * 1.9, x = Math.cos(t), y = Math.sin(t); if (!in_(u, v)) continue;
+      const blad: Pt[] = [[u - x * s, v - y * s], [u + y * s * 0.72, v - x * s * 0.72], [u + x * s * 1.35, v + y * s * 1.35], [u - y * s * 0.72, v + x * s * 0.72]];
+      const kleur = new THREE.Color(groen[Math.floor(r() * groen.length)]).multiplyScalar(0.45 + 0.8 * (k / per)); b.poly('trim', blad, [], w, kleur.getHex());
     }
   }
 }
@@ -63,40 +67,44 @@ const punt: Face['draw'] = (b, W) => {
     raam(b, holes, u0, u1, 7.2, 9.75, 8.75, r, { lit: 0.6, boven: 2 });
     // rondboog met om en om gele en bruine stenen, en daaronder twee kleine bogen in het siermetselwerk
     const c = (u0 + u1) / 2, R = (u1 - u0) / 2 + 0.06, v = 9.92, veld = arcRing(c - R, c + R, v, v + 0.12); ruiten(b, veld, 0.21, 0.008, (u, y) => y > v && Math.hypot(u - c, Math.max(0, y - v - 0.12)) < R - 0.05);
-    for (let i = 0; i < 26; i++) { const a0 = Math.PI * i / 26, a1 = Math.PI * (i + 1) / 26, p = (a: number, q: number): Pt => [c + Math.cos(a) * q, v + 0.12 + Math.sin(a) * q]; const ring = [p(a0, R), p(a0, R + 0.24), p(a1, R + 0.24), p(a1, R)], k = i % 2 ? 0.05 : 0.07; b.poly('trim', ring, [], k, i % 2 ? GEEL : DONKER); b.band('trim', ring, 0, k, false, i % 2 ? GEEL : DONKER); }
-    for (const s of [-1, 1]) { const m = c + s * R / 2, q = R / 2 - 0.03; for (let i = 0; i < 9; i++) { const a0 = Math.PI * i / 9, a1 = Math.PI * (i + 1) / 9, p = (a: number, k: number): Pt => [m + Math.cos(a) * k, v + 0.1 + Math.sin(a) * k]; b.poly('trim', [p(a0, q - 0.1), p(a0, q), p(a1, q), p(a1, q - 0.1)], [], 0.03, i % 2 ? DONKER : STEEN); } }
+    for (let i = 0; i < 26; i++) { const a0 = Math.PI * i / 26, a1 = Math.PI * (i + 1) / 26, p = (a: number, q: number): Pt => [c + Math.cos(a) * q, v + 0.12 + Math.sin(a) * q]; const ring = [p(a0, R), p(a0, R + 0.24), p(a1, R + 0.24), p(a1, R)], k = i % 2 ? 0.05 : 0.07; b.poly('trim', ring, [], k, i % 2 ? GEEL : ROODBRUIN); b.band('trim', ring, 0, k, false, i % 2 ? GEEL : ROODBRUIN); }
+    for (const s of [-1, 1]) { const m = c + s * R / 2, q = R / 2 - 0.03; for (let i = 0; i < 9; i++) { const a0 = Math.PI * i / 9, a1 = Math.PI * (i + 1) / 9, p = (a: number, k: number): Pt => [m + Math.cos(a) * k, v + 0.1 + Math.sin(a) * k]; b.poly('trim', [p(a0, q - 0.1), p(a0, q), p(a1, q), p(a1, q - 0.1)], [], 0.03, i % 2 ? ROODBRUIN : GEVEL); } }
     b.box('trim', u0 - 0.1, u1 + 0.1, 9.75, 9.92, -0.05, 0.05, CREME);
     // tegelvak onder het raam
     b.box('trim', u0 + 0.1, u1 - 0.1, 0.68, 1.16, 0, 0.05, ANTRACIET); ruiten(b, rect(u0 + 0.35, u1 - 0.35, 0.74, 1.1), 0.17, 0.056, (u, y) => u > u0 + 0.36 && u < u1 - 0.36 && y > 0.7 && y < 1.1);
   }
   // zolderraam met de oude naam
-  const z = rect(C - 0.98, C + 0.98, 12.0, 13.75); holes.push(z); glazing(b, z, { frame: CREME, lit: 1, cols: 1, depth: 0.12, reveal: DONKER }, r);
+  const z = rect(C - 0.98, C + 0.98, 12.0, 13.75); holes.push(z); glazing(b, z, { frame: CREME, lit: 1, cols: 1, depth: 0.12, reveal: ROODBRUIN }, r);
   for (const s of [-1, 1]) { b.box('trim', C + s * 0.47 - 0.06, C + s * 0.47 + 0.06, 12, 13.75, -0.12, -0.04, CREME); ringFrame(b, 'trim', rect(C + s * 0.72 - 0.2, C + s * 0.72 + 0.2, 12.08, 13.66), rect(C + s * 0.72 - 0.14, C + s * 0.72 + 0.14, 12.14, 13.6), -0.12, -0.07, 0x2f4a6a); }
-  b.box('trim', C - 1.05, C + 1.05, 11.35, 12.0, 0, 0.1, CREME); b.sign('ZONKANT', C, 11.68, 0.5, 0.105, { bg: '#ecd796', fg: '#3a332a', font: 'sans' }, 1.9); b.snow(C - 1.04, C + 1.04, 12, 0, 0.1, 0.07);
-  for (let i = 0; i < 13; i++) { const t = (i + 0.5) / 13, u = C - 1.1 + 2.2 * t, y = 13.86 + Math.sin(t * Math.PI) * 0.26; b.box('trim', u - 0.075, u + 0.075, y - 0.02, y + 0.24, 0, i % 2 ? 0.045 : 0.065, i % 2 ? GEEL : DONKER); }
-  b.poly('brick', omtrek, holes, 0, STEEN); b.band('brick', omtrek, -0.3, 0, false, STEEN);
+  b.box('trim', C - 1.05, C + 1.05, 11.35, 12.0, 0, 0.1, 0xffe48a); b.sign('ZONKANT', C, 11.68, 0.5, 0.105, { bg: '#ffe48a', fg: '#3a332a', font: 'sans' }, 1.9); b.snow(C - 1.04, C + 1.04, 12, 0, 0.1, 0.07);
+  for (let i = 0; i < 13; i++) { const t = (i + 0.5) / 13, u = C - 1.1 + 2.2 * t, y = 13.86 + Math.sin(t * Math.PI) * 0.26; b.box('trim', u - 0.075, u + 0.075, y - 0.02, y + 0.24, 0, i % 2 ? 0.045 : 0.065, i % 2 ? GEEL : ROODBRUIN); }
+  b.poly('brick', omtrek, holes, 0, GEVEL); b.band('brick', omtrek, -0.3, 0, false, GEVEL);
   // speklagen van gele steen, onderbroken door de bogen en ramen
-  for (const [v, h] of [[5.3, 0.1], [9.9, 0.1], [10.55, 0.13], [11.35, 0.13], [12.2, 0.13], [13.0, 0.13], [13.8, 0.11], [14.6, 0.1]] as const) {
+  for (const [v, h] of [[7.45, 0.12], [9.1, 0.12], [9.9, 0.14], [10.65, 0.17], [11.4, 0.17], [12.2, 0.17], [13.0, 0.17], [13.8, 0.15], [14.55, 0.14]] as const) {
     const m = v > S ? (v - S) / (P - S) * C + 0.2 : 0.1;
     for (let u = m, k = 0; u < W - m - 0.2; u += 0.225, k++) {
       const e = u + 0.2, boog = vakken.some(([a, c]) => { const q = (a + c) / 2, R = (c - a) / 2 + 0.36; return v + h > 9.7 && (v < 10.04 ? Math.abs((u + e) / 2 - q) < R + 0.1 : Math.hypot((u + e) / 2 - q, v - 10.04) < R + 0.12); });
-      if (boog || (v > 11.2 && v < 14.2 && Math.abs((u + e) / 2 - C) < 1.3) || (k * 7 + Math.round(v * 10)) % 11 < 3) continue;
-      b.box('trim', u, e, v, v + h * 0.45, 0, 0.006, GEEL); if (k % 3) b.box('trim', u + 0.1, e + 0.1, v + h * 0.55, v + h, 0, 0.006, GEEL);
+      if (boog || (v < 9.8 && vakken.some(([a, c]) => e > a - 0.1 && u < c + 0.1)) || (v > 11.2 && v < 14.2 && Math.abs((u + e) / 2 - C) < 1.3) || (k * 7 + Math.round(v * 10)) % 11 < 1) continue;
+      b.box('trim', u, e, v, v + h * 0.45, 0, 0.012, GEEL); if (k % 4) b.box('trim', u + 0.1, e + 0.1, v + h * 0.55, v + h, 0, 0.012, GEEL);
     }
   }
   // plint, schoorsteen op een uitkraging, schuine randen met sneeuw
   b.box('trim', -0.02, W + 0.02, -0.8, 1.2, -0.3, 0.04, ANTRACIET); b.box('trim', -0.02, W + 0.02, 1.2, 1.32, -0.3, 0.09, 0x3b414f); b.box('trim', -0.02, W + 0.02, -0.8, 0.4, 0, 0.1, 0x3b414f); b.snow(0, W, 1.32, 0, 0.09, 0.05);
-  for (const [v, w, d] of [[14.35, 0.34, 0.06], [14.5, 0.42, 0.12], [14.65, 0.5, 0.18]] as const) b.box('brick', C - w, C + w, v, v + 0.15, 0, d, DONKER);
-  b.box('brick', C - 0.36, C + 0.36, 14.8, 17.0, -0.45, 0.2, STEEN); b.box('trim', C - 0.44, C + 0.44, 17.0, 17.16, -0.52, 0.27, DONKER); b.snow(C - 0.42, C + 0.42, 17.16, -0.5, 0.25, 0.14);
-  for (const s of [-1, 1]) { const p: Pt[] = [[C + s * (C + 0.1), S - 0.12], [C, P - 0.02], [C, P + 0.16], [C + s * (C + 0.1), S + 0.06]], q = s < 0 ? p : [...p].reverse(); b.poly('trim', q, [], 0.1, DONKER); b.band('trim', q, -0.35, 0.1, false, DONKER); const t: Pt[] = p.map(([u, v]) => [u, v + 0.18]), y = s < 0 ? t : [...t].reverse(); b.poly('snow', y, [], 0.08); b.band('snow', y, -0.35, 0.08, false); }
+  for (const [v, w, d] of [[14.35, 0.34, 0.06], [14.5, 0.42, 0.12], [14.65, 0.5, 0.18]] as const) b.box('brick', C - w, C + w, v, v + 0.15, 0, d, ROODBRUIN);
+  b.box('brick', C - 0.36, C + 0.36, 14.8, 17.0, -0.45, 0.2, GEVEL); b.box('trim', C - 0.44, C + 0.44, 17.0, 17.16, -0.52, 0.27, ROODBRUIN); b.snow(C - 0.42, C + 0.42, 17.16, -0.5, 0.25, 0.14);
+  for (const s of [-1, 1]) { const p: Pt[] = [[C + s * (C + 0.1), S - 0.12], [C, P - 0.02], [C, P + 0.16], [C + s * (C + 0.1), S + 0.06]], q = s < 0 ? p : [...p].reverse(); b.poly('trim', q, [], 0.1, ROODBRUIN); b.band('trim', q, -0.35, 0.1, false, ROODBRUIN); const t: Pt[] = p.map(([u, v]) => [u, v + 0.18]), y = s < 0 ? t : [...t].reverse(); b.poly('snow', y, [], 0.08); b.band('snow', y, -0.35, 0.08, false); }
   // borden tussen de ramen
   b.box('trim', 3.5, 4.28, 2.35, 3.6, 0, 0.04, 0x1d2430); b.sign('De Pintelier', 3.89, 3.3, 0.16, 0.045, { bg: '#1d2430', fg: '#e8e6dc', font: 'serif' }, 0.7); b.sign('BELGISCH CAFÉ', 3.89, 3.08, 0.1, 0.045, { bg: '#1d2430', fg: '#e8e6dc', font: 'sans' }, 0.62);
   { const g = new THREE.TorusGeometry(0.13, 0.02, 4, 14); g.translate(3.89, 2.72, 0.05); b.add('trim', g, 0xe8e6dc); b.box('trim', 3.83, 3.95, 2.62, 2.8, 0.04, 0.06, 0xe0b95e); }
-  b.box('trim', 3.5, 4.28, 1.5, 2.3, 0, 0.035, 0xe9e7e0); for (let i = 0; i < 5; i++) b.box('trim', 3.6, 4.18 - (i % 2) * 0.14, 2.1 - i * 0.12, 2.13 - i * 0.12, 0.035, 0.04, 0x6b6a66);
-  // muurankers en de klimplant: kaal, dik in de hoek links en in de band tussen de verdiepingen
+  b.box('trim', 3.5, 4.28, 1.5, 2.3, 0, 0.035, 0xe9e7e0); for (const [t, v, h] of [['Ingang', 2.06, 0.21], ['om de hoek', 1.86, 0.14], ['→', 1.66, 0.2]] as const) b.sign(t, 3.89, v, h, 0.04, { bg: '#e9e7e0', fg: '#24392f', font: 'sans' }, 0.68);
+  // muurankers en de klimplant: dik in de hoek links, en daar vandaan door de band tussen de verdiepingen
   for (const u of [0.5, C, W - 0.5]) for (const v of [6.6, 11.0]) b.box('trim', u - 0.025, u + 0.025, v - 0.35, v + 0.35, 0, 0.05, ZWART);
-  const vrij = (u: number, v: number) => u > 0.05 && u < W - 0.05 && v > 1.3 && v < 7.15 - 0.5 * Math.sin(u * 2.3) * Math.sin(u) && !vakken.some(([a, c]) => u > a - 0.12 && u < c + 0.12 && v < 4.62) && !(u > 3.4 && u < 4.4 && v < 3.8);
-  twijgen(b, 430, 5, vrij, [0, W, 4.4, 7.2], 0.12); twijgen(b, 120, 6, vrij, [0, 0.9, 1.4, 5], 0.12);
+  const rand = (u: number) => 6.95 - 0.35 * Math.sin(u * 2.1 + 0.6) - 0.1 * u + (u < 0.9 ? 0.5 : 0), onder = (u: number) => 4.72 + 0.22 * Math.sin(u * 3.7) + (u > 3.45 && u < 4.35 ? -0.35 : 0);
+  const vrij = (u: number, v: number) => u > 0.04 && u < W - 0.04 && v < rand(u) && (v > onder(u) || (u < 0.82 - 0.1 * Math.sin(v * 3) && v > 1.5));
+  klimop(b, 3000, 5, vrij, [0, W, 4.3, 7.4], [[[0.35, 0.9], [0.28, 2.2], [0.5, 3.6], [0.7, 4.9], [1.7, 5.6], [3.2, 5.5], [4.8, 6.0], [6.4, 5.5], [W - 0.2, 5.9]], [[0.22, 0.9], [0.5, 2.6], [0.3, 4.2], [0.6, 5.8], [1.5, 6.4], [3.0, 6.2]], [[0.5, 1.0], [0.6, 3.0], [1.3, 4.9], [3.6, 4.9], [5.4, 5.1], [7.0, 5.0]]]);
+  klimop(b, 620, 6, vrij, [0, 0.95, 1.5, 4.5], []);
+  // lampen onder de bogen: ze zetten de gevel 's avonds in het licht
+  for (const u of [0.72, C, W - 0.72]) { b.rod('trim', V(u, 4.95, 0), V(u, 5.02, 0.42), 0.014, ZWART); b.cylinder('trim', u, 4.94, 5.04, 0.42, 0.1, 0.03, 8, ZWART); b.cylinder('bulb', u, 4.9, 4.94, 0.42, 0.05, 0.07, 8, 0xffcf8a); }
 };
 
 /** Zwarte lantaarn aan een arm, met warm glas. */
@@ -111,9 +119,13 @@ const steeg: Face['draw'] = (b, W) => {
   const r = rng(98), holes: Pt[][] = [], H = 11.2;
   const smal = (u: number, w: number, v0: number, v1: number) => { const h = rect(u - w / 2, u + w / 2, v0, v1); holes.push(h); glazing(b, h, { frame: WIT, lit: 0.5, cols: 1, rails: [v0 + (v1 - v0) * 0.6], depth: 0.1, reveal: DONKER }, r); b.box('trim', u - w / 2 - 0.05, u + w / 2 + 0.05, v0 - 0.08, v0, 0, 0.07, ANTRACIET); b.snow(u - w / 2, u + w / 2, v0, 0, 0.07, 0.05); };
   smal(3.4, 0.75, 2.6, 4.9); smal(6.2, 0.75, 5.4, 7.6); smal(8.6, 0.75, 2.4, 4.4); smal(9.6, 0.7, 7.6, 9.6); smal(3.4, 0.75, 7.4, 9.6);
-  const deur = rect(1.0, 2.15, 0.36, 3.2); holes.push(deur); b.band('trim', deur, -0.2, 0, true, CREME); b.poly('trim', rect(1.0, 2.15, 0.36, 2.55), [], -0.18, GROEN); for (const v of [0.6, 1.5]) ringFrame(b, 'trim', rect(1.15, 2.0, v, v + 0.8), rect(1.21, 1.94, v + 0.06, v + 0.74), -0.18, -0.15, 0x33503f); b.litPane(rect(1.08, 2.07, 2.65, 3.12), -0.17, 9, 0xffe2b8); b.box('trim', 1.0, 2.15, 2.55, 2.65, -0.18, -0.08, CREME); b.box('trim', 1.18, 1.22, 1.4, 1.55, -0.18, -0.1, 0xc9a24e);
-  b.box('trim', 0.8, 2.35, -0.5, 0.18, 0, 0.5, 0x5b5d60); b.box('trim', 0.9, 2.25, 0.18, 0.36, -0.2, 0.28, 0x5b5d60); b.snow(0.82, 2.33, 0.18, 0.3, 0.5, 0.04);
-  lantaarn(b, 0.72, 3.1); lantaarn(b, 2.45, 3.1);
+  // de zijdeur: een open poortje met een boog, warm licht van binnen en een luifelbordje
+  const deur = arcRing(0.95, 2.2, 0.36, 2.75); holes.push(deur); b.band('trim', deur, -0.37, 0, true, CREME); binnen(b, 0.97, 2.18, 0.37, 2.6, -0.33, 3, 0.35); { const boog: Pt[] = [[0.97, 2.7], [2.18, 2.7], ...arcTop(0.97, 2.18, 2.75, 'round', 12)]; b.litPane(boog, -0.3, 9, 0xffe2b8); } b.box('trim', 0.95, 2.2, 2.58, 2.72, -0.34, 0.02, ANTRACIET);
+  for (let i = 0; i < 15; i++) { const a0 = Math.PI * i / 15, a1 = Math.PI * (i + 1) / 15, p = (a: number, q: number): Pt => [1.575 + Math.cos(a) * q, 2.75 + Math.sin(a) * q]; b.poly('trim', [p(a0, 0.63), p(a0, 0.86), p(a1, 0.86), p(a1, 0.63)], [], 0.03, i % 2 ? GEEL : DONKER); }
+  b.move(2.17, 0, -0.03, 1.3, () => { b.box('trim', -1.1, 0, 0.38, 2.56, -0.03, 0.03, GROEN); for (const v of [0.55, 1.5]) for (const w of [-0.036, 0.03]) b.box('trim', -0.97, -0.13, v, v + 0.85, w, w + 0.006, 0x33503f); });
+  b.box('trim', 1.02, 2.13, 3.72, 4.08, 0.02, 0.07, 0x24392f); b.sign('De Pintelier', 1.575, 3.9, 0.24, 0.075, { bg: '#24392f', fg: '#f0d9a0', font: 'serif' }, 1.0);
+  b.box('trim', 0.75, 2.4, -0.5, 0.18, 0, 0.5, 0x5b5d60); b.box('trim', 0.85, 2.3, 0.18, 0.36, -0.35, 0.26, 0x5b5d60); b.snow(0.78, 1.15, 0.18, 0.3, 0.5, 0.04); b.snow(1.95, 2.37, 0.18, 0.3, 0.5, 0.04);
+  lantaarn(b, 0.55, 2.75); lantaarn(b, 2.6, 2.75);
   wall(b, W, H, holes, STEEN, ZWART); b.box('trim', 0, W, 0, 0.75, -0.1, 0.03, ZWART);
   b.moulding('trim', 0, W, [[0, H - 0.25], [0.1, H - 0.2], [0.3, H], [0.3, H + 0.16], [-0.3, H + 0.16]], CREME); b.snow(0, W, H + 0.16, -0.3, 0.28, 0.12);
   // vaandel aan een stok
@@ -178,6 +190,9 @@ const uitbouw = (bord: boolean): Face['draw'] => (b, W) => {
 export const pintelier: Face[] = chain(
   [[-41.56, -158.65], [-44.6, -165.6], [-49.14, -175.98], [-54.43, -173.89], [-55.28, -176.01], [-56.74, -175.42]],
   [4.36, 4.46, 4.57, 4.53, 4.53], [punt, steeg, terras, uitbouw(true), uitbouw(false)]);
+
+/** Het stoepje voor de zijdeur, op de kaart. Schuine zijkanten: wie langs de muur komt, glijdt eromheen naar de deur. */
+export const stoep = { outer: [[0.5, 0.3], [2.65, 0.3], [1.95, 0.9], [1.2, 0.9]].map(([u, w]): [number, number] => [-44.6 - 0.4007 * u + 0.9162 * w, -165.6 - 0.9162 * u - 0.4007 * w]), y0: 3.9, y1: 4.82 };
 
 // ---------------------------------------------------------------- op het terras
 /** Rotan stoeltje, zitting naar +w. */

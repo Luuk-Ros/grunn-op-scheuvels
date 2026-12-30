@@ -15,7 +15,7 @@ import type { Museum } from './museum';
 import { DOOR as MUSEUM } from './museum/door';
 import { buildOutside } from './museum/outside';
 import type { Pub } from './pintelier';
-import { DOOR as PINTELIER } from './pintelier/door';
+import { DOORS as PINTELIER } from './pintelier/door';
 import { loadParts } from './parts';
 import { Player } from './player';
 import { buildLanterns, buildPiers } from './props';
@@ -224,21 +224,21 @@ async function start(ui: UI) {
     }
   };
   // Buildings you can enter are made when the player comes near, and wait behind their door. Those that can be cleared go again when the player is far away.
-  interface House<T extends Inside = Inside> { door: Door; /** made within this distance */ near: number; /** cleared beyond this one */ far: number; load: (a: Around) => Promise<T>; it: T | null; making: Promise<T> | null; fails: number; next: number }
-  const house = <T extends Inside>(door: Door, near: number, far: number, load: House<T>['load']): House<T> => ({ door, near, far, load, it: null, making: null, fails: 0, next: 0 });
+  interface House<T extends Inside = Inside> { doors: Door[]; /** made within this distance */ near: number; /** cleared beyond this one */ far: number; load: (a: Around) => Promise<T>; it: T | null; making: Promise<T> | null; fails: number; next: number }
+  const house = <T extends Inside>(doors: Door[], near: number, far: number, load: House<T>['load']): House<T> => ({ doors, near, far, load, it: null, making: null, fails: 0, next: 0 });
   let level = steps.indexOf(quality), passing = false, moveGen = 0;
-  const museum = house<Museum>(MUSEUM, 150, Infinity, async (a) => (await import('./museum')).Museum.create(a)), pub = house<Pub>(PINTELIER, 60, 130, async (a) => (await import('./pintelier')).Pub.create(a)), houses: House[] = [museum, pub];
+  const museum = house<Museum>([MUSEUM], 150, Infinity, async (a) => (await import('./museum')).Museum.create(a)), pub = house<Pub>(PINTELIER, 60, 130, async (a) => (await import('./pintelier')).Pub.create(a)), houses: House[] = [museum, pub];
   const openHouse = <T extends Inside>(h: House<T>) => (h.making ??= h.load({ renderer, scene, look, module, quality: steps[level], character, collision, player, breathe })
     .then((it) => (h.it = it))
     .catch((e) => { h.making = null; throw e; }));
-  const pass = (h: House, work: () => boolean | void | Promise<boolean | void>) => {
+  const pass = (door: Door, work: () => boolean | void | Promise<boolean | void>) => {
     passing = true; input.enabled = false; const gen = moveGen;
     void ui.behind(async () => {
       try {
         if (await work() !== false) moved();
       } catch (e) {
         console.error('binnen', e);
-        if (ui.view === 'spel' && moveGen === gen) { player.place(h.door.out[0], h.door.out[1], h.door.away, h.door.y); moved(); }
+        if (ui.view === 'spel' && moveGen === gen) { player.place(door.out[0], door.out[1], door.away, door.y); moved(); }
       } finally {
         passing = false;
         input.enabled = ui.view === 'spel';
@@ -247,15 +247,16 @@ async function start(ui: UI) {
   };
   const atDoors = () => {
     if (passing || ui.view !== 'spel') return;
-    const here = houses.find((h) => h.it?.hall); if (here) { if (here.it!.leaving) pass(here, () => here.it!.leave()); return; }
+    const here = houses.find((h) => h.it?.hall); if (here) { if (here.it!.leaving) pass(here.it!.door ?? here.doors[0], () => here.it!.leave()); return; }
     for (const h of houses) {
-      const d = Math.hypot(shown.x - h.door.at[0], shown.z - h.door.at[1]);
+      const d = Math.min(...h.doors.map((q) => Math.hypot(shown.x - q.at[0], shown.z - q.at[1])));
       if (h.it?.dispose && d > h.far) { h.it.dispose(); h.it = h.making = null; }
       if (!h.making && open && h.fails < 3 && elapsed >= h.next && d < h.near) void openHouse(h).then(() => { h.fails = 0; }, (e) => { h.fails++; h.next = elapsed + 5 * h.fails; console.error('binnen', e); });
-      if (h.door.reached(shown.x, shown.y, shown.z, player.heading)) {
+      const door = h.doors.find((q) => q.reached(shown.x, shown.y, shown.z, player.heading));
+      if (door) {
         if (player.mode === 'bike') { bikes.dismount(player); if (riddenBike) riddenBike.object.visible = false; }
         const gen = moveGen;
-        return pass(h, async () => { const it = await openHouse(h); if (ui.view !== 'spel' || moveGen !== gen) return false; it.enter(); });
+        return pass(door, async () => { const it = await openHouse(h); if (ui.view !== 'spel' || moveGen !== gen) return false; if (it.through) it.through(door); else it.enter(); });
       }
     }
   };
@@ -284,7 +285,7 @@ async function start(ui: UI) {
     }
     character.object.updateMatrixWorld();
     const floor = collision.floor(shown.x, shown.z, shown.y);
-    for (const h of houses) h.it?.update(dt, shown, sound.beat); atDoors(); const home = houses.find((h) => h.it?.hall), inside = home?.it?.hall ?? null; ui.indoors = home ? { x: home.door.at[0], z: home.door.at[1], name: home.it!.name! } : null;
+    for (const h of houses) h.it?.update(dt, shown, sound.beat); atDoors(); const home = houses.find((h) => h.it?.hall), inside = home?.it?.hall ?? null, way = home && (home.it!.door ?? home.doors[0]); ui.indoors = home && way ? { x: way.at[0], z: way.at[1], name: home.it!.name! } : null;
     if (character.feet && !inside) look.tracks?.update(character.feet, player.mode, floor.y);
     if (player.state.braking && !inside) look.tracks?.spray?.(shown, drift.set(player.vel.x, 0, player.vel.y), Math.min(1, player.speed / 8));
     if (!inside) for (const d of distant) d.object.visible = Math.hypot(d.center.x - shown.x, d.center.z - shown.z) < d.reach;

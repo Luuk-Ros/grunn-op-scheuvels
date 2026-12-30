@@ -36,7 +36,8 @@ at the front door (`door.ts`) to the halls, which lie far outside the map. Floor
 a tribute made of own work only: don't add photos, recordings, lyrics, logos or copied costumes. The music per hall is in
 `../audio/museum.ts`.
 
-You can also go into De Pintelier, through the door behind its terrace on the Uurwerkersplein (`?x=-54.4&z=-176.6`).
+You can also go into De Pintelier, through the door behind its terrace on the Uurwerkersplein (`?x=-54.4&z=-176.6`)
+or through the side door in the lane, round the corner of the front gable (`?x=-42.4&z=-165.4`). Both are in `door.ts`.
 `src/pintelier/plan.ts` is the floor plan, `build.ts` the furniture and the light (worked out once and kept in the vertex
 colours), `art.ts` the pictures, clocks and signs: all made up, no brands. It is made when you come near and cleared when
 you are far away. `src/indoors.ts` holds what every building you can enter shares.

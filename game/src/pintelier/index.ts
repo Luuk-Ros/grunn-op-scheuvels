@@ -1,11 +1,11 @@
 // De Pintelier from the inside: takes the player in and out, and keeps the lamps, the guests and the light alive.
 import * as THREE from 'three';
 import type { Indoor, Prop, XZ } from '../contract';
-import { hideTown, type Around, type Inside } from '../indoors';
+import { hideTown, type Around, type Door, type Inside } from '../indoors';
 import type { Collision } from '../world/collision';
 import { build, type Built } from './build';
-import { DOOR } from './door';
-import { AT, BAR_EDGE, BLOCKS, DOORWAY, H, L, W } from './plan';
+import { LANE, TERRACE } from './door';
+import { AT, BAR_EDGE, BLOCKS, DOORWAY, H, L, SIDE, W } from './plan';
 
 /** Light on the player and the guests; the room itself carries its lamps in its colours. */
 const MOOD: Omit<Indoor, 'environment'> = { sun: '#ffd09a', sunPower: 1.5, from: [-0.25, 1, 0.3], sky: '#ffe0bc', ground: '#b98a62', hemi: 1.9, exposure: 1.0, environmentPower: 0.6 };
@@ -13,7 +13,7 @@ const MOOD: Omit<Indoor, 'environment'> = { sun: '#ffd09a', sunPower: 1.5, from:
 const walled = new WeakSet<Collision>();
 
 export class Pub implements Inside {
-  hall: 'kroeg' | null = null; readonly cheer = 0;
+  hall: 'kroeg' | null = null; /** the way in, and so the way out */ door: Door = TERRACE; readonly cheer = 0;
   private restore: (() => void) | null = null; private time = 0; private readonly people: Prop | null; private readonly M = new THREE.Matrix4();
   private readonly flames: XZ3[] = []; private readonly light: Indoor;
 
@@ -27,20 +27,24 @@ export class Pub implements Inside {
     const f = built.flames as THREE.InstancedMesh, v = new THREE.Vector3(); for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, this.M); v.setFromMatrixPosition(this.M); this.flames.push([v.x, v.y, v.z]); }
     // The barkeeper, people at the barrel, by the pillar and between the tables.
     const to = (x: number, z: number, tx: number, tz: number, talk = true) => ({ x: AT.x + x, y: AT.y, z: AT.z + z, yaw: Math.atan2(x - tx, z - tz), talk }), line: [number, number, number][] = [[AT.x - 1, AT.y, AT.z - 13.6], [AT.x + 1, AT.y, AT.z - 13.6]];
-    this.people = a.module.createPeople?.([{ line, mode: 'walk', closed: false }], [to(2.75, -7.2, 0.7, -7.3), to(2.25, -12.75, 3.1, -12.9), to(2.75, -13.75, 3.1, -12.9), to(0.05, -5.6, 1.2, -5.9), to(0.05, -9.3, 1.3, -9.0), to(-1.1, -12.9, -1.9, -13.4), to(-1.95, -13.5, -1.1, -12.9), to(3.3, -1.4, 2.5, -2.2), to(2.4, -2.35, 3.3, -1.4)], 0) ?? null;
+    this.people = a.module.createPeople?.([{ line, mode: 'walk', closed: false }], [to(2.75, -7.2, 0.7, -7.3), to(2.25, -12.75, 3.1, -12.9), to(2.75, -13.75, 3.1, -12.9), to(0.05, -5.6, 1.2, -5.9), to(0.05, -9.3, 1.3, -9.0), to(-0.9, -12.3, -1.6, -11.9), to(-1.65, -11.8, -0.9, -12.3), to(3.3, -1.4, 2.5, -2.2), to(2.4, -2.35, 3.3, -1.4)], 0) ?? null;
     // Nobody keeps snow on their coat in here, and shadows are brown instead of blue.
     this.people?.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.userData.uSnowOn) m.userData.uSnowOn.value = 0; if (o.name === 'contactschaduw') m!.uniforms.uTint.value.set(0.03, 0.014, 0.006); });
     if (this.people) { this.people.object.visible = false; a.scene.add(this.people.object); } // their bones count from the middle of the world
   }
   get name() { return this.hall ? 'De Pintelier' : null; }
-  get leaving() { const p = this.a.player.pos; return this.hall !== null && p.z - AT.z > -0.7 && Math.abs(p.x - AT.x - DOORWAY.x) < DOORWAY.w / 2 + 0.1; }
+  get leaving() {
+    if (!this.hall) return false; const { x, z } = this.a.player.pos, front = z - AT.z > -0.7 && Math.abs(x - AT.x - DOORWAY.x) < DOORWAY.w / 2 + 0.1, side = x - AT.x < 0.7 - W && Math.abs(z - AT.z - SIDE.z) < SIDE.w / 2;
+    if (front) this.door = TERRACE; else if (side) this.door = LANE; return front || side;
+  }
+  through(door: Door) { if (door === LANE) this.enter(1.5 - W, SIDE.z, -Math.PI / 2); else this.enter(); this.door = door; }
 
   enter(x = DOORWAY.x, z = -1.9, heading = 0) {
     const { a } = this; a.player.place(AT.x + x, AT.z + z, heading, AT.y); if (this.hall) return; this.hall = 'kroeg'; const own = [this.object, ...(this.people ? [this.people.object] : [])];
     this.restore = hideTown(a.scene, a.character, own); for (const o of own) o.visible = true; a.look.setIndoor?.(this.light);
   }
   leave(stay = false) {
-    if (!this.hall) return; this.hall = null; this.restore?.(); this.restore = null; this.object.visible = false; if (this.people) this.people.object.visible = false; this.a.look.setIndoor?.(null); if (!stay) this.a.player.place(DOOR.out[0], DOOR.out[1], DOOR.away, DOOR.y);
+    if (!this.hall) return; this.hall = null; this.restore?.(); this.restore = null; this.object.visible = false; if (this.people) this.people.object.visible = false; this.a.look.setIndoor?.(null); if (!stay) this.a.player.place(this.door.out[0], this.door.out[1], this.door.away, this.door.y);
   }
   update(dt: number, shown: THREE.Vector3) {
     if (!this.hall) return; if (shown.y < AT.y - 20) return this.leave(true); // went somewhere else on the map

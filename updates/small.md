@@ -1,6 +1,7 @@
 <!-- Newest day on top. One line per change: Dutch | English (#pull request). See README.md. -->
 
 ## 2026-12-30
+- Je kunt De Pintelier in, vanaf het Uurwerkersplein en door de zijdeur om de hoek van de voorgevel. Het plein heeft nu een terras en een grote klok op het raam. | You can go into De Pintelier, from the Uurwerkersplein and through the side door round the corner of the front gable. The square now has a terrace and a big clock on the window. (#87)
 - Op het startscherm zie je wat er nieuw is, en je springt vandaar meteen naar een fiets. De knop Updates brengt je naar deze pagina. | The start screen shows what is new and takes you straight to a bike. The Updates button brings you to this page. (#86)
 - De kades langs Spilsluizen en Lopendediep lopen niet meer schuin het water in. | The quays along Spilsluizen and Lopendediep no longer slope into the water. (#66)
 - Lichtslingers en kabels hangen niet meer voor de ramen. | String lights and cables no longer hang in front of windows. (#65)

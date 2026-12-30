@@ -5,6 +5,8 @@ import type { XZ } from '../contract';
 export const AT = { x: 0, y: 100, z: 3200 };
 export const W = 4.2, L = 17, H = 4.3;
 export const DOORWAY = { x: -0.7, w: 1.5, h: 2.7 };
+/** The side door to the lane, in the left wall. */
+export const SIDE = { z: -13.55, w: 1.2, h: 2.6 };
 /** Front edge of the bar, from the side wall past the cut corner to the far end. */
 export const BAR: XZ[] = [[W, -3.5], [2.25, -3.5], [1.35, -4.4], [1.35, -11], [2.3, -11]];
 export const BAR_H = 1.12, STOOLS = Array.from({ length: 10 }, (_, i) => -4.85 - i * 0.62), STOOL_X = 0.72;

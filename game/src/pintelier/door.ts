@@ -1,14 +1,18 @@
-// Where the door of De Pintelier is on the map, and where the pub itself is kept. Small and separate, because the game always needs it.
+// Where the doors of De Pintelier are on the map. Small and separate, because the game always needs them.
 import type { XZ } from '../contract';
+import type { Door } from '../indoors';
 
-/** The end wall on the Uurwerkersplein: `n` points out on to the square. The door is behind the terrace, under the awning. */
-const n: XZ = [-0.3675, -0.93], at: XZ = [-53.74, -174.16], along: XZ = [-n[1], n[0]];
-export const DOOR = {
-  /** Height of the terrace. */ y: 4.56,
-  /** On the map. */ at, /** where you come out */ out: [at[0] + n[0] * 1.7, at[1] + n[1] * 1.7] as XZ, /** heading away from the door */ away: Math.atan2(-n[0], -n[1]),
-  /** Close to the door, and walking towards it: people who pass by stay outside. */
-  reached(x: number, y: number, z: number, heading: number) {
-    const dx = x - at[0], dz = z - at[1], off = dx * n[0] + dz * n[1], side = dx * along[0] + dz * along[1];
-    return off > -0.3 && off < 0.95 && Math.abs(side) < 0.8 && y > 3.9 && y < 6 && Math.sin(heading) * n[0] + Math.cos(heading) * n[1] > 0.35;
+/** `n` points out of the wall; `deep` is how far in front of the wall the door begins to work. */
+const door = (y: number, at: XZ, n: XZ, deep: number, half: number, straight: number): Door => ({
+  y, at, out: [at[0] + n[0] * (deep + 0.75), at[1] + n[1] * (deep + 0.75)], away: Math.atan2(-n[0], -n[1]),
+  // Only for someone walking towards it: people who pass by stay outside.
+  reached(x, height, z, heading) {
+    const dx = x - at[0], dz = z - at[1], off = dx * n[0] + dz * n[1], side = dz * n[0] - dx * n[1];
+    return off > -0.3 && off < deep && Math.abs(side) < half && Math.abs(height - y) < 1 && Math.sin(heading) * n[0] + Math.cos(heading) * n[1] > straight;
   },
-};
+});
+/** On the Uurwerkersplein, behind the terrace and under the awning. */
+export const TERRACE = door(4.56, [-53.74, -174.16], [-0.3675, -0.93], 0.95, 0.8, 0.35);
+/** In the lane, round the corner of the gable: up the doorstep between the lanterns. */
+export const LANE = door(4.42, [-45.23, -167.04], [0.9162, -0.4007], 1.45, 1.2, 0.4);
+export const DOORS = [TERRACE, LANE];

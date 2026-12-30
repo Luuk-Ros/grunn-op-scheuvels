@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Builder, rng, V, type Pt, type RGB } from './kit';
 import { chain, glazing, rect, wall, type Face } from './oost';
 import { binnen, type Tafereel } from './binnenkijk';
-import { cafetafel, lantaarn, muurtje, twijgen } from './pintelier';
+import { cafetafel, lantaarn, klimop, muurtje } from './pintelier';
 import type { SignStyle } from './textures';
 
 const WIT = 0xe4e2d8, ROOD = 0xa9523c, KOZIJN = 0x23303a, LICHT = 0xdfe3e2, HOUT = 0xb98f55, ROEST = 0x7a4128, WARM: RGB[] = [0xffcf7a, 0xffb25a, 0xffd994];
@@ -60,7 +60,7 @@ function pand(puien: Pui[], H: number, o: { seed: number; rood?: number; bord?: 
     b.poly('trim', rect(0, W, 3.3, Math.min(H, rood)), holes, 0.02, WIT); // stucwerk tussen de penanten
     for (let i = 0; i <= n; i++) { const a = i === 0 ? 0 : cel * i - P, e = i === n ? W : cel * i + P; b.box('brick', a, e, -0.2, H - 0.05, 0, 0.1, ROOD); if (i % 2 === 0 || i === n - 1) lantaarn(b, i === 0 ? 0.3 : i === n ? W - 0.3 : cel * i, 2.75, 0.1); }
     b.box('trim', 0, W, PUI, 3.32, -0.05, 0.06, 0xb9bcb8); b.snow(0.05, W - 0.05, 3.32, 0, 0.06, 0.04);
-    for (const i of o.tak ?? []) { const c = cel * i; b.at(new THREE.Matrix4().makeTranslation(0, 0, 0.1), () => { twijgen(b, 190, o.seed + i, (u, v) => Math.abs(u - c) < 0.22 + 0.55 * Math.max(0, Math.min(1, (v - 1.8) / 1.6)) && v < 4.6, [c - 0.7, c + 0.7, 0.1, 4.5], 0.75); }); }
+    for (const i of o.tak ?? []) { const c = cel * i; b.at(new THREE.Matrix4().makeTranslation(0, 0, 0.1), () => { klimop(b, 620, o.seed + i, (u, v) => Math.abs(u - c) < 0.24 + 0.45 * Math.max(0, Math.min(1, (v - 1.8) / 1.6)) && v < 4.6, [c - 0.7, c + 0.7, 0.5, 4.5], [[[c, 0], [c - 0.08, 1.2], [c + 0.1, 2.4], [c - 0.1, 3.4], [c + 0.2, 4.2]]], [0x3c5a2e, 0x4c6b34, 0x2f4a28, 0x5d7038]); }); }
     if (o.bord !== undefined) {
       const c = cel * (o.bord + 0.5), w = cel - 2 * P - 0.12; b.box('trim', c - w / 2, c + w / 2, 3.42, 4.5, 0.02, 0.13, 0x9a7c48); for (let i = 1; i < 6; i++) b.box('trim', c - w / 2, c + w / 2, 3.42 + i * 0.18 - 0.005, 3.42 + i * 0.18 + 0.005, 0.13, 0.133, 0x7d6236); b.snow(c - w / 2, c + w / 2, 4.5, 0.02, 0.13, 0.07);
       klok(b, c - w / 2 + 0.52, 3.96, 0.4, 0.145, 0x3c3428, 4.75); b.sign('UURWERKERS', c + 0.48, 4.14, 0.42, 0.137, { bg: null, fg: '#fbfaf4', font: 'sans', weight: 800, neon: true }, w - 1.15); b.sign('PLEIN', c + 0.05, 3.76, 0.42, 0.137, { bg: null, fg: '#fbfaf4', font: 'sans', weight: 800, neon: true }, w - 1.15);
@@ -87,7 +87,7 @@ export const steegwand: Face[] = chain([[-41.64, -165.44], [-28.69, -171.98]], [
   b.box('trim', -0.02, W + 0.02, 2.98, 3.12, -0.1, 0.1, 0xc9cac4); b.snow(0, W, 3.12, 0, 0.1, 0.05); b.box('trim', -0.02, W + 0.02, H, H + 0.12, -0.35, 0.12, 0x8b8d8c); b.snow(0, W, H + 0.12, -0.35, 0.1, 0.12);
   for (const u of [-0.01, W + 0.01]) b.box('trim', u - 0.015, u + 0.015, 0, H, -0.36, 0.03, WIT);
   // bollampen aan buizen boven de steeg
-  for (let i = 0; i < 5; i++) { const u = 1.6 + i * 2.7, v = 4.05 + (i % 2) * 0.35, l = 1.5; b.rod('trim', V(u, v + 0.45, 0), V(u, v + 0.45, l + 0.15), 0.03, 0xc3c7c8, 6); b.rod('trim', V(u, v + 0.45, l), V(u, v + 0.3, l), 0.01, 0x222222, 3); const g = new THREE.SphereGeometry(0.31, 16, 11); g.translate(u, v, l); b.add('bulb', g, 0xf3d3a2); b.box('snow', u - 0.03, u + 0.03, v + 0.48, v + 0.52, 0.1, l + 0.12); }
+  for (let i = 0; i < 5; i++) { const u = 1.6 + i * 2.7, v = 4.05 + (i % 2) * 0.35, l = 1.5; b.rod('trim', V(u, v + 0.45, 0), V(u, v + 0.45, l + 0.15), 0.03, 0xc3c7c8, 6); b.rod('trim', V(u, v + 0.45, l), V(u, v + 0.3, l), 0.01, 0x222222, 3); const g = new THREE.SphereGeometry(0.36, 22, 15); g.translate(u, v - 0.06, l); b.add('trim', g, 0xffe6c4); b.cylinder('trim', u, v + 0.27, v + 0.34, l, 0.05, 0.03, 8, 0x6a5a48); for (const s of [-1, 1]) b.move(u, v - 0.06, l, s * Math.PI / 2, () => { b.sign('MOI', 0, 0, 0.2, 0.365, { bg: null, fg: '#1f3a2e', font: 'sans' }, 0.42); }); b.box('snow', u - 0.03, u + 0.03, v + 0.48, v + 0.52, 0.1, l + 0.12); }
 }]);
 
 // ---------------------------------------------------------------- op het plein

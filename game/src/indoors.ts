@@ -16,6 +16,8 @@ export interface Inside {
   /** On the way out, at the door. */ readonly leaving: boolean;
   /** How much an audience cheers, for the sound. */ readonly cheer: number;
   enter(): void;
+  /** Goes in through one of several doors. */ through?(door: Door): void;
+  /** The door last used, when there are more. */ readonly door?: Door;
   /** With `stay` the player already is somewhere else. */ leave(stay?: boolean): void;
   update(dt: number, shown: THREE.Vector3, beat: number | null): void;
   /** Gives back its geometry and textures. Without it the building stays in memory. */ dispose?(): void;

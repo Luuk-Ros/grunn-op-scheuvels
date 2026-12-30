@@ -2,7 +2,7 @@ import type { BikeKind, Mode } from '../contract';
 import type { Player } from '../player';
 import type { WorldData } from '../world/load';
 import { DOOR } from '../museum/door';
-import { DOOR as PUB } from '../pintelier/door';
+import { DOORS as PUB } from '../pintelier/door';
 import { t, type Word } from './i18n';
 import { icons } from './icons';
 
@@ -66,7 +66,7 @@ export class Hud {
   }
   private hint(p: BikePlayer, story: boolean): string | null {
     if (p.mode === 'walk' && !this.welcomed) { const d = Math.hypot(p.pos.x - DOOR.at[0], p.pos.z - DOOR.at[1]); if (d < 13 && !story) return t('tipMuseum'); }
-    if (p.mode === 'walk' && !this.served && !story && Math.hypot(p.pos.x - PUB.at[0], p.pos.z - PUB.at[1]) < 7) return t('tipPub');
+    if (p.mode === 'walk' && !this.served && !story && PUB.some((d) => Math.hypot(p.pos.x - d.at[0], p.pos.z - d.at[1]) < 7)) return t('tipPub');
     if (p.blocked) { this.last = null; return t('tipLow'); }
     if (this.touch) return null; // the buttons say it themselves
     if (p.speed > 1) this.moved += 0.15;

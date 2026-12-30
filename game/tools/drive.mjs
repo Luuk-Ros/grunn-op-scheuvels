@@ -363,7 +363,7 @@ const pub = await run(async () => {
   const D = { x: -53.74, z: -174.16 }, town = () => scene.children.filter((o) => o.visible).length, Z = 3200;
   const walk = (x, z, secs = 14) => { for (let i = 0; i < secs * 60; i++) { const dx = x - p.pos.x, dz = Z + z - p.pos.z; if (Math.hypot(dx, dz) < 0.4) return true; p.heading = Math.atan2(-dx, -dz); p.step(1 / 60, { ...idle, forward: true }); } return false; };
   // From the middle of the square straight to the door, and past it along the wall without going in.
-  const enter = async (x, z) => { p.place(x, z, 0, 4.6); for (let i = 0; i < 900 && !spel.pub?.hall && ui.view === 'spel'; i++) { p.heading = Math.atan2(p.pos.x - D.x, p.pos.z - D.z); p.step(1 / 60, { ...idle, forward: true }); if (i % 6 === 0) { frame(1 / 60); await new Promise((f) => setTimeout(f, 0)); } } const ok = await wait(() => spel.pub?.hall && ui.view === 'spel'); frame(1 / 60); return ok; };
+  const enter = async (x, z, to = D) => { p.place(x, z, 0, 4.6); for (let i = 0; i < 900 && !spel.pub?.hall && ui.view === 'spel'; i++) { p.heading = Math.atan2(p.pos.x - to.x, p.pos.z - to.z); p.step(1 / 60, { ...idle, forward: true }); if (i % 6 === 0) { frame(1 / 60); await new Promise((f) => setTimeout(f, 0)); } } const ok = await wait(() => spel.pub?.hall && ui.view === 'spel'); frame(1 / 60); return ok; };
   p.placeOnIce(-205, 60, 0); frame(1 / 60); const before = town(), idleGeo = renderer.info.memory.geometries;
   p.place(-54.4, -175.7, 0, 4.6); frame(1 / 60); await spel.openPub();
   r.entered = await enter(-54.4, -176.6); r.hidden = town() < before / 2; r.name = ui.indoors?.name;
@@ -372,10 +372,15 @@ const pub = await run(async () => {
   for (const [x, z] of [[-0.7, -2.6], [-0.7, -8], [0.3, -13.4]]) { spel.pub.enter(x, z, rnd() * 6); for (let s = 0; s < 60; s++) { p.heading += (rnd() - 0.5) * 3; go(1, { forward: true, fast: rnd() < 0.5, jump: rnd() < 0.3 }); const q = p.pos, X = q.x, L = q.z - Z; if (q.y < 99.5 || q.y > 100.9 || Math.abs(X) > 4.2 || L > 0 || L < -17 || (X > 2.3 && L < -3.5 && L > -11)) { r.out++; break; } } }
   spel.pub.enter(-0.7, -3); for (let i = 0; i < 300 && spel.pub.hall && ui.view === 'spel'; i++) { p.heading = Math.PI; p.step(1 / 60, { ...idle, forward: true }); frame(1 / 60); await new Promise((f) => setTimeout(f, 0)); }
   r.left = await wait(() => !spel.pub.hall && ui.view === 'spel') && Math.hypot(p.pos.x - D.x, p.pos.z - D.z) < 3 && Math.abs(p.pos.y - 4.56) < 0.4; frame(1 / 60); go(1, { forward: true }); for (let i = 0; i < 5; i++) frame(1 / 60); r.stays = !spel.pub.hall && ui.view === 'spel' && !ui.indoors;
+  // The other door, in the lane beside the gable: in, out on the same side, and past it without going in.
+  const L = { x: -45.23, z: -167.04 }; r.lane = await enter(-42.4, -165.4, L) && p.pos.z < Z - 10;
+  for (let i = 0; i < 300 && spel.pub.hall && ui.view === 'spel'; i++) { p.heading = Math.PI / 2; p.step(1 / 60, { ...idle, forward: true }); frame(1 / 60); await new Promise((f) => setTimeout(f, 0)); }
+  r.laneOut = await wait(() => !spel.pub.hall && ui.view === 'spel') && Math.hypot(p.pos.x - L.x, p.pos.z - L.z) < 3 && Math.abs(p.pos.y - 4.42) < 0.5; r.at = [p.pos.x, p.pos.y, p.pos.z].map((v) => v.toFixed(1)).join(' ');
+  p.place(-42.4, -164.4, 0, 4.6); for (let i = 0; i < 240; i++) { p.heading = Math.atan2(p.pos.x + 45.9, p.pos.z + 172); p.step(1 / 60, { ...idle, forward: true }); if (i % 6 === 0) frame(1 / 60); } r.passed = !spel.pub.hall && ui.view === 'spel' && p.pos.z < -169.5; r.end = [p.pos.x, p.pos.z].map((v) => v.toFixed(1)).join(' ');
   r.again = await enter(-54.4, -176.6); p.placeOnIce(-205, 60, 0); for (let i = 0; i < 3; i++) frame(1 / 60); r.teleport = !spel.pub && town() >= before * 0.8 && p.pos.y < 10; r.spare = renderer.info.memory.geometries - idleGeo; return r;
 });
 check('de Pintelier in', pub.entered && pub.hidden && pub.name === 'De Pintelier', 'stad verborgen'); check('door de kroeg lopen', !pub.stuck, pub.stuck); check('muren en bar van de kroeg dicht', !pub.out, `${pub.out} keer erdoor`);
-check('de Pintelier weer uit', pub.left && pub.stays, 'op het terras'); check('kroeg opgeruimd als je ver weg bent', pub.again && pub.teleport, `${pub.spare} vormen meer dan ervoor`);
+check('de Pintelier weer uit', pub.left && pub.stays, 'op het terras'); check('zijdeur van de Pintelier in de steeg', pub.lane && pub.laneOut && pub.passed, `in ${pub.lane}, uit ${pub.laneOut} (${pub.at}), erlangs ${pub.passed} (${pub.end})`); check('kroeg opgeruimd als je ver weg bent', pub.again && pub.teleport, `${pub.spare} vormen meer dan ervoor`);
 
 // Random play: never inside a building, below the floor or outside the map.
 const roam = await run(() => {
