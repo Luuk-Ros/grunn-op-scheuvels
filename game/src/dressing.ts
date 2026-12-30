@@ -1,7 +1,7 @@
 // Where the boats, the strings of lights and the smoking chimneys go. How they look is up to the look module.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Bystander, LightSource, LookModule, Shop, Spot, XZ } from './contract';
+import type { BikeKind, BikeSpot, Bystander, LightSource, LookModule, Shop, Spot, XZ } from './contract';
 import type { Collision, WallKind } from './world/collision';
 import type { WorldData } from './world/load';
 
@@ -57,26 +57,144 @@ export function streetInFront(data: Pick<WorldData, 'streets'>): (x: number, z: 
 /** Shops with a level pavement in front: where the street climbs, an awning would hang at head height. */
 export const onLevelGround = (shops: Shop[], c: Collision) => shops.map((s) => ({ ...s, awning: [-0.45, 0, 0.45].every((f) => c.groundAt(s.x + s.nz * s.len * f + s.nx * 0.9, s.z - s.nx * s.len * f + s.nz * 0.9) - s.y < 0.22) }));
 const fraction = (v: number) => v - Math.floor(v);
-/** Bicycles against the houses, and boards and planters at the shop doors. Never where it would leave less than 2.6 metres to walk through. */
-export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[], c: Collision): { bikes: Spot[]; planters: Spot[]; chalk: Spot[] } {
-  const bikes: Spot[] = [], planters: Spot[] = [], chalk: Spot[] = [], taken = new Map<number, [number, number, number][]>(), key = (x: number, z: number) => Math.floor(x / 4) * 4096 + Math.floor(z / 4);
+const ordinaryKind = (k: number): BikeKind => (fraction(k * 11.73 + 0.19) < 0.72 ? 'omafiets' : 'stadsfiets');
+const bikeSeed = (k: number) => Math.floor(fraction(k * 37.91 + 0.43) * 6);
+const RACK_SLOTS = 6, RACK_PITCH = 0.72;
+// Snow heaps in landmarks/pleinen/index.ts have no colliders (w = 0); keep racks and special bikes clear of them.
+const SNOW_HEAPS: readonly [number, number, number][] = [
+  // Grote Markt
+  [340, -200, 2.0], [398, -178, 2.0], [356, -226, 2.0],
+  // Vismarkt: at(i * 20 + 1, i % 2 ? -12 : 12) for i = 0..3
+  [130.7, 8.0, 1.7], [136.6, -22.7, 1.7], [165.7, -11.4, 1.7], [171.6, -42.1, 1.7],
+];
+const vmAt = (s: number, t: number): XZ => [124 + 0.875 * s + 0.485 * t, -2 - 0.485 * s + 0.875 * t];
+const vmRot = Math.atan2(0.485, 0.875);
+// Racks hold 6 slots spaced 0.72 m along local z; add Math.PI / 2 so slots run along the square edge axis.
+const RACK_ANCHORS: readonly { at: XZ; rot: number }[] = [
+  // Grote Markt (replaces baked bikeRows along rot = 0.33)
+  { at: [330, -229.5], rot: 0.33 + Math.PI / 2 },
+  { at: [345, -231], rot: 0.33 + Math.PI / 2 },
+  // Vismarkt (4 racks clear of stalls |t| <= 6.5, benches at s=10/30/50/70, snow heaps at s=1/21/41/61, and trees)
+  { at: vmAt(12, 12), rot: vmRot + Math.PI / 2 },
+  { at: vmAt(39, -12), rot: vmRot + Math.PI / 2 },
+  { at: vmAt(53, 12), rot: vmRot + Math.PI / 2 },
+  { at: vmAt(73, -12), rot: vmRot + Math.PI / 2 },
+  // Hoofdstation
+  { at: [135, 618], rot: Math.PI / 2 },
+  // Euroborg / Boumaboulevard
+  { at: [1940, 1300], rot: 0.6 },
+];
+// Rare electric bakfietsen (3) and tucked-away fatbikes (5, guaranteed spawn at binnenstad -> Euroborg exit).
+const SPECIAL_BIKES: readonly { kind: BikeKind; anchors: XZ[]; rad: number; seed: number }[] = [
+  { kind: 'bakfiets', anchors: [[1055, 205]], rad: 1.35, seed: 0 }, // Exit binnenstad -> Euroborg (Oosterhaven / Griffeweg / Graansilo)
+  { kind: 'bakfiets', anchors: [[472, -232]], rad: 1.35, seed: 2 }, // Nieuwe Markt / Forum side
+  { kind: 'bakfiets', anchors: [[-42, 72]], rad: 1.35, seed: 4 },   // A-Kerkhof / Hoge der A
+  { kind: 'fatbike', anchors: [[750, 95], [890, 265]], rad: 1.1, seed: 1 }, // Guaranteed binnenstad -> Euroborg exit (Steentilstraat / Trompsingel / Oosterpoort)
+  { kind: 'fatbike', anchors: [[545, -125]], rad: 1.1, seed: 3 },  // Poelestraat / Peperstraat side alley
+  { kind: 'fatbike', anchors: [[-225, -245]], rad: 1.1, seed: 5 }, // Noorderhaven / Visserstraat
+  { kind: 'fatbike', anchors: [[155, 608]], rad: 1.1, seed: 0 },   // Hoofdstation / Werkmanbrug corner
+  { kind: 'fatbike', anchors: [[145, -242]], rad: 1.1, seed: 2 },  // Oude Boteringestraat / Broerstraat nook
+];
+/** Bicycles against the houses, bike racks on squares/hubs, curated special bikes, and boards and planters at the shop doors. Never where it would leave less than 2.6 metres to walk through. */
+export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[], c: Collision): { bikes: BikeSpot[]; planters: Spot[]; chalk: Spot[]; racks: Spot[] } {
+  const bikes: BikeSpot[] = [], planters: Spot[] = [], chalk: Spot[] = [], racks: Spot[] = [];
+  const taken = new Map<number, [number, number, number][]>(), key = (x: number, z: number) => Math.floor(x / 4) * 4096 + Math.floor(z / 4);
   const take = (x: number, z: number, r: number) => { const k = key(x, z), l = taken.get(k); if (l) l.push([x, z, r]); else taken.set(k, [[x, z, r]]); };
   const full = (x: number, z: number, r: number) => { for (let i = -4; i <= 4; i += 4) for (let j = -4; j <= 4; j += 4) for (const t of taken.get(key(x + i, z + j)) ?? []) if (Math.hypot(t[0] - x, t[1] - z) < t[2] + r) return true; return false; };
+  const inSnowHeap = (x: number, z: number, r: number) => SNOW_HEAPS.some(([hx, hz, hr]) => Math.hypot(x - hx, z - hz) < hr + r);
+  const clearGround = (x: number, z: number, r: number, y: number) =>
+    c.inArea(x, z) && !c.inWater(x, z) && !c.inBuilding(x, z, y) && !full(x, z, r) && !inSnowHeap(x, z, r)
+    && !c.nearest(x, z, r + 0.25, ['building', 'object', 'quay', 'edge', 'end', 'low']);
   // The room in front of a wall, and nothing else standing there yet.
   const free = (x: number, z: number, nx: number, nz: number, r: number, deep: number) => {
-    const y = c.groundAt(x, z); if (full(x, z, r) || c.inWater(x, z) || c.inBuilding(x, z, y)) return false;
+    const y = c.groundAt(x, z); if (full(x, z, r) || inSnowHeap(x, z, r) || c.inWater(x, z) || c.inBuilding(x, z, y)) return false;
     if (c.nearest(x, z, 3.2, ['quay', 'edge', 'end', 'low']) || c.nearest(x, z, r + 0.2, ['object']) || c.ray(x, z, nx, nz, deep + 3, y + 1) < deep + 2.6) return false;
     const tx = -nz, tz = nx; for (const s of [-1, 1]) if (c.inBuilding(x + tx * s * r, z + tz * s * r, y) || c.inBuilding(x - nx * 0.24 + tx * s * r, z - nz * 0.24 + tz * s * r, y) || Math.abs(c.groundAt(x + tx * s * r, z + tz * s * r) - y) > 0.12 || Boolean(c.nearest(x + tx * s * (r * 0.85), z + tz * s * (r * 0.85), 0.22, ['building']))) return false;
     // Not on the corner of a house: there it stands in the mouth of an alley.
     for (const s of [-1, 1]) { const bx = x - nx * (deep + 0.6) + tx * s * (r + 0.9), bz = z - nz * (deep + 0.6) + tz * s * (r + 0.9); if (!c.inBuilding(bx, bz, y) && c.ray(bx, bz, tx * s, tz * s, 5, y + 1) < 5) return false; }
     return true;
   };
+  // 1) Real metal bike racks (6 slots spaced 0.72 m along local z; width ~1.3 m, length ~4.32 m).
+  const rackWorld = (rx: number, rz: number, rot: number, lx: number, lz: number): XZ => {
+    const cs = Math.cos(rot), sn = Math.sin(rot);
+    return [rx + lx * cs + lz * sn, rz - lx * sn + lz * cs];
+  };
+  const rackFits = (x: number, z: number, rot: number) => {
+    const y = c.groundAt(x, z);
+    if (!c.inArea(x, z) || c.inWater(x, z) || c.inBuilding(x, z, y)) return false;
+    for (const [lx, lz, r] of [[0, -1.65, 0.75], [0, 0, 0.75], [0, 1.65, 0.75]] as const) {
+      const [px, pz] = rackWorld(x, z, rot, lx, lz);
+      if (!clearGround(px, pz, r, y) || Math.abs(c.groundAt(px, pz) - y) > 0.18) return false;
+    }
+    for (const lx of [-0.75, 0.75]) for (const lz of [-2.16, 0, 2.16]) {
+      const [px, pz] = rackWorld(x, z, rot, lx, lz);
+      if (c.inWater(px, pz) || c.inBuilding(px, pz, y) || Math.abs(c.groundAt(px, pz) - y) > 0.2) return false;
+    }
+    return true;
+  };
+  RACK_ANCHORS.forEach(({ at: [ax, az], rot }, ri) => {
+    let found: Spot | null = null;
+    for (let i = 0; i < 600; i++) {
+      const r = i === 0 ? 0 : Math.sqrt(i) * 1.25; if (r > 30) break;
+      const a = i * 2.39996, x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r;
+      if (rackFits(x, z, rot)) { found = { x, y: c.groundAt(x, z), z, rot }; break; }
+    }
+    if (!found) return;
+    racks.push(found);
+    // Reserve the whole rack footprint so other racks, special bikes, and loose street props stay clear.
+    for (const lz of [-1.6, 0, 1.6]) { const [px, pz] = rackWorld(found.x, found.z, found.rot, 0, lz); take(px, pz, 0.95); }
+    // Populate 4-5 of the 6 slots with individual rideable BikeSpots perpendicular to the rack bar.
+    const wantCount = ri % 2 === 0 ? 5 : 4;
+    const skipA = Math.floor(fraction(ri * 3.17 + 0.41) * RACK_SLOTS);
+    const skipB = wantCount === 4 ? (skipA + 2 + Math.floor(fraction(ri * 5.71) * 3)) % RACK_SLOTS : -1;
+    for (let slot = 0; slot < RACK_SLOTS; slot++) {
+      if (slot === skipA || slot === skipB) continue;
+      const lz = (slot - (RACK_SLOTS - 1) / 2) * RACK_PITCH;
+      const [bx, bz] = rackWorld(found.x, found.z, found.rot, 0, lz);
+      const k = ri * 17 + slot * 3.1 + 0.7;
+      const flip = fraction(k * 7.3) < 0.5;
+      const jitter = (fraction(k * 4.9) - 0.5) * 0.1; // +/- 0.05 rad
+      bikes.push({ x: bx, y: c.groundAt(bx, bz), z: bz, rot: found.rot + (flip ? Math.PI : 0) + jitter, kind: ordinaryKind(k), seed: bikeSeed(k) });
+    }
+    // Slim central spine bar collider so players cannot walk straight through the metal rack.
+    const p0 = rackWorld(found.x, found.z, found.rot, -0.08, -2.05), p1 = rackWorld(found.x, found.z, found.rot, 0.08, -2.05);
+    const p2 = rackWorld(found.x, found.z, found.rot, 0.08, 2.05), p3 = rackWorld(found.x, found.z, found.rot, -0.08, 2.05);
+    c.addOutline([p0, p1, p2, p3], found.y, 0.55);
+  });
+  // 2) Curated rare electric bakfietsen and tucked-away fatbikes via safe spiral search.
+  const openHeading = (x: number, z: number, y: number, fallback: number) => {
+    let bestRot = fallback, bestClear = -1;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4, dx = Math.cos(a), dz = -Math.sin(a);
+      const d = Math.min(c.ray(x, z, dx, dz, 12, y + 1), c.ray(x, z, -dx, -dz, 12, y + 1));
+      if (d > bestClear) { bestClear = d; bestRot = a; }
+    }
+    return bestRot;
+  };
+  for (const spec of SPECIAL_BIKES) {
+    let placed: BikeSpot | null = null;
+    for (const [ax, az] of spec.anchors) {
+      for (let i = 0; i < 700; i++) {
+        const r = i === 0 ? 0 : Math.sqrt(i) * 1.25; if (r > 30) break;
+        const a = i * 2.39996, x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r, y = c.groundAt(x, z);
+        if (!clearGround(x, z, spec.rad, y)) continue;
+        if ([[spec.rad, 0], [-spec.rad, 0], [0, spec.rad], [0, -spec.rad]].some(([ox, oz]) => c.inWater(x + ox, z + oz) || c.inBuilding(x + ox, z + oz, y) || Math.abs(c.groundAt(x + ox, z + oz) - y) > 0.16)) continue;
+        placed = { x, y, z, rot: openHeading(x, z, y, (spec.seed * 0.7) % Math.PI), kind: spec.kind, seed: spec.seed };
+        break;
+      }
+      if (placed) break;
+    }
+    if (placed) { bikes.push(placed); take(placed.x, placed.z, spec.rad); }
+  }
+  // Bikes do not register static colliders here; BikeFleet registers removable dynamic colliders.
   const bike = (x: number, z: number, nx: number, nz: number, k: number) => {
-    if (!free(x, z, nx, nz, 0.95, 0.4)) return false; const rot = Math.atan2(-nx, -nz) + (fraction(k * 7.7) < 0.5 ? Math.PI : 0) + (fraction(k * 3.1) - 0.5) * 0.12, y = c.groundAt(x, z);
-    bikes.push({ x, y, z, rot }); take(x, z, 0.95); c.addLedge(x - nx * 0.44, y, z - nz * 0.44, nx, nz, 0.85, 0.58, 1.05); return true;
+    if (!free(x, z, nx, nz, 0.95, 0.4)) return false;
+    const rot = Math.atan2(-nx, -nz) + (fraction(k * 7.7) < 0.5 ? Math.PI : 0) + (fraction(k * 3.1) - 0.5) * 0.12, y = c.groundAt(x, z);
+    bikes.push({ x, y, z, rot, kind: ordinaryKind(k), seed: bikeSeed(k) }); take(x, z, 0.95); return true;
   };
   for (const s of shops) {
-    const k = fraction(s.x * 0.173 + s.z * 0.319), door = fraction(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1, rx = s.nz, rz = -s.nx, at = (r: number, o: number): XZ => [s.x + rx * r + s.nx * o, s.z + rz * r + s.nz * o];
+    // tx/tz points strictly along increasing uv.x in the facade shader (door=0 at -len/2, door=nP-1 at +len/2).
+    const k = fraction(s.x * 0.173 + s.z * 0.319), door = fraction(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1, rx = s.tx ?? -s.nz, rz = s.tz ?? s.nx, at = (r: number, o: number): XZ => [s.x + rx * r + s.nx * o, s.z + rz * r + s.nz * o];
     // The shader counts panes along the wall; the board stands beside the door and the bicycles at the other end.
     if (k < 0.2) { const [x, z] = at(door * (s.len / 2 - 2.1), 0.45); if (free(x, z, s.nx, s.nz, 0.4, 0.4)) { const rot = Math.atan2(s.nx, s.nz) + Math.PI / 2 + (k - 0.1) * 1.4, y = c.groundAt(x, z); chalk.push({ x, y, z, rot }); take(x, z, 0.5); c.addLedge(x - s.nx * 0.45, y, z - s.nz * 0.45, s.nx, s.nz, 0.3, 0.68, 0.95); } }
     if (fraction(k * 13.7) < 0.3) for (const e of [-1, 1]) { const [x, z] = at(door * (s.len / 2 - 0.95) + e * 0.95, 0.38); if (Math.abs(door * (s.len / 2 - 0.95) + e * 0.95) > s.len / 2 - 0.1 || !free(x, z, s.nx, s.nz, 0.32, 0.4)) continue; planters.push({ x, y: c.groundAt(x, z), z, rot: Math.atan2(-s.nx, -s.nz) }); take(x, z, 0.45); c.addLedge(x - s.nx * 0.38, c.groundAt(x, z), z - s.nz * 0.38, s.nx, s.nz, 0.3, 0.68, 2); }
@@ -90,12 +208,19 @@ export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[],
       for (; left < l; left += 13 + fraction(left * 0.77 + ax * 0.13) * 20) {
         const x = ax + dx * left, z = az + dz * left, k = fraction(x * 0.531 + z * 0.273), side = k < 0.5 ? 1 : -1, nx = -dz * side, nz = dx * side, y = c.groundAt(x, z);
         const d = c.ray(x, z, nx, nz, 13, y + 1); if (!(d < 12.5) || d < 1.2) continue; const w = c.nearest(x + nx * (d - 0.3), z + nz * (d - 0.3), 0.8, ['building']); if (!w) continue;
-        const tx = -w.nz, tz = w.nx, n = 1 + Math.floor(fraction(k * 17.3) * 2.6); for (let j = 0; j < n; j++) bike(w.px + w.nx * 0.44 + tx * j * 2, w.pz + w.nz * 0.44 + tz * j * 2, w.nx, w.nz, k + j * 0.29);
+        const tx = -w.nz, tz = w.nx, n = 1 + Math.floor(fraction(k * 17.3) * 2.6);
+        const wallLen = Math.hypot(w.wall.bx - w.wall.ax, w.wall.bz - w.wall.az), midX = (w.wall.ax + w.wall.bx) / 2, midZ = (w.wall.az + w.wall.bz) / 2;
+        for (let j = 0; j < n; j++) {
+          let bx = w.px + w.nx * 0.44 + tx * j * 2, bz = w.pz + w.nz * 0.44 + tz * j * 2;
+          // Nudge away from the exact middle of narrow house fronts where a front door commonly sits.
+          if (wallLen > 3.5 && wallLen < 7) { const along = (bx - midX) * tx + (bz - midZ) * tz; if (Math.abs(along) < 0.85) { const shift = (along >= 0 ? 1 : -1) * (1.15 - Math.abs(along)); bx += tx * shift; bz += tz * shift; } }
+          bike(bx, bz, w.nx, w.nz, k + j * 0.29);
+        }
       }
       left -= l;
     }
   }
-  return { bikes, planters, chalk };
+  return { bikes, planters, chalk, racks };
 }
 
 /** Leads a closed route past the counter of a stall in a wide curve, for whoever skates there. */
@@ -163,9 +288,9 @@ export function placeBystanders(data: Pick<WorldData, 'streets'>, shops: Shop[],
     for (let i = 0, placed = 0; i < 400 && placed < n; i++) { const x = x0 + (x1 - x0) * fraction(i * 0.7548777 + 0.31), z = z0 + (z1 - z0) * fraction(i * 0.5698403 + 0.17); if (!open(x, z, 2.5) || groups.some((g) => Math.hypot(g[0] - x, g[1] - z) < 8.5)) continue; group(x, z, 2 + Math.floor(fraction(i * 0.381) * 2.7), fraction(i * 0.618)); placed++; }
   }
   for (const s of shops) { // window shoppers
-    const k = fraction(s.x * 0.291 + s.z * 0.117); if (k > 0.13) continue; const door = fraction(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1, u = -door * s.len * 0.12, x = s.x + s.nz * u + s.nx * 1.2, z = s.z - s.nx * u + s.nz * 1.2;
+    const k = fraction(s.x * 0.291 + s.z * 0.117); if (k > 0.13) continue; const door = fraction(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1, rx = s.tx ?? -s.nz, rz = s.tz ?? s.nx, u = -door * s.len * 0.12, x = s.x + rx * u + s.nx * 1.2, z = s.z + rz * u + s.nz * 1.2;
     if (!open(x, z, 0.75) || c.ray(x, z, s.nx, s.nz, 5, c.groundAt(x, z) + 1) < 3.4 || groups.some((g) => Math.hypot(g[0] - x, g[1] - z) < 6)) continue; groups.push([x, z]); const yaw = Math.atan2(s.nx, s.nz); stand(x, z, yaw + 0.15);
-    if (k > 0.05) { const px = x + s.nz * 0.62, pz = z - s.nx * 0.62; if (open(px, pz, 0.5)) stand(px, pz, yaw + 0.5); }
+    if (k > 0.05) { const px = x + rx * 0.62, pz = z + rz * 0.62; if (open(px, pz, 0.5)) stand(px, pz, yaw + 0.5); }
   }
   for (const s of data.streets) { // on the quay, looking at the ice
     if (s.kind === 'water') continue; let left = 12;
