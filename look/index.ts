@@ -18,7 +18,7 @@ import { createFleet as fleet, createFestoons, createSmoke, type Boat } from './
 import { Windows } from './src/windows';
 import { createShopfronts as shopfronts, openShops, type Shop } from './src/shops';
 import { createInstanced, type Placement } from './src/props';
-import { bakeCity, type LightSource, type CityInput } from './src/city-light';
+import { addCityChunk, bakeCity, type LightSource, type CityInput } from './src/city-light';
 
 export { addSnowCap, shared, QUALITY, type Quality, type QualityName, type TimeOfDay, type Character };
 /** Leest de vooraf gebouwde lichamen (game/tools/bodies.mjs), vóór createCharacter en createPeople. */
@@ -53,6 +53,8 @@ export interface Look {
   setShore: Ice['setShore'];
   /** Rekent één keer het licht van alle lantaarns en etalages uit, en de afstand tot de gevels. */
   setCity(input: Omit<CityInput, 'iceY'>): void;
+  /** Stempelt extra lantaarns, sneeuw- en bestratingsvlakken van een bijgeladen vak in de bestaande kaarten. */
+  addCityChunk(snow: THREE.BufferGeometry[], pave: THREE.BufferGeometry[], sources: LightSource[]): void;
   /**
    * Geeft de ramen (`window-lit`) in dit object een kamer achter het glas, en zoekt welke etalages en lage ramen licht op straat werpen.
    * Ook voor gewone gevels. groundAt = hoogte van het maaiveld.
@@ -125,7 +127,9 @@ export function createLook(ctx: LookContext): Look {
     },
     setIndoor: (o) => { inside = o !== null; mood.atmosphere.setIndoor(o); }, setTime: (n, s) => mood.setTime(n, s), setQuality: (q) => mood.setQuality(q), setSnowfall: (a) => mood.snowfall.setAmount(a),
     dress: (o, g) => { applyPhotoDetail(o); return windows.dress(o, g, wall); },
-    setCity: (o) => bakeCity(ctx.renderer, mood.quality, { ...o, iceY }), pace: (real) => mood.pace(real),
+    setCity: (o) => bakeCity(ctx.renderer, mood.quality, { ...o, iceY }),
+    addCityChunk: (snow, pave, sources) => addCityChunk(ctx.renderer, snow, pave, sources),
+    pace: (real) => mood.pace(real),
     setShore: (p) => ice.setShore(p), skipReflection: (o) => ice.skip(o), get quality() { return mood.quality; },
   };
 }

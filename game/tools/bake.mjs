@@ -1,5 +1,6 @@
-// Turns the map data (data/out, see docs/ARCHITECTURE.md) into one compact file set the game loads:
-// public/world/world.json (index + collision data) and public/world/world.bin (geometry).
+// Turns the map data (data/out, see docs/ARCHITECTURE.md) into compact files the game loads:
+// public/world/world.json (index + collision data), public/world/world-core.bin (terrain + ice),
+// and public/world/chunks/c_<gx>_<gz>.bin (spatial geometry chunks).
 // Usage: node tools/bake.mjs [input folder]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -764,40 +765,96 @@ const routes = [];
 
 // ---------------------------------------------------------------- write
 const SCALE = 200; // geometry is kept to 5 mm
+const CHUNK = 600; // spatial streaming chunk size in metres
 const allLamps = [...new Map(read('lamps', []).map((l) => [`${l.x},${l.z},${l.kind}`, l])).values()]; // some are listed twice
+const chunksDir = path.join(output, 'chunks');
 fs.mkdirSync(output, { recursive: true });
-const chunks = []; let offset = 0;
-// `how` = [stride, scale] for the sections that are packed; load.ts reads the list from world.json.
-const packed = [];
-const put = (arr, how) => {
-  const o = offset;
-  let b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength);
-  if (how) { const [stride, scale = 0] = how; b = pack(arr, stride, scale); packed.push([o, arr.length, arr.BYTES_PER_ELEMENT, stride, scale]); }
-  chunks.push(b); offset += b.length;
-  const pad = (4 - (offset % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); offset += pad; }
-  return [o, arr.length];
+fs.rmSync(chunksDir, { recursive: true, force: true });
+fs.mkdirSync(chunksDir, { recursive: true });
+fs.rmSync(path.join(output, 'world.bin'), { force: true });
+
+const makeWriter = () => {
+  const parts = [], packed = []; let offset = 0;
+  // `how` = [stride, scale] for the sections that are packed; load.ts reads the list from world.json.
+  const put = (arr, how) => {
+    const o = offset;
+    let b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength);
+    if (how) { const [stride, scale = 0] = how; b = pack(arr, stride, scale); packed.push([o, arr.length, arr.BYTES_PER_ELEMENT, stride, scale]); }
+    parts.push(b); offset += b.length;
+    const pad = (4 - (offset % 4)) % 4; if (pad) { parts.push(Buffer.alloc(pad)); offset += pad; }
+    return [o, arr.length];
+  };
+  return { put, packed, get offset() { return offset; }, zip: () => gzipSync(Buffer.concat(parts), { level: 9 }) };
 };
-const meshes = [], stats = {};
-for (const m of layers.values()) {
-  if (!m.idx.length) continue;
+
+const writeMesh = (w, m) => {
   const n = m.pos.length / 3, e = { layer: m.layer, tile: m.tile };
   if (m.deck !== undefined) e.deck = m.deck;
-  e.position = put(Float32Array.from(m.pos), [3, SCALE]);
-  e.normal = put(Int8Array.from(m.nor, (v) => Math.round(v * 127)));
-  if (!['snow', 'road', 'pave', 'ice'].includes(m.layer)) e.uv = put(Float32Array.from(m.uv), [2, SCALE]); // others use x,z
-  if (m.col.length) { e.color = put(Uint8Array.from(m.col)); e.aSeed = put(Float32Array.from(m.seed), [1, SCALE]); e.aTop = put(Float32Array.from(m.top), [1, SCALE]); e.aLen = put(Float32Array.from(m.width), [1, SCALE]); }
-  e.index = put(n > 65535 ? Uint32Array.from(m.idx) : Uint16Array.from(m.idx), [1]); e.wide = n > 65535;
+  e.position = w.put(Float32Array.from(m.pos), [3, SCALE]);
+  e.normal = w.put(Int8Array.from(m.nor, (v) => Math.round(v * 127)));
+  if (!['snow', 'road', 'pave', 'ice'].includes(m.layer)) e.uv = w.put(Float32Array.from(m.uv), [2, SCALE]); // others use x,z
+  if (m.col.length) { e.color = w.put(Uint8Array.from(m.col)); e.aSeed = w.put(Float32Array.from(m.seed), [1, SCALE]); e.aTop = w.put(Float32Array.from(m.top), [1, SCALE]); e.aLen = w.put(Float32Array.from(m.width), [1, SCALE]); }
+  e.index = w.put(n > 65535 ? Uint32Array.from(m.idx) : Uint16Array.from(m.idx), [1]); e.wide = n > 65535;
   if (m.ranges.length) e.ranges = m.ranges.flat();
-  meshes.push(e); stats[m.layer] = (stats[m.layer] ?? 0) + m.idx.length / 3;
+  return e;
+};
+
+const core = makeWriter(), meshes = [], stats = {}, chunkGroups = new Map();
+for (const m of layers.values()) {
+  if (!m.idx.length) continue;
+  stats[m.layer] = (stats[m.layer] ?? 0) + m.idx.length / 3;
+  if (m.layer === 'ice') {
+    meshes.push(writeMesh(core, m));
+    continue;
+  }
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < m.pos.length; i += 3) {
+    const x = m.pos[i], z = m.pos[i + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  const meshCx = (minX + maxX) / 2, meshCz = (minZ + maxZ) / 2;
+  const gx = Math.floor(meshCx / CHUNK), gz = Math.floor(meshCz / CHUNK), id = `c_${gx}_${gz}`;
+  let group = chunkGroups.get(id);
+  if (!group) chunkGroups.set(id, group = { id, gx, gz, minX, maxX, minZ, maxZ, meshes: [] });
+  else {
+    if (minX < group.minX) group.minX = minX; if (maxX > group.maxX) group.maxX = maxX;
+    if (minZ < group.minZ) group.minZ = minZ; if (maxZ > group.maxZ) group.maxZ = maxZ;
+  }
+  group.meshes.push(m);
 }
-const terrain = put(heights, [1]);
-const zipped = gzipSync(Buffer.concat(chunks), { level: 9 });
-fs.writeFileSync(path.join(output, 'world.bin'), zipped);
+const terrain = core.put(heights, [1]);
+const coreZipped = core.zip();
+fs.writeFileSync(path.join(output, 'world-core.bin'), coreZipped);
+
+const chunkMetas = [];
+let rawTotal = core.offset;
+const sortedGroups = [...chunkGroups.values()].sort((a, b) => a.gx - b.gx || a.gz - b.gz);
+for (const group of sortedGroups) {
+  const cx = Math.round(((group.minX + group.maxX) / 2) * 100) / 100;
+  const cz = Math.round(((group.minZ + group.maxZ) / 2) * 100) / 100;
+  let r2 = 0;
+  const cw = makeWriter(), chunkMeshes = [];
+  for (const m of group.meshes) {
+    for (let i = 0; i < m.pos.length; i += 3) {
+      const dx = m.pos[i] - cx, dz = m.pos[i + 2] - cz, d2 = dx * dx + dz * dz;
+      if (d2 > r2) r2 = d2;
+    }
+    chunkMeshes.push(writeMesh(cw, m));
+  }
+  const radius = Math.ceil(Math.sqrt(r2) * 100) / 100;
+  const chunkZipped = cw.zip();
+  const file = `chunks/${group.id}.bin`;
+  fs.writeFileSync(path.join(output, file), chunkZipped);
+  rawTotal += cw.offset;
+  chunkMetas.push({ id: group.id, file, cx, cz, radius, bytes: chunkZipped.length, packed: cw.packed, meshes: chunkMeshes });
+}
+
 const r2 = (a) => a.map((v) => Math.round(v * 100) / 100);
 const ringOut = (p) => ({ outer: p.outer.map(r2), holes: (p.holes ?? []).map((h) => h.map(r2)) });
 fs.writeFileSync(path.join(output, 'world.json'), JSON.stringify({
   placeholder: !!manifest.placeholder, bounds: { minX: X0, minZ: Z0, maxX: X1, maxZ: Z1 }, iceY, terrain: { at: terrain, nx, nz, cell: G },
-  packed, meshes, water: polygonsOf(wet).map(ringOut),
+  packed: core.packed, coreBytes: coreZipped.length, meshes, chunks: chunkMetas, water: polygonsOf(wet).map(ringOut),
   decks: decks.map((d) => ({ id: d.id, name: d.name, y: d.y, under: d.under, slope: { a: d.a, u: d.u, t0: d.t0, t1: d.t1, ends: d.ends, zone: d.zone }, low: d.low, klun: !!d.klun, ...ringOut(d) })),
   barriers: barriers.flatMap(r2), mist: mist.map((r) => r.flatMap(r2)),
   ramps, signs, blocks: blocks.flatMap(r2), limits: limits.flatMap(r2),
@@ -809,4 +866,8 @@ fs.writeFileSync(path.join(output, 'world.json'), JSON.stringify({
   streets: read('streets', []), obstacles, routes: routes.map((r) => r.flatMap(r2)), sources: manifest.sources ?? [],
 }));
 for (const w of warnings) console.warn('let op:', w);
-console.log('driehoeken', stats, `| gebouwen ${buildings.length} (${fromTiles} uit 3D-tegels) | world.bin ${(offset / 1e6).toFixed(1)} MB, ingepakt ${(zipped.length / 1e6).toFixed(1)} MB`);
+const chunkSizes = chunkMetas.map((c) => c.bytes).sort((a, b) => a - b);
+const chunkTotal = chunkSizes.reduce((s, b) => s + b, 0);
+const chunkMin = chunkSizes[0] ?? 0, chunkMax = chunkSizes[chunkSizes.length - 1] ?? 0;
+const chunkMed = chunkSizes.length ? chunkSizes[Math.floor(chunkSizes.length / 2)] : 0;
+console.log('driehoeken', stats, `| gebouwen ${buildings.length} (${fromTiles} uit 3D-tegels) | ruw ${(rawTotal / 1e6).toFixed(1)} MB | world-core.bin ${(coreZipped.length / 1024).toFixed(1)} KB | ${chunkMetas.length} chunks (min ${(chunkMin / 1024).toFixed(1)} KB, med ${(chunkMed / 1024).toFixed(1)} KB, max ${(chunkMax / 1024).toFixed(1)} KB, totaal ${(chunkTotal / 1e6).toFixed(2)} MB)`);

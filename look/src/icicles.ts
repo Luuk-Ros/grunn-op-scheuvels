@@ -14,9 +14,13 @@ function cluster(): THREE.BufferGeometry {
   return mergeGeometries(parts)!;
 }
 
+let sharedGeometry: THREE.BufferGeometry | undefined;
+let sharedMaterial: THREE.MeshStandardMaterial | undefined;
+
 export function icicles(walls: THREE.Mesh[], quality: Quality) {
   const object = new THREE.Group(); object.name = 'ijspegels';
-  const geometry = cluster(), material = new THREE.MeshStandardMaterial({ color: 0xcfe2f4, emissive: 0x1c2836, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.78 });
+  const geometry = (sharedGeometry ??= cluster());
+  const material = (sharedMaterial ??= new THREE.MeshStandardMaterial({ color: 0xcfe2f4, emissive: 0x1c2836, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.78 }));
   const tiles: THREE.InstancedMesh[] = [], m = new THREE.Matrix4(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
   for (const wall of walls) {
     const g = wall.geometry, pos = g.getAttribute('position'), uv = g.getAttribute('uv'), top = g.getAttribute('aTop'), seed = g.getAttribute('aSeed'), idx = g.index;
@@ -55,5 +59,6 @@ export function icicles(walls: THREE.Mesh[], quality: Quality) {
     object,
     update(_dt: number, focus: THREE.Vector3) { const far = q.name === 'low' ? 0 : q.name === 'medium' ? 25 : 45; for (const t of tiles) { const s = t.boundingSphere!; t.visible = far > 0 && s.center.distanceTo(focus) - s.radius < far; } },
     setQuality(n: Quality) { q = n; },
+    dispose() { for (const t of tiles) { object.remove(t); t.dispose(); } tiles.length = 0; },
   };
 }
