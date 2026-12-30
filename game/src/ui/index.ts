@@ -44,6 +44,8 @@ const repoLink = `<a class="github" href="${REPO}" target="_blank" rel="noopener
 /** The page with everything that changed; refresh() adds the language. */
 const UPDATES = 'https://updates.grunn.cc/';
 const updatesLink = `<a class="github updates" href="${UPDATES}" target="_blank" rel="noopener">${icons.news}<span data-t="updates"></span></a>`;
+/** The game on Instagram: only the icon where there is little room. */
+const instaLink = `<a class="github insta" href="https://www.instagram.com/grunnopscheuvels/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">${icons.camera}<span>Instagram</span></a>`;
 /** The stories as a list, each going straight to its board. */
 const storyList = `<div class="verhalen" role="group" data-l="storyHint">${stories.map((s) => `<button type="button" class="luister" data-story="${s.id}"><i></i><span><b></b><small></small></span></button>`).join('')}</div>`;
 /** What is new in the game: an oversized stamp on the start screen, postmarked as soon as the city is there. For other news change this, the news words and plekken/fiets.webp. */
@@ -80,7 +82,7 @@ export class UI {
   constructor(direct: boolean, tests: boolean) {
     this.root.innerHTML = `
 <section id="start"><div class="binnen">
-  <div class="top"><button class="rond" id="andere-taal" data-l="otherLanguage"></button>${updatesLink}${repoLink}</div>
+  <div class="top"><button class="rond" id="andere-taal" data-l="otherLanguage"></button>${updatesLink}${repoLink}${instaLink}</div>
   <div class="tekst">${logo()}<p class="intro" data-t="tagline"></p><p class="intro leer"><i>${icons.listen}</i><span data-t="learn"></span></p></div>
   <button class="knop goud" id="begin"><span></span><small></small></button><div class="zoekplek"></div>${persons}${news}
   <div class="postzegels" role="group" data-l="spots">${spots.map((s) => `<button class="zegel" data-id="${s.id}"><span class="papier"><img alt="" src="${stamps[`./plekken/${s.id}.webp`] ?? ''}"><b></b></span><svg class="stempel" viewBox="0 0 100 60" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="16"/><path d="M58 18q6-5 12 0t12 0 12 0M58 27q6-5 12 0t12 0 12 0M58 36q6-5 12 0t12 0 12 0M58 45q6-5 12 0t12 0 12 0"/><text x="30" y="34">GRUNN</text></svg></button>`).join('')}</div>
@@ -95,7 +97,7 @@ export class UI {
 <p id="bronnen"><span class="lang">${credits} · <span data-t="cityCredit"></span></span><span class="kort">© <a href="https://docs.3dbag.nl/en/copyright/" target="_blank" rel="noopener">3DBAG</a> · Gemeente Groningen (CC BY 4.0)</span></p>
 <section id="menu" role="dialog" aria-modal="true" data-l="menu" hidden><div class="paneel" tabindex="-1">
   <div class="kop">${logo()}</div><button class="rond" data-do="close" data-l="close">${icons.close}</button>
-  <nav class="tabs">${TABS.map(([id, label, i]) => `<button type="button" data-tab="${id}">${icons[i]}<span data-t="${label}"></span></button>`).join('')}</nav><div class="links">${updatesLink}${repoLink}</div>
+  <nav class="tabs">${TABS.map(([id, label, i]) => `<button type="button" data-tab="${id}">${icons[i]}<span data-t="${label}"></span></button>`).join('')}</nav><div class="links">${updatesLink}${repoLink}${instaLink}</div>
   <div class="vak">
   <div class="blok" data-blok="spel"><button class="knop goud" data-do="close" data-t="back"></button>
     <div class="tegels"><button type="button" data-do="map">${icons.map}<b data-t="map"></b><small data-t="mapSub"></small></button><button type="button" data-do="house">${icons.search}<b data-t="houseTile"></b><small data-t="houseSub"></small></button></div>
