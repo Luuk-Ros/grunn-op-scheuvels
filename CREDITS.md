@@ -43,6 +43,10 @@ Along the Oude Winschoterdiep the reference photos on Wikimedia Commons were by 
 (CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain). The curved footbridge at the stadium was drawn after looking at
 press photos of its placing (OOG Groningen, June 2020).
 
+Around the Oosterhaven the reference photos on Wikimedia Commons were by Wutsje (CC BY-SA), Kris Roderburg for the
+Rijksdienst voor het Cultureel Erfgoed (CC BY-SA 4.0), Elvesham (CC BY-SA 4.0) and JoeyT (public domain). The Graansilo
+follows photos supplied by a contributor. None of them is in this repository or used as a texture.
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary
