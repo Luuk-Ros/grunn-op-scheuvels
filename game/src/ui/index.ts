@@ -42,7 +42,7 @@ const spotName = (s: Spot) => (language() === 'en' && s.nameEn ? s.nameEn : s.na
 const REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels';
 const repoLink = `<a class="github" href="${REPO}" target="_blank" rel="noopener">${icons.code}<span data-t="buildAlong"></span></a>`;
 /** The page with everything that changed; refresh() adds the language. */
-const UPDATES = 'https://luuk-ros.github.io/grunn-op-scheuvels/';
+const UPDATES = 'https://updates.grunn.cc/';
 const updatesLink = `<a class="github updates" href="${UPDATES}" target="_blank" rel="noopener">${icons.news}<span data-t="updates"></span></a>`;
 /** The stories as a list, each going straight to its board. */
 const storyList = `<div class="verhalen" role="group" data-l="storyHint">${stories.map((s) => `<button type="button" class="luister" data-story="${s.id}"><i></i><span><b></b><small></small></span></button>`).join('')}</div>`;
