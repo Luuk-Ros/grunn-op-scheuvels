@@ -35,6 +35,11 @@ in the repo or in the game.
 
 The Stadsschouwburg follows photos on Wikimedia Commons by Wutsje (CC BY-SA 4.0), Piet Kramer (public domain) and the Rijksdienst
 voor het Cultureel Erfgoed (CC BY-SA 4.0).
+De Oosterpoort follows photos on Wikimedia Commons by Wutsje, Bouwe Brouwer and Rickazio (CC BY-SA 3.0) and photos supplied by a
+contributor. None of them is in this repository or used as a texture.
+Along the Oude Winschoterdiep the reference photos on Wikimedia Commons were by Wutsje, Kevster and Rickazio (CC BY-SA 3.0), Hardscarf (CC BY-SA 4.0), Sjaak Kempe
+(CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain). The curved footbridge at the stadium was drawn after looking at
+press photos of its placing (OOG Groningen, June 2020).
 
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
