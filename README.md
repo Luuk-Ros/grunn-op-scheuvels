@@ -6,6 +6,8 @@
 
 ### ▶ [Play it: scheuvels.grunn.cc](https://scheuvels.grunn.cc)
 
+**[What's new?](https://luuk-ros.github.io/grunn-op-scheuvels/en/)**
+
 ![Scenes from the game](docs/beeld/trailer.webp)
 
 The city is built from Dutch open map data, with landmarks and bridges recreated by hand in code: the Martinitoren,
