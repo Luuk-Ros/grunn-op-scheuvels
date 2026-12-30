@@ -110,6 +110,23 @@ export class BikeFleet {
     return best;
   }
 
+  /** A free place to stand beside the ordinary bicycle closest to a point, looking at it, within reach of it and with room to ride off. */
+  standBeside(x: number, z: number): { x: number; z: number; heading: number } | null {
+    const byDistance = this.entries.filter((e) => !e.taken && (e.spot.kind === 'omafiets' || e.spot.kind === 'stadsfiets'))
+      .map((e) => ({ e, d: Math.hypot(e.spot.x - x, e.spot.z - z) })).sort((a, b) => a.d - b.d).slice(0, 40);
+    for (const { e: { spot: s } } of byDistance) for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8, px = s.x + Math.cos(a) * 1.7, pz = s.z + Math.sin(a) * 1.7, f = this.collision.floor(px, pz, 50);
+      if (f.kind === 'ice' || Math.abs(f.y - s.y) > 0.3 || !this.collision.free(px, pz, f.y, 0.6)) continue;
+      // Getting on turns the player along the bicycle, whichever way is closest: that way must be open.
+      const look = Math.atan2(px - s.x, pz - s.z);
+      for (const e of [1, -1]) {
+        const dx = Math.cos(s.rot) * e, dz = -Math.sin(s.rot) * e, off = Math.atan2(-dx, -dz) - look, turn = Math.atan2(Math.sin(off), Math.cos(off));
+        if (Math.abs(turn) < 1.75 && [1, 2, 3, 4, 5, 6, 7, 8].every((d) => this.collision.free(px + dx * d, pz + dz * d, f.y, 0.5))) return { x: px, z: pz, heading: look + turn * 0.4 };
+      }
+    }
+    return null;
+  }
+
   mount(entry: BikeEntry, player: Player): boolean {
     if (entry.taken || this.active) return false;
     this.collision.removeWalls(entry.walls);

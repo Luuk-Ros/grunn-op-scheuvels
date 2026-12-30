@@ -29,6 +29,7 @@ import { UI, arrive, isTouch, spots } from './ui';
 import { crashedBefore, freeCanvases } from './memory';
 import { Collision } from './world/collision';
 import { geometryOf, loadBodies, loadWorld } from './world/load';
+import { WorldStreamer } from './world/stream';
 import type { Seen } from './camera';
 
 const STEP = 1 / 60;
@@ -132,22 +133,32 @@ async function start(ui: UI) {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < 1.2;
   });
-  const shops = (module.openShops?.(walls, streetInFront(data)) ?? []).filter((s) => !behind(s.x, s.z)); await breathe();
+  const streetFn = streetInFront(data);
+  const coreShops = (module.openShops?.(walls, streetFn) ?? []).filter((s) => !behind(s.x, s.z)); await breathe();
   // The ridge of snow at the edge of the city would bury a name board.
   const inTown = <T extends { x: number; z: number }>(l: T[]) => l.filter((s) => collision.inArea(s.x, s.z) || !collision.nearest(s.x, s.z, 6, ['end']));
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
-  const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placed.flatMap((l) => l.stands ?? []), ...placeBystanders(data, shops, collision)]; await breathe();
-  const bikes = new BikeFleet(street.bikes, collision);
-  // Rooms behind the lit windows, and their light on the street.
+  // Rooms behind the lit windows of landmarks and any non-chunked walls, and their light on the street.
   for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls, ...hout, piers]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
   look.setCity?.({
     bounds: data.bounds, buildings: data.buildings.flatMap((b) => b.solid?.flat() ?? b.r), ground: { heights: world.heights, nx: data.terrain.nx, nz: data.terrain.nz, cell: data.terrain.cell }, snow: snowGround, pave: paveGround,
     sources: [...lamps.map((l) => ({ x: l.x, y: l.y + (l.head ?? 3.62), z: l.z, power: 3.2, reach: 20 })), ...glow],
   });
+  const streamer = new WorldStreamer({
+    data, scene, look, module, collision, noMesh, hiddenDecks, distant, ground,
+    extraMaterials: extra, streetFn, behind, inTown, quality, view: VIEW,
+  });
+  const spawnX = query.has('x') ? Number(query.get('x')) : spots[0].at[0];
+  const spawnZ = query.has('z') ? Number(query.get('z')) : spots[0].at[1];
+  const chunkShops = await streamer.ensureAt(spawnX, spawnZ, (f) => progress('city')(0.05 + f * 0.55));
+  const shops = [...coreShops, ...chunkShops];
+  const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placed.flatMap((l) => l.stands ?? []), ...placeBystanders(data, shops, collision)]; await breathe();
+  const bikes = new BikeFleet(street.bikes, collision);
   const paths = placeWalkers(data, collision, crowding); await breathe();
   const props: Prop[] = [], people = await bodies; if (people) module.loadBodies?.(people.list, people.data);
+  const coreShopfronts = data.chunks ? onLevelGround(inTown(coreShops), collision) : onLevelGround(inTown(shops), collision);
   let streetProps: (Prop & { setBike?(index: number, spot: (typeof street.bikes)[number] | null): void }) | undefined;
-  for (const [i, make] of [() => module.createTrees?.(trees), () => module.createLamps?.(lamps), () => buildLanterns(lights.arms, lights.cables), () => module.createBoats?.(boats), () => module.createFestoons?.(festoons.strings), () => module.createSmoke?.(placeSmoke(data, hidden)), () => module.createShopfronts?.(onLevelGround(inTown(shops), collision), street.chalk), () => (streetProps = module.createStreetProps?.(street.bikes, street.planters, street.racks)), () => module.createStalls?.(snacks.stalls), () => module.createIcicles?.(walls), () => module.createGables?.(walls, look.materials.wall!, streetInFront(data)), () => module.createZopie?.(snacks.zopie), () => module.createPeople?.(paths, stands)].entries()) { progress('city')(0.6 + i * 0.04); await breathe(); const p = make(); if (p) props.push(p); }
+  for (const [i, make] of [() => module.createTrees?.(trees), () => module.createLamps?.(lamps), () => buildLanterns(lights.arms, lights.cables), () => module.createBoats?.(boats), () => module.createFestoons?.(festoons.strings), () => module.createSmoke?.(placeSmoke(data, hidden)), () => module.createShopfronts?.(coreShopfronts, street.chalk), () => (streetProps = module.createStreetProps?.(street.bikes, street.planters, street.racks)), () => module.createStalls?.(snacks.stalls), () => module.createIcicles?.(walls), () => module.createGables?.(walls, look.materials.wall!, streetFn), () => module.createZopie?.(snacks.zopie), () => module.createPeople?.(paths, stands)].entries()) { progress('city')(0.6 + i * 0.04); await breathe(); const p = make(); if (p) props.push(p); }
   if (streetProps?.setBike) bikes.setOnChange((id, spot) => streetProps!.setBike!(id, spot));
   props.push(boards); look.skipReflection?.(boards.object);
   { const p = buildOutside(module.shared); props.push(p); look.skipReflection?.(p.object); }
@@ -278,6 +289,7 @@ async function start(ui: UI) {
     if (player.state.braking && !inside) look.tracks?.spray?.(shown, drift.set(player.vel.x, 0, player.vel.y), Math.min(1, player.speed / 8));
     if (!inside) for (const d of distant) d.object.visible = Math.hypot(d.center.x - shown.x, d.center.z - shown.z) < d.reach;
     if (!inside) for (const p of props) p.update?.(dt, shown);
+    streamer.update(dt, shown, Boolean(inside));
     look.update(dt, elapsed, shown);
     plate.update(elapsed); ui.update(dt, shown.x, shown.z);
     if (ui.view !== 'start') sound.update(dt, { ...pState, bikeKind: player.bikeKind ?? undefined, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: home ? { hall: inside as Hall | 'kroeg', cheer: home.it!.cheer } : undefined });
@@ -294,7 +306,7 @@ async function start(ui: UI) {
         if (target !== level) {
           level = target; slow = 0; warm = 3;
           const people = await loadBodies(steps[target]); if (people) module.loadBodies?.(people.list, people.data);
-          look.setQuality?.(steps[target]); renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.25, 1][target])); resize();
+          look.setQuality?.(steps[target]); streamer.setQuality(steps[target]); renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.25, 1][target])); resize();
           frame(0); await look.prepare?.([]); draw(0);
         }
         target = pendingLevel;
@@ -304,7 +316,7 @@ async function start(ui: UI) {
       busy = false;
     }
   };
-  const moved = () => { moveGen++; before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); };
+  const moved = () => { moveGen++; before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); streamer.update(0, player.pos, houses.some((h) => Boolean(h.it?.hall))); };
   ui.ready({
     data, player, collision, input, map, moved,
     setTime: (name, seconds) => look.setTime?.(name, seconds),
@@ -317,13 +329,14 @@ async function start(ui: UI) {
     },
     begin: () => { glide.t = 0; glide.from.copy(camera.position); glide.turn.copy(camera.quaternion); glide.fov = camera.fov; follow.snap(player); },
     plate: (number, at) => plate.show(number, at),
+    bikeSpot: () => bikes.standBeside(352, -236), // on or near the Grote Markt
   });
   ui.addSound({ on: sound.enabled, toggle: () => sound.toggle() });
   if (ui.view === 'start') ui.put(ui.spot);
   before.copy(player.pos); frame(0); draw(0);
 
   // Used by tools/drive.mjs: steps the game without the clock.
-  Object.assign(window, { spel: { character, bikes, riddenBike, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum: () => openHouse(museum), openPub: () => openHouse(pub), get museum() { return museum.it; }, get pub() { return pub.it; } } });
+  Object.assign(window, { spel: { character, streamer, bikes, riddenBike, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum: () => openHouse(museum), openPub: () => openHouse(pub), get museum() { return museum.it; }, get pub() { return pub.it; } } });
   if (tests) return ui.reveal();
   await look.prepare?.(scene.children.filter((o) => !props.some((p) => p.object === o) && o !== character.object), progress('card'));
 

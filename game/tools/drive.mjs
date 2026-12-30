@@ -35,6 +35,23 @@ await run(() => {
 
 const s0 = await run(() => ({ x: spel.player.pos.x, z: spel.player.pos.z, mode: spel.player.mode, y: spel.player.pos.y }));
 check('start op het ijs', s0.mode === 'skate' && Math.abs(s0.y - await run(() => spel.data.iceY)) < 0.01, JSON.stringify(s0));
+const streamInit = await run(() => spel.streamer.stats());
+check('wereld laadt in delen',
+  streamInit.totalChunks >= 10 && streamInit.loadedChunks > 0 && streamInit.loadedChunks < streamInit.totalChunks * 0.75 && streamInit.initialBytes < streamInit.totalBytes * 0.75,
+  `${streamInit.loadedChunks}/${streamInit.totalChunks} chunks, ${(streamInit.initialBytes / 1e6).toFixed(2)}/${(streamInit.totalBytes / 1e6).toFixed(2)} MB initieel`);
+const streamMove = await run(async () => {
+  const { player: p, streamer, frame, renderer } = spel;
+  const startStats = streamer.stats();
+  p.place(1980, 1174, 0, 12); frame(0); streamer.update(0, p.pos, false); await streamer.waitIdle();
+  const atEuro = streamer.stats(), geoEuro = renderer.info.memory.geometries;
+  p.place(360, -180, 0, 12); frame(0); streamer.update(0, p.pos, false); await streamer.waitIdle();
+  const atGM = streamer.stats(), geoGM = renderer.info.memory.geometries;
+  p.placeOnIce(-207, 18, 0); frame(0); streamer.update(0, p.pos, false); await streamer.waitIdle();
+  return { startChunks: startStats.loadedChunks, euroChunks: atEuro.loadedChunks, gmChunks: atGM.loadedChunks, total: atEuro.totalChunks, geoEuro, geoGM };
+});
+check('tegels laden en opruimen bij verplaatsen',
+  streamMove.euroChunks > 0 && streamMove.euroChunks < streamMove.total && streamMove.gmChunks > 0 && streamMove.gmChunks < streamMove.total,
+  `euro=${streamMove.euroChunks}/${streamMove.total} (${streamMove.geoEuro} geo), gm=${streamMove.gmChunks}/${streamMove.total} (${streamMove.geoGM} geo)`);
 await shot('1-start');
 const v = await run(() => go(6, { forward: true })); check('snelheid opbouwen', v.speed > 5.5, `${(v.speed * 3.6).toFixed(0)} km/u`);
 const glide = await run(() => go(3, {})); check('uitglijden zonder te trappen', glide.speed > v.speed * 0.6 && glide.speed < v.speed, `${(glide.speed * 3.6).toFixed(0)} km/u`);
@@ -205,13 +222,14 @@ const menu = await page.evaluate(() => {
   const { ui } = spel, q = (x) => document.querySelector(x), was = ui.view, bad = [];
   if (document.documentElement.lang !== 'nl') bad.push('niet Nederlands');
   ui.show('menu');
-  for (const b of document.querySelectorAll('#menu [data-tab]')) { b.click(); const open = [...document.querySelectorAll('#menu [data-blok]')].filter((e) => !e.hidden); if (open.length !== 1 || open[0].dataset.blok !== b.dataset.tab) bad.push(b.dataset.tab); if (!q('#menu .github').offsetWidth) bad.push('geen GitHub'); }
+  for (const b of document.querySelectorAll('#menu [data-tab]')) { b.click(); const open = [...document.querySelectorAll('#menu [data-blok]')].filter((e) => !e.hidden); if (open.length !== 1 || open[0].dataset.blok !== b.dataset.tab) bad.push(b.dataset.tab); if (!q('#menu .github:not(.updates)').offsetWidth) bad.push('geen GitHub'); if (!q('#menu .updates').offsetWidth) bad.push('geen Updates'); }
   q('#menu [data-tab=spel]').click(); q('#menu [data-do=house]').click(); if (ui.view !== 'kaart' || document.activeElement !== q('#kaart input')) bad.push('vind je huis');
-  ui.show('start'); if (!q('#start .github').offsetWidth) bad.push('geen GitHub op start'); ui.show(was); return bad;
+  ui.show('start'); if (!q('#start .github:not(.updates)').offsetWidth) bad.push('geen GitHub op start'); if (!q('#start .updates').offsetWidth) bad.push('geen Updates op start'); ui.show(was); return bad;
 });
 check('menu en taal', !menu.length, menu.join(', ') || 'geen fouten');
 
 // Every street light stands on something or hangs from a wall that is really drawn, and no landmark starts above the ground.
+await run(() => spel.streamer.loadAll());
 const loose = await run(() => {
   const { lights, trees, scene, camera, collision: c, landmarks } = spel, V = camera.position.constructor, out = [];
   for (const p of lights.posts) if (Math.abs(c.floor(p.x, p.z, p.y + 0.1).y - p.y) > 0.15 || c.inBuilding(p.x, p.z, p.y)) out.push(`mast ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
@@ -425,6 +443,11 @@ const bikeCheck = await run(() => {
 check('fietsen: soorten, rekken en Euroborg-fiets',
   bikeCheck.counts.omafiets > 200 && bikeCheck.counts.stadsfiets > 50 && bikeCheck.counts.bakfiets >= 2 && bikeCheck.counts.fatbike >= 4 && bikeCheck.racks >= 6 && bikeCheck.euroExit.length >= 1,
   `${JSON.stringify(bikeCheck.counts)}, rekken: ${bikeCheck.racks}, Euroborg: ${bikeCheck.euroExit.join(' ')}`);
+// The news on the start screen puts the player next to a bicycle, and E gets on it.
+await run(() => { spel.player.placeOnIce(-205, 60, 0); spel.ui.show('start'); document.querySelector('#nieuws').click(); });
+await page.waitForTimeout(400);
+const news = await run(() => { const { ui, player: p, input, frame, bikes } = spel; frame(1 / 60); const near = p.offer === 'bike', at = [p.pos.x, p.pos.z].map(Math.round); input.press('KeyE'); frame(1 / 60); const on = p.mode === 'bike'; for (let i = 0; i < 90; i++) p.step(1 / 60, { ...idle, forward: true }); const rode = p.speed; input.press('KeyE'); frame(1 / 60); return { view: ui.view, near, at, on, rode, off: !bikes.activeBike }; });
+check('fietsen: aankondiging op het startscherm', news.view === 'spel' && news.near && news.on && news.rode > 2 && news.off, JSON.stringify(news));
 check('fietsen: winkeldeuren vrij', bikeCheck.shopBikes > 50 && bikeCheck.blockingDoor <= bikeCheck.shopBikes * 0.05, `${bikeCheck.blockingDoor} van ${bikeCheck.shopBikes} voor deur`);
 check('fietsen: opstappen, rijden, afstappen en teleport', bikeCheck.nearBefore && bikeCheck.mounted && bikeCheck.maxSpd > 9.5 && bikeCheck.dismounted && bikeCheck.mounted2 && bikeCheck.safeTeleport,
   `max ${(bikeCheck.maxSpd * 3.6).toFixed(0)} km/u, near=${bikeCheck.nearBefore} mount=${bikeCheck.mounted} dismount=${bikeCheck.dismounted} tp=${bikeCheck.safeTeleport}`);

@@ -109,7 +109,9 @@ function shopAtlas() {
   atlas = new THREE.CanvasTexture(cv); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 8; return atlas;
 }
 
+let sharedMaterial: THREE.MeshStandardMaterial | undefined;
 function shopMaterial() {
+  if (sharedMaterial) return sharedMaterial;
   const m = new THREE.MeshStandardMaterial({ map: shopAtlas(), vertexColors: true, roughness: 0.75, alphaTest: 0.5, side: THREE.DoubleSide }); m.name = 'winkelpui';
   // aGlow: 0 = gewoon, tot 1 = aangelicht bord; de onderkant van een luifel vangt altijd licht uit de etalage.
   m.onBeforeCompile = (s) => {
@@ -121,7 +123,7 @@ function shopMaterial() {
       float dichtbij=length(vViewPosition); if(dichtbij<4.4&&!(vGlow>.5&&vGlow<.6)&&smoothstep(2.6,4.4,dichtbij)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard;
       totalEmissiveRadiance+=diffuseColor.rgb*uLamps*(vGlow<0.?(gl_FrontFacing?.04:.42)*uWarm:vGlow*mix(uWarm,vec3(1.),.45));`);
   };
-  m.customProgramCacheKey = () => 'winkelpui'; return m;
+  m.customProgramCacheKey = () => 'winkelpui'; sharedMaterial = m; return m;
 }
 
 type V3 = [number, number, number]; interface Buf { p: number[]; n: number[]; u: number[]; c: number[]; g: number[]; i: number[] }
@@ -166,10 +168,25 @@ export function createShopfronts(shops: Shop[], chalk: { x: number; y: number; z
     quad(at(-0.31, 0.02, 0.24), at(0.31, 0.02, 0.24), at(0.31, 0.95, 0.02), at(-0.31, 0.95, 0.02), chalkCell(i % 6)); quad(at(0.31, 0.02, -0.24), at(-0.31, 0.02, -0.24), at(-0.31, 0.95, -0.02), at(0.31, 0.95, -0.02), chalkCell((i + 3) % 6));
     col = [0.86, 0.9, 0.97]; glow = 0; quad(at(-0.32, 0.965, 0.05), at(0.32, 0.965, 0.05), at(0.32, 0.975, -0.05), at(-0.32, 0.975, -0.05), WHITE); quad(at(-0.32, 0.93, 0.05), at(0.32, 0.93, 0.05), at(0.32, 0.97, 0.05), at(-0.32, 0.97, 0.05), WHITE);
   });
-  const material = shopMaterial();
-  for (const b of cells.values()) {
-    const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3], ['aGlow', b.g, 1]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
-    g.setIndex(b.i); const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.name = 'winkelpuien'; m.matrixAutoUpdate = false; object.add(m);
+  if (cells.size) {
+    const material = shopMaterial();
+    for (const b of cells.values()) {
+      const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3], ['aGlow', b.g, 1]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+      g.setIndex(b.i); const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.name = 'winkelpuien'; m.matrixAutoUpdate = false; object.add(m);
+    }
   }
-  return { object, setQuality(_q: Quality) {} };
+  return {
+    object,
+    setQuality(_q: Quality) {},
+    dispose() {
+      for (const child of object.children) {
+        const m = child as THREE.Mesh | THREE.InstancedMesh;
+        if (m.isMesh) {
+          m.geometry.dispose();
+          if ((m as THREE.InstancedMesh).isInstancedMesh) (m as THREE.InstancedMesh).dispose();
+        }
+      }
+      object.clear();
+    },
+  };
 }

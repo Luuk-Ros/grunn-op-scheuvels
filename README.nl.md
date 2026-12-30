@@ -6,6 +6,8 @@
 
 ### ▶ [Spelen: scheuvels.grunn.cc](https://scheuvels.grunn.cc)
 
+**[Wat is er nieuw?](https://updates.grunn.cc/)**
+
 ![Beelden uit het spel](docs/beeld/trailer.webp)
 
 **Een project van mens en AI samen.** Een groot deel van het spel is met Claude geschreven, aangestuurd door

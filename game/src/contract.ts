@@ -35,7 +35,7 @@ export interface CharacterState {
 /** Where the feet are in the world, for tracks. */
 export interface Feet { left: THREE.Vector3; right: THREE.Vector3; leftDown: boolean; rightDown: boolean }
 export interface Character { object: THREE.Object3D; feet?: Feet; update(dt: number, state: CharacterState): void }
-export interface Prop { object: THREE.Object3D; update?(dt: number, focus: THREE.Vector3): void }
+export interface Prop { object: THREE.Object3D; update?(dt: number, focus: THREE.Vector3): void; dispose?(): void }
 export interface Path { line: [number, number, number][]; mode: Mode; closed: boolean; /** people per metre compared with an ordinary street */ busy?: number;
   /** The height to stand on at a point for someone at height y, or null where nobody can stand */ floor?(x: number, z: number, y: number): number | null }
 /** Someone who stands still; yaw 0 looks at -z. */
@@ -60,6 +60,8 @@ export interface Look {
   dress?(o: THREE.Object3D, groundAt: (x: number, z: number) => number): LightSource[];
   /** Light of every lantern and shop window in one map, and the shade along the walls. After setShore, before prepare. */
   setCity?(city: { bounds: { minX: number; minZ: number; maxX: number; maxZ: number }; buildings: number[][]; ground: { heights: Int16Array; nx: number; nz: number; cell: number }; sources: LightSource[]; snow: THREE.BufferGeometry[]; pave: THREE.BufferGeometry[] }): void;
+  /** Stamps extra snow, paving and light sources of a streamed chunk into the existing city maps. */
+  addCityChunk?(snow: THREE.BufferGeometry[], pave: THREE.BufferGeometry[], sources: LightSource[]): void;
   /** Real seconds per frame: adapts the resolution. True while there is room left before a lower quality is needed. */
   pace?(real: number): boolean;
   /** Outlines of the water, for snow along the quays. */
