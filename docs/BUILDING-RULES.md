@@ -56,12 +56,14 @@ textures you share with other buildings.
 ## 4. Interiors
 Most buildings don't need one. A lit window with something behind it already does a lot.
 
-- The Groninger Museum (`game/src/museum/`) is the example: a separate space, away from the map, behind the front door.
+- De Pintelier (`game/src/pintelier/`) is the example to copy; the Groninger Museum (`game/src/museum/`) is the larger one.
+  Both are a separate space, away from the map, behind the front door.
 - It must **not** load with the city. Import it only when the player comes near or goes in (`import('./...')`), and hide
   the city while the player is inside.
-- Free its geometry and textures when the player leaves, so that several interiors don't pile up in memory. The museum
-  does not do this yet.
-- The door is now wired by hand in `game/src/main.ts`, for the museum only. That is why an interior starts with an issue.
+- Free its geometry and textures when the player is far away (`dispose()`), so that several interiors don't pile up in
+  memory. The pub does this, the museum does not yet.
+- An interior implements `Inside` and its door is a `Door` (both in `game/src/indoors.ts`); add the pair to `houses` in
+  `game/src/main.ts`. Bake the light of lamps into the vertex colours instead of adding real lights.
 - Send the outside first and the interior as a second pull request.
 
 ## 5. Company names, logos and brands

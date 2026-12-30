@@ -13,6 +13,7 @@ the spoken stories in `verhalen/`. No extra packages.
   Peperstraat, Pintelier, A-Kerkhof / Hoge der A) with the odd clink of a glass.
 - Martinitoren: a carillon every quarter of the real clock, hour strikes on the hour, and once shortly after the start.
   Fades out smoothly to silence beyond `BELL_RANGE` (650 m), so it is silent outside the inner city (such as at Euroborg).
+- Inside De Pintelier (`indoors.hall: 'kroeg'`): no music, just voices all around and the clink of glasses.
 - Groninger Museum: its own piece in every hall (`museum.ts`), with a crowd at the stage that cheers louder when you
   jump. All original, no music by Bowie; outside goes quiet.
 

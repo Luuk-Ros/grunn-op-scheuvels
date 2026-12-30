@@ -36,6 +36,11 @@ at the front door (`door.ts`) to the halls, which lie far outside the map. Floor
 a tribute made of own work only: don't add photos, recordings, lyrics, logos or copied costumes. The music per hall is in
 `../audio/museum.ts`.
 
+You can also go into De Pintelier, through the door behind its terrace on the Uurwerkersplein (`?x=-54.4&z=-176.6`).
+`src/pintelier/plan.ts` is the floor plan, `build.ts` the furniture and the light (worked out once and kept in the vertex
+colours), `art.ts` the pictures, clocks and signs: all made up, no brands. It is made when you come near and cleared when
+you are far away. `src/indoors.ts` holds what every building you can enter shares.
+
 `npm run bot` (after `bake` and `build`, about 5 minutes) lets the test bot walk the whole map and writes
 `bot-rapport/kaart.png`, `rapport.md` and `rapport.json`: numbered places with their position and how to reproduce them.
 Options: `-- --cel 2 --minuten 180 --uit bot-rapport`.
