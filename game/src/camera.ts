@@ -34,7 +34,7 @@ export class FollowCamera {
     this.yaw = damp(this.yaw, p.heading, 5, dt);
     this.y = damp(this.y, p.pos.y, 10, dt);
     this.aim.set(p.pos.x, this.y + 1.45 - p.duck * 0.5, p.pos.z);
-    const a = this.yaw + this.orbit, pitch = Math.max(LOW, this.pitch) * (1 - p.duck * 0.7), up = Math.max(0, LOW - this.pitch), full = this.want + Math.min(1.6, p.speed * 0.15);
+    const a = this.yaw + this.orbit, pitch = Math.max(LOW, this.pitch) * (1 - p.duck * 0.7), up = Math.max(0, LOW - this.pitch), full = this.want + Math.min(2.8, p.speed * 0.17);
     const dx = Math.sin(a) * Math.cos(pitch), dz = Math.cos(a) * Math.cos(pitch), dy = Math.sin(pitch);
     const t = this.world.sight(this.aim.x, this.aim.y, this.aim.z, this.aim.x + dx * full, this.aim.y + dy * full, this.aim.z + dz * full);
     const free = Math.max(0.6, full * t - 0.3);
@@ -46,7 +46,7 @@ export class FollowCamera {
     this.eye.y = Math.max(this.eye.y, f.y + 0.35);
     if (this.eye.y > f.ceiling - 0.25) this.eye.y = Math.max(f.y + 0.3, f.ceiling - 0.25);
     this.cam.position.copy(this.eye); this.cam.lookAt(this.aim); if (up) this.cam.rotateX(up);
-    const fov = damp(this.cam.fov, Math.min(78, upright(this.cam, 58) + Math.min(10, p.speed)), 3, dt);
+    const fov = damp(this.cam.fov, Math.min(82, upright(this.cam, 58) + Math.min(13, p.speed * 0.85)), 3, dt);
     if (Math.abs(fov - this.cam.fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
 }

@@ -1,9 +1,16 @@
 import * as THREE from 'three';
-import type { CharacterState, Mode } from './contract';
+import type { BikeKind, CharacterState, Mode } from './contract';
 import type { Collision, Contact } from './world/collision';
 
 export const RADIUS = 0.35, HEIGHT = 1.8;
 export interface Controls { forward: boolean; back: boolean; turn: number; fast: boolean; jump: boolean; step: boolean }
+
+export const BIKE_SPECS: Record<BikeKind, { cruise: number; fast: number; accel: number; turnRate: number; brake: number; drag: number; wheelR: number }> = {
+  omafiets:   { cruise: 10.5, fast: 12.5, accel: 5.6, turnRate: 2.0,  brake: 9.5,  drag: 0.015, wheelR: 0.345 },
+  stadsfiets: { cruise: 11.5, fast: 13.5, accel: 6.4, turnRate: 2.25, brake: 10.5, drag: 0.013, wheelR: 0.345 },
+  bakfiets:   { cruise: 12.5, fast: 14.5, accel: 7.8, turnRate: 1.6,  brake: 9.0,  drag: 0.014, wheelR: 0.33 },
+  fatbike:    { cruise: 13.5, fast: 16.0, accel: 9.6, turnRate: 1.95, brake: 11.2, drag: 0.016, wheelR: 0.28 },
+};
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -13,8 +20,15 @@ export class Player {
   heading = 0; // 0 looks to -z (north), positive turns left
   mode: Mode = 'skate';
   duck = 0;
+  bikeKind: BikeKind | null = null;
+  bikeSeed = 0;
+  bikePedal = 0;
+  bikeSteer = 0;
+  nearBike: BikeKind | null = null;
   /** Where E would take the player now, for the hint on screen. */
-  offer: 'up' | 'down' | null = null;
+  offer: 'up' | 'down' | 'bike' | 'dismount' | null = null;
+  /** Called when a teleport or ice transition automatically dismounts the player from a bike. */
+  onForceDismount: (() => void) | null = null;
   /** In front of a bridge that is too low. */
   blocked = false;
   private vy = 0; private grounded = true; private footing = 0; private press = 0; private steer = 0; private rate = 0;
@@ -23,11 +37,50 @@ export class Player {
 
   constructor(private readonly world: Collision) {}
 
+  private clearBike(): boolean {
+    if (this.mode !== 'bike' && !this.bikeKind) return false;
+    this.bikeKind = null; this.bikePedal = 0; this.bikeSteer = 0;
+    return true;
+  }
+
   /** from: the height to look down from; the default finds the lowest floor, below any bridge. */
   place(x: number, z: number, heading: number, from = -5) {
+    const wasOnBike = this.clearBike();
     const f = this.world.floor(x, z, from);
     this.pos.set(x, f.y, z); this.vel.set(0, 0); this.vy = 0; this.heading = heading; this.hop = null; this.press = 0; this.grounded = true; this.footing = f.y;
     this.mode = f.kind === 'ice' ? 'skate' : 'walk';
+    this.offer = null;
+    if (wasOnBike) this.onForceDismount?.();
+  }
+  /** Mounts a parked bike, aligning heading smoothly to the closer end of the frame. */
+  mountBike(kind: BikeKind, bikeRot?: number, seed = 0) {
+    this.mode = 'bike';
+    this.bikeKind = kind;
+    this.bikeSeed = seed;
+    this.bikePedal = 0;
+    this.bikeSteer = 0;
+    if (bikeRot !== undefined) {
+      const h = Math.atan2(-Math.cos(bikeRot), Math.sin(bikeRot));
+      const d1 = Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading));
+      const d2 = Math.atan2(Math.sin(h + Math.PI - this.heading), Math.cos(h + Math.PI - this.heading));
+      this.heading += Math.abs(d1) <= Math.abs(d2) ? d1 : d2;
+    }
+    this.vel.set(0, 0);
+    this.vy = 0;
+    this.hop = null;
+    this.press = 0;
+    this.offer = null;
+    this.nearBike = null;
+  }
+  /** Steps off the bike onto the current street position while keeping position and heading. */
+  dismountBike() {
+    if (this.mode !== 'bike') return;
+    this.mode = 'walk';
+    this.bikeKind = null;
+    this.bikePedal = 0;
+    this.bikeSteer = 0;
+    this.vel.multiplyScalar(0.25);
+    this.offer = null;
   }
   /** Closest open spot on the ice around a point. */
   placeOnIce(x: number, z: number, heading: number) {
@@ -40,7 +93,17 @@ export class Player {
 
   get speed() { return this.vel.length(); }
   get state(): CharacterState {
-    return { mode: this.mode, speed: this.speed, turn: this.rate, grounded: this.grounded, braking: this.braking, pushing: this.pushing, duck: this.duck, climb: this.hop ? this.hop.t : null };
+    return {
+      mode: this.mode,
+      speed: this.speed,
+      turn: this.rate,
+      grounded: this.grounded,
+      braking: this.braking,
+      pushing: this.pushing,
+      duck: this.duck,
+      climb: this.hop ? this.hop.t : null,
+      bike: this.mode === 'bike' && this.bikeKind ? { kind: this.bikeKind, pedal: this.bikePedal, steer: this.bikeSteer } : undefined,
+    };
   }
 
   step(dt: number, c: Controls) {
@@ -61,6 +124,31 @@ export class Player {
         const kept = side * Math.exp(-4.5 * dt), lost = side * side - kept * kept;
         along = Math.sign(along || 1) * Math.sqrt(along * along + lost * 0.75); side = kept;
       }
+    } else if (this.mode === 'bike') {
+      const spec = BIKE_SPECS[this.bikeKind ?? 'stadsfiets'];
+      const speedFactor = Math.min(1, v / 15);
+      const steerAuth = (v > 0.15 ? 0.5 + 0.5 * Math.min(1, v / 2.8) : 0.45) * (1 - 0.35 * speedFactor);
+      this.heading += this.steer * spec.turnRate * steerAuth * dt;
+      this.bikeSteer = damp(this.bikeSteer, THREE.MathUtils.clamp(this.steer * 0.42 * (1 - 0.35 * speedFactor), -0.5, 0.5), 11, dt);
+      const max = c.fast ? spec.fast : spec.cruise;
+      if (this.grounded) {
+        if (c.forward && !c.back) {
+          if (along < max) along = Math.min(max, along + spec.accel * (1 - 0.65 * Math.max(0, along / max) ** 2) * dt);
+          this.pushing = along < max * 0.99;
+        }
+        if (c.back) {
+          if (along > 0.05) {
+            along = Math.max(0, along - spec.brake * dt);
+            this.braking = along > 0.4;
+          } else {
+            along = Math.max(-1.4, along - 3.2 * dt);
+          }
+        }
+        const rolling = c.forward ? 0.12 : 0.45;
+        along -= Math.sign(along) * Math.min(Math.abs(along), (rolling + spec.drag * along * along * (c.forward ? 0.25 : 1)) * dt);
+        side = damp(side, 0, 12, dt);
+        if (c.forward && along > 0.2) this.bikePedal += (along / 0.9) * dt;
+      }
     } else {
       this.heading += this.steer * 2.7 * dt;
       const want = c.back ? -1.1 : c.forward ? (c.fast ? 8 : 2.3) : 0;
@@ -71,7 +159,7 @@ export class Player {
     const gx = -Math.sin(this.heading), gz = -Math.cos(this.heading);
     // Velocity follows from the old axes; the new heading only shows up as sideways drift next step.
     this.vel.set(along * fx + side * -fz, along * fz + side * fx);
-    if (this.mode === 'walk') this.vel.set(along * gx, along * gz);
+    if (this.mode === 'walk' || this.mode === 'bike') this.vel.set(along * gx, along * gz);
 
     if (c.jump && this.grounded) { this.vy = 3.1; this.grounded = false; }
     const fromX = this.pos.x, fromZ = this.pos.z;
@@ -81,7 +169,7 @@ export class Player {
       const into = this.vel.x * h.nx + this.vel.y * h.nz;
       if (into < 0) { const k = this.mode === 'skate' ? 1.15 : 1; this.vel.x -= into * h.nx * k; this.vel.y -= into * h.nz * k; }
     }
-    if (this.mode === 'walk') this.keepOff(fromX, fromZ);
+    if (this.mode === 'walk' || this.mode === 'bike') this.keepOff(fromX, fromZ);
     this.stand(dt);
     this.tryHop(dt, c, hits, gx, gz);
   }
@@ -102,7 +190,17 @@ export class Player {
       if (this.pos.y <= f.y) { this.pos.y = f.y; this.vy = 0; this.grounded = true; }
     }
     if (this.grounded) this.footing = this.pos.y;
-    if (this.grounded) this.mode = f.kind === 'ice' ? 'skate' : 'walk';
+    if (this.grounded) {
+      if (this.mode === 'bike') {
+        if (f.kind === 'ice') {
+          this.clearBike();
+          this.mode = 'skate';
+          this.onForceDismount?.();
+        }
+      } else {
+        this.mode = f.kind === 'ice' ? 'skate' : 'walk';
+      }
+    }
     // Look a little ahead so the player is down before the bridge is there.
     let room = f.ceiling - this.pos.y;
     for (const t of [0.25, 0.5]) room = Math.min(room, this.world.floor(this.pos.x + this.vel.x * t, this.pos.z + this.vel.y * t, this.pos.y).ceiling - this.pos.y);
@@ -112,6 +210,7 @@ export class Player {
   private tryHop(dt: number, c: Controls, hits: Contact[], fx: number, fz: number) {
     this.offer = null;
     this.blocked = this.mode === 'skate' && this.world.nearest(this.pos.x, this.pos.z, 9, ['low']) !== null;
+    if (this.mode === 'bike') { this.press = 0; this.offer = 'dismount'; return; }
     if (!this.grounded) return;
     const kind = this.mode === 'skate' ? 'quay' : 'edge';
     const near = this.world.nearest(this.pos.x, this.pos.z, 1.3, [kind]);
