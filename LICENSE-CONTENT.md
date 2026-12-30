@@ -8,7 +8,7 @@ The **own content** that is not code, or that you can reuse apart from the code,
 - the self-made 3D models and textures (also when code builds them, as in `landmarks/` and `look/`);
 - the texts of the story boards and the museum halls;
 - the screenshots and pictures that come from the game itself (`docs/beeld/`, `game/public/og.jpg`,
-  `game/public/icoon.png`, `game/src/ui/plekken/`).
+  `game/public/icoon.png`, `game/src/ui/plekken/`, `updates/img/`).
 
 Attribution: "Grunn op scheuvels, Luuk-Ros and contributors", with a link to the repo.
 
