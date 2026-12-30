@@ -7,6 +7,7 @@
 | `stadion.ts` | The Euroborg: ribbed concrete facade with round windows, two rings of stands, roof, floodlights and pitch |
 | `torens.ts` | The white concrete apartment towers De Stoker and De Brander: balconies on the water side, window strips on the square, blind ends with one column of slits |
 | `omgeving.ts` | The concrete steps from the square down to the water (you can walk on them), the slanted light masts and the triangular building to the north |
+| `leyhoeve.ts` | Woonlandschap de Leyhoeve (Helperpark 258): four stepped sand-brick residential wings linked around deep courtyards, warm glazed hospitality plinth, balconies and snow-covered flat roofs |
 
 You can walk in. The square around the stadium lies halfway up the stands, so its gates lead straight onto the concourse,
 from where you look down on the pitch. A railing keeps you off the stands and the pitch.
@@ -16,6 +17,7 @@ from where you look down on the pitch. A railing keeps you off the stands and th
 - Drawn from photos: the ribbed concrete, the round windows, the seats and the towers. The windows on the west and south-west
   sides follow photos; on the other sides the pattern is a guess in the same style.
 - Measured from the aerial photo: solar panels, steps and light masts. Estimated: the ground floor of the triangular building.
+- Measured (Woonlandschap de Leyhoeve, `0014100022190967`): 64-vertex BAG footprint, ground level (`2.47 m` NAP), and stepped 3DBAG wing heights from tile `8_6.glb` (`~7.1 m` entrance canopy, `20.4 m` lower courtyard link, `24.0 m` east wing terraces and spine links, `28.1 m` west wing ridges, `30.3 m` end-cap pavilions). Estimated: facade bay rhythm, brick tones, lit-window ratio (~60% plinth, ~32% apartments), balcony placement, railings, and rooftop technical screens. No brand names or signage. Measured geometry: 24,682 triangles (high) / 12,924 triangles (low), 6 draw calls, 0 own textures.
 - Inside, drawn from a photo: seats in sections with concrete stairs, white seats that spell a word, the green back wall with
   narrow windows, the roof trusses, dugouts and boards. The seats spell GRONINGEN and GRUNN instead of the club name, and the
   boards are plain colours. Which stand carries which word is a choice.
