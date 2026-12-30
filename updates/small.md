@@ -1,6 +1,7 @@
 <!-- Newest day on top. One line per change: Dutch | English (#pull request). See README.md. -->
 
 ## 2026-12-30
+- Op het startscherm zie je wat er nieuw is, en je springt vandaar meteen naar een fiets. De knop Updates brengt je naar deze pagina. | The start screen shows what is new and takes you straight to a bike. The Updates button brings you to this page. (#86)
 - De kades langs Spilsluizen en Lopendediep lopen niet meer schuin het water in. | The quays along Spilsluizen and Lopendediep no longer slope into the water. (#66)
 - Lichtslingers en kabels hangen niet meer voor de ramen. | String lights and cables no longer hang in front of windows. (#65)
 - Straten, daken, pleisterwerk en hout zien er echter uit. | Streets, roofs, plaster and wood look more real. (#64)
