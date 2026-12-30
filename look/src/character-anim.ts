@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { ARM_DIR, B, LEN } from './character-body';
 import { clamp, lerp, ramp, table, type V3 } from './character-mesh';
+import { BIKE_RIG, gripPos, pedalPos, type BikeKind } from './props-bike';
 
 /** Toestand die de game elk beeld doorgeeft. `turn` = draaisnelheid in rad/s, positief is linksom (zoals rotation.y). */
-export interface CharacterState { mode: 'skate' | 'walk'; speed: number; turn: number; grounded: boolean; braking: boolean; pushing: boolean;
+export interface CharacterState { mode: 'skate' | 'walk' | 'bike'; speed: number; turn: number; grounded: boolean; braking: boolean; pushing: boolean;
   /** 0..1: bukken onder een lage brug. */ duck?: number;
-  /** 0..1 tijdens het op- of afstappen van de kade, anders null. Stuurt de stapbeweging; zonder dit speelt die vanzelf. */ climb?: number | null }
+  /** 0..1 tijdens het op- of afstappen van de kade, anders null. Stuurt de stapbeweging; zonder dit speelt die vanzelf. */ climb?: number | null;
+  /** Alleen bij fietsen: soort fiets, crankhoek (rad) en stuurhoek (rad, positief links). */ bike?: { kind: BikeKind; pedal: number; steer: number } }
 
 // Een houding is een rij getallen; houdingen worden gemengd, dus er springt nooit iets.
 const PX = 0, PY = 1, PZ = 2, PF = 3, PW = 4, PR = 5, SF = 6, SW = 7, SR = 8, HF = 9, HW = 10, HR = 11, FL = 12, FR = 20, AL = 28, AR = 36, N = 44;
@@ -46,7 +48,8 @@ export class Animator {
   blade = 1; t = 0; phase = 0;
   private p: Pose = new Float32Array(N); private a: Pose = new Float32Array(N); private c: Pose = new Float32Array(N);
   private v = 0; private turn = 0; private push = 0; private brake = 0; private hockey = 1; private side = 1; private air = 0; private airT = 0; private walk = 0; private backs = 0; private swingOne = 0; private steady = 0; private acc = 0;
-  private dip = 0; private dipV = 0; private step = 2; private stepUp = true; private mode?: 'skate' | 'walk'; private cross = 0; private idleSide = 1; private duck = 0; private climbing = false; private climbed = 9; private low = 0;
+  private dip = 0; private dipV = 0; private step = 2; private stepUp = true; private mode?: 'skate' | 'walk' | 'bike'; private cross = 0; private idleSide = 1; private duck = 0; private climbing = false; private climbed = 9; private low = 0;
+  private bike = 0; private bikeLean = 0; private bikeStop = 0; private gripL = new THREE.Vector3(); private gripR = new THREE.Vector3();
   private seed: number;
   constructor(private bones: THREE.Bone[], private j: V3[], private o: AnimOptions = {}) { this.seed = (o.seed ?? 1) * 7.31; this.t = this.seed % 40; this.phase = frac(this.seed); if (o.headScale) bones[B.head].scale.setScalar(o.headScale); }
 
@@ -55,16 +58,18 @@ export class Animator {
 
   update(dt: number, s: CharacterState) {
     dt = Math.min(dt, 0.12); this.t += dt; const { a, c, p } = this, t = this.t;
-    if (this.mode === undefined) { this.mode = s.mode; this.walk = s.mode === 'walk' ? 1 : 0; this.blade = 1 - this.walk; this.v = s.speed; }
+    if (this.mode === undefined) { this.mode = s.mode; this.walk = s.mode === 'walk' ? 1 : 0; this.bike = s.mode === 'bike' ? 1 : 0; this.blade = s.mode === 'skate' ? 1 : 0; this.v = s.speed; }
     const cl = s.climb ?? null; this.climbed = cl === null ? this.climbed + dt : 0; this.duck = damp(this.duck, clamp(s.duck ?? 0), 7, dt);
     if (cl !== null && !this.climbing) this.stepUp = this.mode === 'skate'; this.climbing = cl !== null;
-    if (s.mode !== this.mode && this.climbed < 0.5) this.mode = s.mode;
+    if (s.mode !== this.mode && (this.climbed < 0.5 || s.mode === 'bike' || this.mode === 'bike')) this.mode = s.mode;
     if (s.mode !== this.mode) { this.stepUp = s.mode === 'walk'; if (this.step > 0.6) this.step = 0; this.mode = s.mode; }
     this.step = cl !== null ? clamp(cl, 0, 0.999) : this.climbed < 0.5 ? 2 : this.step + dt / 1.25;
-    const goal = s.mode === 'walk' ? 1 : 0; this.walk = clamp(this.walk + Math.sign(goal - this.walk) * Math.min(Math.abs(goal - this.walk), dt / 0.8));
-    this.blade = clamp(this.blade + Math.sign(1 - goal - this.blade) * Math.min(Math.abs(1 - goal - this.blade), dt / 0.5));
+    const goal = s.mode === 'walk' ? 1 : 0, bikeGoal = s.mode === 'bike' ? 1 : 0, bladeGoal = s.mode === 'skate' ? 1 : 0;
+    this.walk = clamp(this.walk + Math.sign(goal - this.walk) * Math.min(Math.abs(goal - this.walk), dt / 0.8));
+    this.bike = clamp(this.bike + Math.sign(bikeGoal - this.bike) * Math.min(Math.abs(bikeGoal - this.bike), dt / 0.25));
+    this.blade = clamp(this.blade + Math.sign(bladeGoal - this.blade) * Math.min(Math.abs(bladeGoal - this.blade), dt / 0.35));
     const v0 = this.v; this.v = damp(this.v, Math.max(0, s.speed), 14, dt); this.acc = damp(this.acc, dt > 0 ? (this.v - v0) / dt : 0, 3, dt); this.turn = damp(this.turn, s.turn, 5, dt);
-    const v = this.v / (this.o.scale ?? 1), W = ramp(0, 1, this.walk);
+    const v = this.v / (this.o.scale ?? 1), W = ramp(0, 1, this.walk), BW = ramp(0, 1, this.bike);
     this.push = damp(this.push, s.pushing && !s.braking ? 1 : 0, 3.2, dt); this.air = damp(this.air, s.grounded ? 0 : 1, s.grounded ? 11 : 8, dt);
     if (s.braking && this.brake < 0.05) { this.hockey = ramp(2.6, 4.2, v); this.side = this.turn < -0.1 ? -1 : 1; }
     this.brake = damp(this.brake, s.braking && v > 0.15 ? 1 : 0, s.braking ? 5.5 : 4, dt);
@@ -76,7 +81,7 @@ export class Animator {
     this.cross = damp(this.cross, Math.abs(this.turn) > 0.42 && v > 2 && s.pushing ? 1 : 0, 2.6, dt);
 
     // -- Schaatsen
-    if (W < 0.999) {
+    if (W < 0.999 && BW < 0.999) {
       this.idle(p, t, true); const mv = ramp(0.15, 1.1, v);
       this.coast(a, t, v, lean); mix(p, a, mv);
       const A = 0.62 + 0.38 * ramp(0.8, 6.5, v), T = lerp(1.15, 1.75, ramp(0.5, 4.5, v)) - 0.42 * ramp(6.5, 9, v);
@@ -85,24 +90,68 @@ export class Animator {
       if (this.brake > 0.001) { this.plough(a, t); this.hockeyStop(c, this.side, v); mix(a, c, this.hockey); mix(p, a, this.brake * ramp(0.1, 1, v)); }
     }
     // -- Lopen
-    if (W > 0.001) {
+    if (W > 0.001 && BW < 0.999) {
       this.idle(c, t, false); const run = ramp(2.4, 3.6, v), T = lerp(Math.max(0.78, 1.2 - 0.2 * v), lerp(0.68, 0.52, ramp(3.5, 8, v)), run); // harder rennen: snellere passen
       if (W >= 0.5) this.phase = frac(this.phase + (v > 0.05 ? dt / T : 0));
       this.stride(a, this.phase, v, T, run, lean); mix(c, a, ramp(0.08, 0.55, v)); mix(p, c, W);
     }
-    if (this.air > 0.002) { this.jump(a); mix(p, a, this.air); }
+    if (this.air > 0.002 && BW < 0.999) { this.jump(a); mix(p, a, this.air); }
     // -- Af- en opstappen: eerst rechts hoog optrekken, dan links bijhalen, armen uit voor evenwicht
     const u = this.step;
-    if (u < 1) {
+    if (u < 1 && BW < 0.5) {
       const r = hump(0.04, 0.52, u), l = hump(0.44, 0.94, u), h = this.stepUp ? 0.34 : 0.22, al = hump(0, 1, u);
       this.c.set(p); arm(c, AL, 0.5, 0.62 + 0.15 * r, 0.55, 0.05, 0.1, 0.12); arm(c, AR, 0.25, 0.68 + 0.15 * l, 0.6, 0.05, 0.1, 0.12); mix(p, c, al * 0.9);
       p[FR + 1] += h * r; p[FR + 2] -= 0.24 * r; p[FR + 3] += 0.12 * r - 0.25 * hump(0.02, 0.25, u); p[FR + 6] *= 1 - r; p[FL + 1] += h * 0.85 * l; p[FL + 2] -= 0.16 * l; p[FL + 3] -= 0.3 * hump(0.4, 0.68, u); p[FL + 6] *= 1 - l;
       p[PX] += -0.075 * r + 0.075 * l; p[PF] += 0.16 * al; p[SF] += 0.1 * al; p[PZ] -= 0.05 * al; p[PR] += 0.05 * r - 0.05 * l; p[HF] += 0.22 * al; p[PY] -= 0.03 * al;
     }
-    if (this.o.hold) this.holding(p, t);
-    p[PY] += clamp(this.dip, -0.17, 0.05); p[PF] -= this.dip * 1.2;
-    const k = this.duck; p[PY] -= 0.27 * k; p[PZ] += 0.12 * k; p[PF] += 0.42 * k; p[SF] += 0.42 * k; p[HF] -= 0.12 * k;
-    this.apply(p, dt, lerp(45, 13, W));
+    if (this.o.hold && BW < 0.5) this.holding(p, t);
+    // -- Fietsen
+    if (BW > 0.001) {
+      const info = s.bike ?? { kind: 'omafiets' as BikeKind, pedal: 0, steer: 0 };
+      const rig = BIKE_RIG[info.kind];
+      const leanGoal = clamp(Math.atan((s.speed * this.turn) / 9.81), -rig.leanMax, rig.leanMax);
+      this.bikeLean = damp(this.bikeLean, leanGoal, 8, dt);
+      this.bikeStop = damp(this.bikeStop, s.speed <= 0.25 ? 1 : 0, 7, dt);
+      this.rideBike(a, info.kind, info.pedal, info.steer, s.pushing);
+      if (BW >= 0.999) p.set(a); else mix(p, a, BW);
+    } else {
+      this.bikeLean = damp(this.bikeLean, 0, 10, dt);
+      this.bikeStop = 0;
+    }
+    p[PY] += clamp(this.dip, -0.17, 0.05) * (1 - BW * 0.6); p[PF] -= this.dip * 1.2 * (1 - BW * 0.7);
+    const k = this.duck; p[PY] -= 0.27 * k * (1 - BW * 0.55); p[PZ] += 0.12 * k * (1 - BW * 0.5); p[PF] += 0.42 * k; p[SF] += 0.42 * k; p[HF] -= 0.12 * k;
+    this.apply(p, dt, lerp(45, 13, W), BW);
+  }
+
+  private rideBike(p: Pose, kind: BikeKind, pedal: number, steer: number, pushing: boolean) {
+    p.fill(0);
+    const rig = BIKE_RIG[kind], st = this.bikeStop, effort = pushing ? 1 : 0.3;
+    const bob = Math.sin(pedal * 2) * 0.006 * effort * (1 - st);
+    const rock = Math.sin(pedal) * 0.025 * effort * (1 - st);
+    // Bekken zit op het zadel; bij stilstaan iets lager en naar links om met links te steunen.
+    p[PX] = rig.saddle[0] - 0.025 * st;
+    p[PY] = rig.saddle[1] + 0.045 - 0.95 + bob - 0.045 * st;
+    p[PZ] = rig.saddle[2];
+    p[PF] = rig.leanFwd[0];
+    p[SF] = rig.leanFwd[1] + 0.04 * effort * (1 - st);
+    p[SW] = steer * 0.35;
+    p[PR] = rock;
+    p[SR] = -rock * 0.8;
+    p[HF] = 0.05;
+    p[HW] = steer * 0.42 + this.turn * 0.18;
+    p[HR] = this.bikeLean * 0.3;
+    // Exacte pedaalposities; linkervoet gaat bij stilstaan naar de grond naast de fiets.
+    pedalPos(kind, 0, pedal, T0);
+    const lx = lerp(T0.x, -0.22, st), ly = lerp(T0.y, 0, st), lz = lerp(T0.z, rig.saddle[2] - 0.14, st);
+    foot(p, FL, lx, ly, lz, lerp(0.08 * Math.cos(pedal), 0, st), lerp(0.03, 0.12, st), 0, st);
+    pedalPos(kind, 1, pedal, T0);
+    foot(p, FR, T0.x, T0.y, T0.z, 0.08 * Math.cos(pedal + Math.PI), -0.03, 0, 0);
+    // Exacte handvatten na stuurrotatie (omgezet naar borst-coördinaten in apply()).
+    gripPos(kind, 0, steer, this.gripL);
+    gripPos(kind, 1, steer, this.gripR);
+    // Fallback relatieve armhouding voor het vloeiend mengen tijdens op-/afstappen.
+    arm(p, AL, 0.55, 0.25, 0.42, 0.1, 0.1, 0.04);
+    arm(p, AR, 0.55, 0.25, 0.42, 0.1, 0.1, 0.04);
   }
 
   private look(t: number) { const n = (f: number, o: number) => Math.sin(t * f + o + this.seed) * 0.5 + Math.sin(t * f * 0.43 + o * 2.1) * 0.5; return [Math.tanh(n(0.42, 0) * 2.2) * 0.55, n(0.31, 2) * 0.1]; }
@@ -196,26 +245,55 @@ export class Animator {
   }
 
   // ---- Botten zetten -----------------------------------------------------------
-  private apply(p: Pose, dt: number, follow: number) {
+  private apply(p: Pose, dt: number, follow: number, bikeW = 0) {
     const { bones: b, j } = this, lift = LEN.blade * this.blade;
+    const leanZ = this.bikeLean * bikeW;
+    QL.setFromAxisAngle(AZ, leanZ);
     E.set(-p[PF], p[PW], p[PR], 'YZX'); Q0.setFromEuler(E); const hy = 0.95 + p[PY] + lift; P0.set(p[PX], hy, p[PZ]);
-    // Zak zover door dat elke voet op de grond echt gehaald wordt.
-    let low = 0; for (const [o, th] of [[FL, B.thighL], [FR, B.thighR]]) { this.ankle(p, o, lift, T1); T0.set(j[th][0], j[th][1] - 0.95, j[th][2]).applyQuaternion(Q0).add(P0); const h2 = (T0.x - T1.x) ** 2 + (T0.z - T1.z) ** 2, m = 0.9965 * (LEN.thigh + LEN.shin), over = T0.y - (T1.y + Math.sqrt(Math.max(0.02, m * m - h2))); low = Math.max(low, (over + Math.sqrt(over * over + 0.00012)) * 0.5 * p[o + 6]); }
+    // Zak zover door dat elke voet op de grond echt gehaald wordt (uit tijdens fietsen).
+    let low = 0;
+    if (bikeW < 0.999) {
+      for (const [o, th] of [[FL, B.thighL], [FR, B.thighR]]) { this.ankle(p, o, lift, T1); T0.set(j[th][0], j[th][1] - 0.95, j[th][2]).applyQuaternion(Q0).add(P0); const h2 = (T0.x - T1.x) ** 2 + (T0.z - T1.z) ** 2, m = 0.9965 * (LEN.thigh + LEN.shin), over = T0.y - (T1.y + Math.sqrt(Math.max(0.02, m * m - h2))); low = Math.max(low, (over + Math.sqrt(over * over + 0.00012)) * 0.5 * p[o + 6]); }
+      low *= 1 - bikeW;
+    }
     // Geleidelijk: een voet die loskomt mag de heup niet in één beeld omhoog laten springen.
-    this.low = damp(this.low, Math.min(low, 0.4), follow, dt); P0.y -= this.low; b[B.hips].position.copy(P0); b[B.hips].quaternion.copy(Q0);
+    this.low = damp(this.low, Math.min(low, 0.4), follow, dt); P0.y -= this.low;
+    // Kantel de hele fietser samen met de fiets om (0, 0, 0).
+    if (Math.abs(leanZ) > 1e-4) { P0.applyQuaternion(QL); Q0.premultiply(QL); }
+    b[B.hips].position.copy(P0); b[B.hips].quaternion.copy(Q0);
     E.set(-p[SF] * 0.42, p[SW] * 0.4, p[SR] * 0.45, 'YZX'); b[B.spine].quaternion.setFromEuler(E); E.set(-p[SF] * 0.58, p[SW] * 0.6, p[SR] * 0.55, 'YZX'); b[B.chest].quaternion.setFromEuler(E);
     CH.copy(Q0).multiply(b[B.spine].quaternion).multiply(b[B.chest].quaternion);
+    // Wereldpositie van de borst voor exacte handvat-IK tijdens het fietsen.
+    if (bikeW > 0.001) {
+      SP.set(j[B.spine][0] - j[B.hips][0], j[B.spine][1] - j[B.hips][1], j[B.spine][2] - j[B.hips][2]).applyQuaternion(Q0).add(P0);
+      CP.set(j[B.chest][0] - j[B.spine][0], j[B.chest][1] - j[B.spine][1], j[B.chest][2] - j[B.spine][2]).applyQuaternion(Q1.copy(Q0).multiply(b[B.spine].quaternion)).add(SP);
+      CHI.copy(CH).invert();
+    }
     // Het hoofd kijkt waar de speler heen gaat, wat de romp ook doet.
-    E.set(-p[HF], p[HW], p[HR], 'YZX'); Q1.setFromEuler(E); Q2.copy(CH).invert().multiply(Q1); b[B.neck].quaternion.identity().slerp(Q2, 0.48); b[B.head].quaternion.copy(b[B.neck].quaternion).invert().multiply(Q2);
+    E.set(-p[HF], p[HW], p[HR], 'YZX'); Q1.setFromEuler(E); if (Math.abs(leanZ) > 1e-4) Q1.premultiply(QL);
+    Q2.copy(CH).invert().multiply(Q1); b[B.neck].quaternion.identity().slerp(Q2, 0.48); b[B.head].quaternion.copy(b[B.neck].quaternion).invert().multiply(Q2);
     for (const [o, th, sh, ft, to] of [[FL, B.thighL, B.shinL, B.footL, B.toeL], [FR, B.thighR, B.shinR, B.footR, B.toeR]]) {
-      this.ankle(p, o, lift, T1); T0.set(j[th][0], j[th][1] - 0.95, j[th][2]).applyQuaternion(Q0).add(P0);
-      const yaw = p[o + 4] * 0.6 + p[PW] * 0.4 + (o === FL ? 0.06 : -0.06); T2.set(-Math.sin(yaw), 0.25, -Math.cos(yaw)); solve(T0, T1, T2, LEN.thigh, LEN.shin, LEG_REST, Q1, Q2);
+      this.ankle(p, o, lift, T1);
+      if (Math.abs(leanZ) > 1e-4) { T1.applyQuaternion(QL); FQ.premultiply(QL); }
+      T0.set(j[th][0], j[th][1] - 0.95, j[th][2]).applyQuaternion(Q0).add(P0);
+      const yaw = p[o + 4] * 0.6 + p[PW] * 0.4 + (o === FL ? 0.06 : -0.06); T2.set(-Math.sin(yaw), 0.25, -Math.cos(yaw));
+      if (Math.abs(leanZ) > 1e-4) T2.applyQuaternion(QL);
+      solve(T0, T1, T2, LEN.thigh, LEN.shin, LEG_REST, Q1, Q2);
       Q3.copy(Q0).invert(); b[th].quaternion.copy(Q3).multiply(Q1); Q3.copy(Q1).invert(); b[sh].quaternion.copy(Q3).multiply(Q2); Q3.copy(Q2).invert(); b[ft].quaternion.copy(Q3).multiply(FQ); E.set(p[o + 7], 0, 0, 'XYZ'); b[to].quaternion.setFromEuler(E);
     }
     for (const [o, cl, up, fo, ha, side] of [[AL, B.clavL, B.armL, B.foreL, B.handL, -1], [AR, B.clavR, B.armR, B.foreR, B.handR, 1]]) {
       const raise = clamp((p[o + 4] + 0.24) * 0.9, 0, 0.5) + p[o + 7], fwd = clamp(-p[o + 2] * 0.35, -0.12, 0.2); E.set(0, side * fwd, side * raise, 'YZX'); Q0.setFromEuler(E); b[cl].quaternion.copy(Q0);
       const c = j[cl], q = j[B.chest], a = j[up]; T0.set(a[0] - c[0], a[1] - c[1], a[2] - c[2]).applyQuaternion(Q0); T0.x += c[0] - q[0]; T0.y += c[1] - q[1]; T0.z += c[2] - q[2];
-      T1.set(T0.x + side * p[o], T0.y + p[o + 1], T0.z + p[o + 2]); T2.set(side * p[o + 3], p[o + 4], p[o + 5]); solve(T0, T1, T2, LEN.upper, LEN.fore, side > 0 ? ARM_R : ARM_L, Q1, Q2);
+      T1.set(T0.x + side * p[o], T0.y + p[o + 1], T0.z + p[o + 2]); T2.set(side * p[o + 3], p[o + 4], p[o + 5]);
+      if (bikeW > 0.001) {
+        T3.copy(side < 0 ? this.gripL : this.gripR);
+        if (Math.abs(leanZ) > 1e-4) T3.applyQuaternion(QL);
+        T3.sub(CP).applyQuaternion(CHI);
+        T1.lerp(T3, bikeW);
+        T3.set(side * 0.22, -0.22, 0.14);
+        T2.lerp(T3, bikeW);
+      }
+      solve(T0, T1, T2, LEN.upper, LEN.fore, side > 0 ? ARM_R : ARM_L, Q1, Q2);
       Q3.copy(Q0).invert(); b[up].quaternion.copy(Q3).multiply(Q1); Q3.copy(Q1).invert(); b[fo].quaternion.copy(Q3).multiply(Q2);
       WR.set(-ARM_DIR[1] * side * 0, 0, 1); E.set(0, 0, -side * p[o + 6], 'XYZ'); b[ha].quaternion.setFromEuler(E);
     }
@@ -225,8 +303,8 @@ export class Animator {
   /** Enkelpositie uit het punt op de grond; de voetdraaiing komt in FQ. */
   private ankle(p: Pose, o: number, lift: number, out: THREE.Vector3) { E.set(p[o + 3], p[o + 4], p[o + 5], 'YZX'); FQ.setFromEuler(E); return out.set(0, LEN.ankle + lift, 0).applyQuaternion(FQ).add(T3.set(p[o], p[o + 1], p[o + 2])); }
 }
-const BACK: Pose = new Float32Array(N), E = new THREE.Euler(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), CH = new THREE.Quaternion(), FQ = new THREE.Quaternion();
-const P0 = new THREE.Vector3(), T0 = new THREE.Vector3(), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), WR = new THREE.Vector3(), D = new THREE.Vector3(), NR = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(), X = new THREE.Vector3(), M = new THREE.Matrix4();
+const BACK: Pose = new Float32Array(N), E = new THREE.Euler(), Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Q3 = new THREE.Quaternion(), CH = new THREE.Quaternion(), CHI = new THREE.Quaternion(), FQ = new THREE.Quaternion(), QL = new THREE.Quaternion(), AZ = new THREE.Vector3(0, 0, 1);
+const P0 = new THREE.Vector3(), SP = new THREE.Vector3(), CP = new THREE.Vector3(), T0 = new THREE.Vector3(), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), WR = new THREE.Vector3(), D = new THREE.Vector3(), NR = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(), X = new THREE.Vector3(), M = new THREE.Matrix4();
 /** Rustbasis van een ledemaat: richting en draaiingsvlak. */
 const rest = (d: V3, hint: V3) => { const a = new THREE.Vector3(...d).normalize(), n = new THREE.Vector3().crossVectors(a, new THREE.Vector3(...hint)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, n, new THREE.Vector3().crossVectors(a, n))).invert(); };
 const LEG_REST = rest([0, -1, 0], [0, 0, -1]), ARM_R = rest(ARM_DIR, [0, 0, 1]), ARM_L = rest([-ARM_DIR[0], ARM_DIR[1], 0], [0, 0, 1]);

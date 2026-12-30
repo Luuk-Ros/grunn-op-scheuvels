@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import type { Quality } from './quality';
 import { InstanceLod, Kit, createHalos, createPools, createSteam, propMaterial, type Glow, type LodLevel, type Mat, type Placement } from './props-kit';
-import { balesGeometry, benchGeometry, bikeGeometry, bollardGeometry, chairGeometry, planterGeometry, stepsGeometry } from './props-street';
+import { balesGeometry, benchGeometry, bikeGeometry, bikeRackGeometry, bakfietsGeometry, bollardGeometry, chairGeometry, fatbikeGeometry, planterGeometry, stadsfietsGeometry, stepsGeometry } from './props-street';
 import { houseboatGeometry, sloopGeometry, tjalkGeometry } from './props-boats';
 import { STALL, stallGeometry } from './props-stall';
 
 export { createHalos, createPools, createSteam, propMaterial, type Placement, type Glow } from './props-kit';
-export type PropKind = 'bike' | 'bench' | 'bollard' | 'chair' | 'steps' | 'planter' | 'bales' | 'houseboat' | 'berth' | 'tjalk' | 'sloop' | 'stall';
+export type PropKind = 'bike' | 'stadsfiets' | 'bakfiets' | 'fatbike' | 'bikerack' | 'bench' | 'bollard' | 'chair' | 'steps' | 'planter' | 'bales' | 'houseboat' | 'berth' | 'tjalk' | 'sloop' | 'stall';
 interface Def { make: (seed: number, detail: number) => THREE.BufferGeometry; variants: number; /** straal, voor zicht */ r: number; /** afstand waarop de grove vorm het overneemt */ near: number; far: number }
 /**
  * Maten in meters, y = 0 is de grond (boten: het ijs), lengte langs x. Voorkant: bank, stoel, kraam en trap kijken naar +z;
  * fiets en boten wijzen met de voorkant naar +x, de loopplank van de woonboot ligt aan +z.
  */
 export const PROPS: Record<PropKind, Def> = {
-  bike: { make: bikeGeometry, variants: 6, r: 1.2, near: 16, far: 130 }, bench: { make: benchGeometry, variants: 3, r: 1.2, near: 25, far: 220 }, bollard: { make: bollardGeometry, variants: 2, r: 0.7, near: 18, far: 160 },
+  bike: { make: bikeGeometry, variants: 6, r: 1.2, near: 16, far: 130 }, stadsfiets: { make: stadsfietsGeometry, variants: 5, r: 1.2, near: 16, far: 130 }, bakfiets: { make: bakfietsGeometry, variants: 4, r: 1.6, near: 18, far: 145 }, fatbike: { make: fatbikeGeometry, variants: 4, r: 1.2, near: 16, far: 130 }, bikerack: { make: bikeRackGeometry, variants: 2, r: 2.6, near: 20, far: 140 },
+  bench: { make: benchGeometry, variants: 3, r: 1.2, near: 25, far: 220 }, bollard: { make: bollardGeometry, variants: 2, r: 0.7, near: 18, far: 160 },
   chair: { make: chairGeometry, variants: 3, r: 0.8, near: 20, far: 180 }, steps: { make: stepsGeometry, variants: 2, r: 2.5, near: 30, far: 300 }, planter: { make: planterGeometry, variants: 4, r: 1.2, near: 18, far: 200 }, bales: { make: balesGeometry, variants: 3, r: 2, near: 20, far: 220 },
   houseboat: { make: houseboatGeometry, variants: 5, r: 11, near: 50, far: 900 }, berth: { make: (s, d) => houseboatGeometry(s, d, 0), variants: 10, r: 11, near: 50, far: 900 }, tjalk: { make: tjalkGeometry, variants: 4, r: 16, near: 50, far: 900 }, sloop: { make: sloopGeometry, variants: 4, r: 4, near: 35, far: 400 }, stall: { make: stallGeometry, variants: 3, r: 3, near: 40, far: 400 },
 };
@@ -22,13 +23,13 @@ export function propGeometry(kind: PropKind, seed = 0, detail = 1) { const D = P
 /** Eén los voorwerp als enkele mesh. */
 export function createProp(kind: PropKind, seed = 0, detail = 1) { const m = new THREE.Mesh(propGeometry(kind, seed, detail), propMaterial()); m.castShadow = m.receiveShadow = true; m.name = kind; return m; }
 
-export interface PropField { object: THREE.Object3D; update(dt: number, focus: THREE.Vector3): void; setQuality(q: Quality): void }
+export interface PropField { object: THREE.Object3D; update(dt: number, focus: THREE.Vector3): void; setQuality(q: Quality): void; setPlacement(i: number, p: Placement | null): void }
 /** Veel exemplaren tegelijk: hoogstens 2 draw calls per variant, ongeacht het aantal. */
 export function createInstanced(kind: PropKind, list: Placement[], quality: Quality, near = PROPS[kind].near, far = PROPS[kind].far): PropField {
   const D = PROPS[kind], n = Math.min(D.variants, Math.max(1, list.length)), m = propMaterial(), v = (i: number) => Math.abs(Math.floor(list[i].seed ?? i * 7 + 3)) % n;
   const lv: LodLevel[][] = Array.from({ length: n }, (_, s) => [{ geometry: propGeometry(kind, s, 1), material: m, from: 0, to: 0, cast: true }, { geometry: propGeometry(kind, s, 0.2), material: m, from: 0, to: 0, cast: D.r > 2 }]);
   const lod = new InstanceLod(list, v, lv, D.r * 1.3); lod.object.name = kind; const setQuality = (q: Quality) => { const a = near * (0.25 + 0.75 * q.detail), b = far * (0.4 + 0.6 * q.detail); for (const l of lv) { l[0].to = l[1].from = a; l[1].to = b; } lod.refresh(); };
-  setQuality(quality); return { object: lod.object, setQuality, update: (_d, f) => { lod.update(f); } };
+  setQuality(quality); return { object: lod.object, setQuality, setPlacement: (i, p) => lod.setPlacement(i, p), update: (_d, f) => { lod.update(f); } };
 }
 
 /** Rij fietsen in een rek, over z verdeeld; de wielen staan in de beugels. */
