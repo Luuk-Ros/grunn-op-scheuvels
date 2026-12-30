@@ -33,6 +33,9 @@ Facades and bridges were drawn by hand in code, with reference to photos on Wiki
 and, for part of the Grote Markt, the maker's own screenshots of street imagery. No photo or texture from those images is
 in the repo or in the game.
 
+De Oosterpoort follows photos on Wikimedia Commons by Wutsje, Bouwe Brouwer and Rickazio (CC BY-SA 3.0) and photos supplied by a
+contributor. None of them is in this repository or used as a texture.
+
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
   names and brands belong to their owners. There is no connection with or endorsement by them. Shop names in the ordinary
