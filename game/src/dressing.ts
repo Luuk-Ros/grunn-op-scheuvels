@@ -186,9 +186,21 @@ export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[],
     }
     if (placed) { bikes.push(placed); take(placed.x, placed.z, spec.rad); }
   }
+  const shopDoors = new Map<number, [number, number][]>();
+  for (const s of shops) {
+    const door = fraction(Math.fround(s.seed) * 97.3) < 0.5 ? -1 : 1;
+    const rx = s.tx ?? -s.nz, rz = s.tz ?? s.nx;
+    const dx = s.x + rx * door * (s.len / 2 - 1.07), dz = s.z + rz * door * (s.len / 2 - 1.07);
+    const k = key(dx, dz), l = shopDoors.get(k);
+    if (l) l.push([dx, dz]); else shopDoors.set(k, [[dx, dz]]);
+  }
+  const nearShopDoor = (x: number, z: number) => {
+    for (let i = -4; i <= 4; i += 4) for (let j = -4; j <= 4; j += 4) for (const [dx, dz] of shopDoors.get(key(x + i, z + j)) ?? []) if (Math.hypot(x - dx, z - dz) < 1.35) return true;
+    return false;
+  };
   // Bikes do not register static colliders here; BikeFleet registers removable dynamic colliders.
   const bike = (x: number, z: number, nx: number, nz: number, k: number) => {
-    if (!free(x, z, nx, nz, 0.95, 0.4)) return false;
+    if (nearShopDoor(x, z) || !free(x, z, nx, nz, 0.95, 0.4)) return false;
     const rot = Math.atan2(-nx, -nz) + (fraction(k * 7.7) < 0.5 ? Math.PI : 0) + (fraction(k * 3.1) - 0.5) * 0.12, y = c.groundAt(x, z);
     bikes.push({ x, y, z, rot, kind: ordinaryKind(k), seed: bikeSeed(k) }); take(x, z, 0.95); return true;
   };
@@ -198,7 +210,7 @@ export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[],
     // The shader counts panes along the wall; the board stands beside the door and the bicycles at the other end.
     if (k < 0.2) { const [x, z] = at(door * (s.len / 2 - 2.1), 0.45); if (free(x, z, s.nx, s.nz, 0.4, 0.4)) { const rot = Math.atan2(s.nx, s.nz) + Math.PI / 2 + (k - 0.1) * 1.4, y = c.groundAt(x, z); chalk.push({ x, y, z, rot }); take(x, z, 0.5); c.addLedge(x - s.nx * 0.45, y, z - s.nz * 0.45, s.nx, s.nz, 0.3, 0.68, 0.95); } }
     if (fraction(k * 13.7) < 0.3) for (const e of [-1, 1]) { const [x, z] = at(door * (s.len / 2 - 0.95) + e * 0.95, 0.38); if (Math.abs(door * (s.len / 2 - 0.95) + e * 0.95) > s.len / 2 - 0.1 || !free(x, z, s.nx, s.nz, 0.32, 0.4)) continue; planters.push({ x, y: c.groundAt(x, z), z, rot: Math.atan2(-s.nx, -s.nz) }); take(x, z, 0.45); c.addLedge(x - s.nx * 0.38, c.groundAt(x, z), z - s.nz * 0.38, s.nx, s.nz, 0.3, 0.68, 2); }
-    const n = Math.floor(fraction(k * 29.3) * 3.2); for (let i = 0; i < n && s.len > 5; i++) { const [x, z] = at(-door * (s.len / 2 - 1.2 - i * 2), 0.44); bike(x, z, s.nx, s.nz, k + i * 0.37); }
+    const n = Math.floor(fraction(k * 29.3) * 3.2); for (let i = 0; i < n && s.len > 5 && 1.2 + i * 2 < s.len - 2.4; i++) { const [x, z] = at(-door * (s.len / 2 - 1.2 - i * 2), 0.44); bike(x, z, s.nx, s.nz, k + i * 0.37); }
   }
   // Elsewhere in the city a bicycle or two against the facade, every twenty metres or so.
   for (const s of data.streets) {

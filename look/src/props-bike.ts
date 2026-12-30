@@ -227,7 +227,7 @@ function buildRig(kind: BikeKind, variant: number): RigInstance {
     }
     for (const z of [0.86, 0.70, 0.54, 0.38]) frameK.rod([-0.06, 0.775, z], [0.06, 0.775, z], 0.005, P, 4);
     frameK.at(0, rig.saddle[1] - 0.02, rig.saddle[2], () => drawSaddleZ(frameK, LEATHER, 0.28, 0.088, 0.044));
-    tailPos = [0, 0.65, 0.93];
+    tailPos = [0, 0.775, 0.895];
     // Fork + swept handlebar relative to steerer
     const st = rig.steerer;
     for (const s of [-1, 1]) forkK.tube([[s * 0.03, 0.70 - st[1], -0.415 - st[2]], [s * 0.045, 0.55 - st[1], -0.46 - st[2]], [s * 0.048, 0.42 - st[1], -0.505 - st[2]], [s * 0.05, wr - st[1], fz - st[2]]], 0.0095, P, { steps: 5, sides: 5 });
