@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sound } from '../../audio';
+import type { Hall } from '../../audio/museum';
 import { BikeFleet } from './bikes';
 import { FollowCamera, startView } from './camera';
 import { Cast } from './cast';
@@ -9,9 +10,12 @@ import { buildEdge } from './edge';
 import { klunMaterials, klunSigns } from './klunen';
 import { Input } from './input';
 import { REACH, placeLights } from './lanterns';
+import type { Around, Door, Inside } from './indoors';
 import type { Museum } from './museum';
-import { DOOR } from './museum/door';
+import { DOOR as MUSEUM } from './museum/door';
 import { buildOutside } from './museum/outside';
+import type { Pub } from './pintelier';
+import { DOORS as PINTELIER } from './pintelier/door';
 import { loadParts } from './parts';
 import { Player } from './player';
 import { buildLanterns, buildPiers } from './props';
@@ -148,7 +152,7 @@ async function start(ui: UI) {
   const spawnZ = query.has('z') ? Number(query.get('z')) : spots[0].at[1];
   const chunkShops = await streamer.ensureAt(spawnX, spawnZ, (f) => progress('city')(0.05 + f * 0.55));
   const shops = [...coreShops, ...chunkShops];
-  const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placeBystanders(data, shops, collision)]; await breathe();
+  const street = placeStreetLife(data, shops, collision), stands = [...snacks.people, ...placed.flatMap((l) => l.stands ?? []), ...placeBystanders(data, shops, collision)]; await breathe();
   const bikes = new BikeFleet(street.bikes, collision);
   const paths = placeWalkers(data, collision, crowding); await breathe();
   const props: Prop[] = [], people = await bodies; if (people) module.loadBodies?.(people.list, people.data);
@@ -219,36 +223,41 @@ async function start(ui: UI) {
       if (stillNear && !storyNear(player.pos.x, player.pos.z)) player.offer = 'bike';
     }
   };
-  // The halls of the museum are made when the player comes near, and wait behind the door.
-  let level = steps.indexOf(quality), museum: Museum | null = null, making: Promise<Museum> | null = null, passing = false, preloadFails = 0, nextPreload = 0, moveGen = 0;
-  const openMuseum = () => (making ??= import('./museum')
-    .then((m) => m.Museum.create({ renderer, scene, look, module, quality: steps[level], character, collision, player, breathe }))
-    .then((m) => (museum = m))
-    .catch((e) => { making = null; throw e; }));
-  const pass = (work: () => boolean | void | Promise<boolean | void>) => {
+  // Buildings you can enter are made when the player comes near, and wait behind their door. Those that can be cleared go again when the player is far away.
+  interface House<T extends Inside = Inside> { doors: Door[]; /** made within this distance */ near: number; /** cleared beyond this one */ far: number; load: (a: Around) => Promise<T>; it: T | null; making: Promise<T> | null; fails: number; next: number }
+  const house = <T extends Inside>(doors: Door[], near: number, far: number, load: House<T>['load']): House<T> => ({ doors, near, far, load, it: null, making: null, fails: 0, next: 0 });
+  let level = steps.indexOf(quality), passing = false, moveGen = 0;
+  const museum = house<Museum>([MUSEUM], 150, Infinity, async (a) => (await import('./museum')).Museum.create(a)), pub = house<Pub>(PINTELIER, 60, 130, async (a) => (await import('./pintelier')).Pub.create(a)), houses: House[] = [museum, pub];
+  const openHouse = <T extends Inside>(h: House<T>) => (h.making ??= h.load({ renderer, scene, look, module, quality: steps[level], character, collision, player, breathe })
+    .then((it) => (h.it = it))
+    .catch((e) => { h.making = null; throw e; }));
+  const pass = (door: Door, work: () => boolean | void | Promise<boolean | void>) => {
     passing = true; input.enabled = false; const gen = moveGen;
     void ui.behind(async () => {
       try {
         if (await work() !== false) moved();
       } catch (e) {
-        console.error('museum', e);
-        if (ui.view === 'spel' && moveGen === gen) { player.place(DOOR.out[0], DOOR.out[1], DOOR.away, DOOR.y); moved(); }
+        console.error('binnen', e);
+        if (ui.view === 'spel' && moveGen === gen) { player.place(door.out[0], door.out[1], door.away, door.y); moved(); }
       } finally {
         passing = false;
         input.enabled = ui.view === 'spel';
       }
     });
   };
-  const atMuseum = () => {
+  const atDoors = () => {
     if (passing || ui.view !== 'spel') return;
-    if (museum?.hall) { if (museum.leaving) pass(() => museum!.leave()); return; }
-    if (!museum && !making && open && preloadFails < 3 && elapsed >= nextPreload && Math.hypot(shown.x - DOOR.at[0], shown.z - DOOR.at[1]) < 150) {
-      void openMuseum().then(() => { preloadFails = 0; }, (e) => { preloadFails++; nextPreload = elapsed + 5 * preloadFails; console.error('museum', e); });
-    }
-    if (DOOR.reached(shown.x, shown.y, shown.z)) {
-      if (player.mode === 'bike') { bikes.dismount(player); if (riddenBike) riddenBike.object.visible = false; }
-      const gen = moveGen;
-      pass(async () => { const m = await openMuseum(); if (ui.view !== 'spel' || moveGen !== gen) return false; m.enter(); });
+    const here = houses.find((h) => h.it?.hall); if (here) { if (here.it!.leaving) pass(here.it!.door ?? here.doors[0], () => here.it!.leave()); return; }
+    for (const h of houses) {
+      const d = Math.min(...h.doors.map((q) => Math.hypot(shown.x - q.at[0], shown.z - q.at[1])));
+      if (h.it?.dispose && d > h.far) { h.it.dispose(); h.it = h.making = null; }
+      if (!h.making && open && h.fails < 3 && elapsed >= h.next && d < h.near) void openHouse(h).then(() => { h.fails = 0; }, (e) => { h.fails++; h.next = elapsed + 5 * h.fails; console.error('binnen', e); });
+      const door = h.doors.find((q) => q.reached(shown.x, shown.y, shown.z, player.heading));
+      if (door) {
+        if (player.mode === 'bike') { bikes.dismount(player); if (riddenBike) riddenBike.object.visible = false; }
+        const gen = moveGen;
+        return pass(door, async () => { const it = await openHouse(h); if (ui.view !== 'spel' || moveGen !== gen) return false; if (it.through) it.through(door); else it.enter(); });
+      }
     }
   };
   let open = false;
@@ -276,7 +285,7 @@ async function start(ui: UI) {
     }
     character.object.updateMatrixWorld();
     const floor = collision.floor(shown.x, shown.z, shown.y);
-    museum?.update(dt, shown, sound.beat); atMuseum(); const inside = museum?.hall ?? null; ui.indoors = inside ? { x: DOOR.at[0], z: DOOR.at[1], name: museum!.name! } : null;
+    for (const h of houses) h.it?.update(dt, shown, sound.beat); atDoors(); const home = houses.find((h) => h.it?.hall), inside = home?.it?.hall ?? null, way = home && (home.it!.door ?? home.doors[0]); ui.indoors = home && way ? { x: way.at[0], z: way.at[1], name: home.it!.name! } : null;
     if (character.feet && !inside) look.tracks?.update(character.feet, player.mode, floor.y);
     if (player.state.braking && !inside) look.tracks?.spray?.(shown, drift.set(player.vel.x, 0, player.vel.y), Math.min(1, player.speed / 8));
     if (!inside) for (const d of distant) d.object.visible = Math.hypot(d.center.x - shown.x, d.center.z - shown.z) < d.reach;
@@ -284,7 +293,7 @@ async function start(ui: UI) {
     streamer.update(dt, shown, Boolean(inside));
     look.update(dt, elapsed, shown);
     plate.update(elapsed); ui.update(dt, shown.x, shown.z);
-    if (ui.view !== 'start') sound.update(dt, { ...pState, bikeKind: player.bikeKind ?? undefined, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: inside ? { hall: inside, cheer: museum!.cheer } : undefined });
+    if (ui.view !== 'start') sound.update(dt, { ...pState, bikeKind: player.bikeKind ?? undefined, position: shown, camera, feet: character.feet, ground: floor.kind, covered: floor.ceiling < Infinity, indoors: home ? { hall: inside as Hall | 'kroeg', cheer: home.it!.cheer } : undefined });
   };
   const draw = (dt: number) => { if (look.render) look.render(dt); else renderer.render(scene, camera); };
   let slow = 0, warm = 3, busy = false, pendingLevel: number | null = null;
@@ -308,7 +317,7 @@ async function start(ui: UI) {
       busy = false;
     }
   };
-  const moved = () => { moveGen++; before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); streamer.update(0, player.pos, Boolean(museum?.hall)); };
+  const moved = () => { moveGen++; before.copy(player.pos); headed = player.heading; ducked = player.duck; shown.copy(player.pos); rest = 0; glide.t = 1; follow.snap(player); streamer.update(0, player.pos, houses.some((h) => Boolean(h.it?.hall))); };
   ui.ready({
     data, player, collision, input, map, moved,
     setTime: (name, seconds) => look.setTime?.(name, seconds),
@@ -328,7 +337,7 @@ async function start(ui: UI) {
   before.copy(player.pos); frame(0); draw(0);
 
   // Used by tools/drive.mjs: steps the game without the clock.
-  Object.assign(window, { spel: { character, streamer, bikes, riddenBike, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum, get museum() { return museum; } } });
+  Object.assign(window, { spel: { character, streamer, bikes, riddenBike, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum: () => openHouse(museum), openPub: () => openHouse(pub), get museum() { return museum.it; }, get pub() { return pub.it; } } });
   if (tests) return ui.reveal();
   await look.prepare?.(scene.children.filter((o) => !props.some((p) => p.object === o) && o !== character.object), progress('card'));
 

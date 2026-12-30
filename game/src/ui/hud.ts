@@ -2,6 +2,7 @@ import type { BikeKind, Mode } from '../contract';
 import type { Player } from '../player';
 import type { WorldData } from '../world/load';
 import { DOOR } from '../museum/door';
+import { DOORS as PUB } from '../pintelier/door';
 import { t, type Word } from './i18n';
 import { icons } from './icons';
 
@@ -19,7 +20,7 @@ export class Hud {
   private wait = 0; private walked = 0; private ran = 0; private moved = 0; private note = 0;
   private hintsLeft = { up: 3, down: 3 }; private last: 'up' | 'down' | null = null;
   private bikeTipsLeft = 2; private bikeTipTimer = 0; private wasMode: Mode | null = null;
-  /** Has been inside the museum. */ private welcomed = false;
+  /** Has been inside the museum, or the pub. */ private welcomed = false; private served = false;
   private readonly place: HTMLElement; private readonly speed: HTMLElement; private readonly tip: HTMLElement; private readonly fast: HTMLElement;
   private readonly bike: HTMLElement; private readonly bikeName: HTMLElement;
 
@@ -54,7 +55,7 @@ export class Hud {
     this.wasMode = bp.mode;
 
     if ((this.wait -= dt) > 0) return;
-    this.wait = 0.15; if (hall !== null) this.welcomed = true;
+    this.wait = 0.15; if (hall === 'De Pintelier') this.served = true; else if (hall !== null) this.welcomed = true;
     if (this.bikeTipTimer > 0) this.bikeTipTimer = Math.max(0, this.bikeTipTimer - 0.15);
     const speed = String(Math.round(bp.speed * 3.6)); if (this.speed.textContent !== speed) this.speed.textContent = speed;
     const name = hall ?? this.nameAt(bp.pos.x, bp.pos.z, bp.mode === 'skate'); if (name !== null && this.place.textContent !== name) this.place.textContent = name;
@@ -65,6 +66,7 @@ export class Hud {
   }
   private hint(p: BikePlayer, story: boolean): string | null {
     if (p.mode === 'walk' && !this.welcomed) { const d = Math.hypot(p.pos.x - DOOR.at[0], p.pos.z - DOOR.at[1]); if (d < 13 && !story) return t('tipMuseum'); }
+    if (p.mode === 'walk' && !this.served && !story && PUB.some((d) => Math.hypot(p.pos.x - d.at[0], p.pos.z - d.at[1]) < 7)) return t('tipPub');
     if (p.blocked) { this.last = null; return t('tipLow'); }
     if (this.touch) return null; // the buttons say it themselves
     if (p.speed > 1) this.moved += 0.15;

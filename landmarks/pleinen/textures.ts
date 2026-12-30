@@ -1,7 +1,8 @@
 // Alle texturen worden op een canvas getekend; er zijn geen externe bestanden nodig.
 import * as THREE from 'three';
+import { kijkMateriaal } from './binnenkijk';
 
-export type MatName = 'brick' | 'trim' | 'roof' | 'glass' | 'window-lit' | 'snow' | 'sign' | 'bulb';
+export type MatName = 'kijk' | 'brick' | 'trim' | 'roof' | 'glass' | 'window-lit' | 'snow' | 'sign' | 'bulb';
 export interface SignStyle { bg: string | null; fg: string; font?: 'serif' | 'sans' | 'script' | 'gothic'; border?: string; weight?: number; neon?: boolean }
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -216,7 +217,8 @@ export function materials(quality: 'low' | 'high'): Record<MatName, THREE.Materi
   const b = brick(), t = tiles(), sn = snowTex();
   const inter = new THREE.CanvasTexture(interiors());
   inter.colorSpace = THREE.SRGBColorSpace; inter.anisotropy = 4;
-  const set: Record<MatName, THREE.Material> = {
+  // De geschilderde kroegen worden pas gemaakt als een gevel ze gebruikt.
+  const set = {
     brick: new THREE.MeshStandardMaterial({ vertexColors: true, map: repeat(b.map, 1.76), normalMap: hi ? repeat(normalFrom(b.height, 1.6), 1.76, false) : null, roughness: 0.92 }),
     trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
     roof: new THREE.MeshStandardMaterial({ vertexColors: true, map: repeat(t.map, 1.6), normalMap: hi ? repeat(normalFrom(t.height, 3), 1.6, false) : null, roughness: 0.85 }),
@@ -225,8 +227,9 @@ export function materials(quality: 'low' | 'high'): Record<MatName, THREE.Materi
     snow: new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xf3f7fc, normalMap: hi ? repeat(normalFrom(sn, 5), 1.5, false) : null, roughness: 0.88 }),
     sign: new THREE.MeshStandardMaterial({ map: signAtlas().tex, transparent: false, alphaTest: 0.35, roughness: 0.6, emissive: 0xffffff, emissiveMap: signAtlas().glow, emissiveIntensity: 1.1 }),
     bulb: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
-  };
+  } as Record<MatName, THREE.Material>;
   for (const [k, m] of Object.entries(set)) m.name = k;
+  Object.defineProperty(set, 'kijk', { get: kijkMateriaal });
   cache.set(quality, set);
   return set;
 }

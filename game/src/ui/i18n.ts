@@ -32,6 +32,7 @@ const words = {
   tipSkate: ['Houd W of ↑ ingedrukt om te schaatsen, stuur met A en D', 'Hold W or ↑ to skate, steer with A and D'], tipWalk: ['Houd W of ↑ ingedrukt om te lopen, stuur met A en D', 'Hold W or ↑ to walk, steer with A and D'],
   tipUp: ['Druk op E om de kade op te stappen', 'Press E to step onto the quay'], tipDown: ['Druk op E om het ijs op te stappen', 'Press E to step onto the ice'],
   tipRun: ['Druk op Shift om te rennen', 'Press Shift to run'], tipLow: ['Te laag om onderdoor te gaan. Klunen: volg de loper over de straat', 'Too low to pass under. Follow the carpet across the street on your skates'],
+  tipPub: ['Loop de deur door, de kroeg in', 'Walk through the door into the pub'],
   tipMuseum: ['Loop door de deuren het museum in', 'Walk through the doors into the museum'],
   bike_omafiets: ['omafiets', 'granny bike'], bike_stadsfiets: ['stadsfiets', 'city bike'], bike_bakfiets: ['elektrische bakfiets', 'electric cargo bike'], bike_fatbike: ['fatbike', 'fatbike'],
   tipMount: ['Druk op E om op de', 'Press E to ride the'], tipMountEnd: ['te stappen', ''],

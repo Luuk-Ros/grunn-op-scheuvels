@@ -21,6 +21,8 @@ export interface Landmark {
   level?: { outer: XZ[]; y: number };
   /** Front lines [x0, z0, x1, z1] that cover an ordinary house completely; no ordinary shopfront is put there. */
   covers?: [number, number, number, number][];
+  /** People who stand still here, such as guests on a terrace. */
+  stands?: Bystander[];
 }
 
 export interface CharacterState {
