@@ -2,7 +2,7 @@
 import { babble, white } from './synth';
 
 export type Hall = 'hal' | 'zwerm' | 'leven' | 'podium' | 'sterren';
-export interface Indoors { hall: Hall; /** 0..1, how happy the audience is */ cheer: number }
+export interface Indoors { hall: Hall | 'kroeg'; /** 0..1, how happy the audience is */ cheer: number }
 const BPM = 112, STEP = 60 / BPM / 4;
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
@@ -34,7 +34,7 @@ export class MuseumMusic {
   }
 
   /** null when the player is outside. */
-  update(o: Indoors | null) {
+  update(o: (Indoors & { hall: Hall }) | null) {
     const now = this.ctx.currentTime; if (!o) { if (this.here) { this.here = null; this.out.gain.setTargetAtTime(0, now, 0.25); this.start = -1; } return; }
     if (!this.here) { this.start = now + 0.15; this.step = 0; this.out.gain.setTargetAtTime(0.62, now, 0.4); for (const h in this.left) delete this.left[h as Hall]; }
     if (o.hall !== this.here) { if (this.here) this.left[this.here] = now + 4; this.here = o.hall; for (const h of Object.keys(this.halls) as Hall[]) this.halls[h].gain.setTargetAtTime(h === o.hall ? 1 : 0, now, h === o.hall ? 0.45 : 0.6); }

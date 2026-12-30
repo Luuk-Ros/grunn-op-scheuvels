@@ -1,7 +1,7 @@
 // The museum from the inside: puts the halls together, takes the player in and out, and brings the art to life.
 import * as THREE from 'three';
-import type { Character, Indoor, Look, LookModule, Prop, Quality, XZ } from '../contract';
-import type { Player } from '../player';
+import type { Indoor, LookModule, Prop, XZ } from '../contract';
+import { hideTown, type Around, type Inside } from '../indoors';
 import { language } from '../ui/i18n';
 import type { Collision } from '../world/collision';
 import { buildHalls, type Built } from './build';
@@ -13,7 +13,6 @@ import { LivingPaintings } from './schilderijen';
 import { StarHall } from './sterren';
 import { Swarm } from './zwerm';
 
-export interface Around { renderer: THREE.WebGLRenderer; scene: THREE.Scene; look: Look; module: LookModule; quality: Quality; character: Character; collision: Collision; player: Player; breathe: () => Promise<void> }
 type Mood = Omit<Indoor, 'environment'>;
 
 /** Light on the player and on everything that is not in the light map, per hall. */
@@ -28,14 +27,14 @@ const MOODS: Record<RoomId, Mood> = {
 const SEEN: Record<RoomId, RoomId[]> = { hal: ['hal', 'zwerm', 'sterren'], zwerm: ['hal', 'zwerm', 'leven', 'podium', 'sterren'], leven: ['leven', 'zwerm', 'podium'], podium: ['podium', 'zwerm', 'leven'], sterren: ['sterren', 'zwerm', 'hal'] };
 const NAMES: Record<RoomId, [string, string]> = { hal: ['Groninger Museum', 'Groninger Museum'], zwerm: ['Gouden zaal', 'Golden hall'], leven: ['Zijn leven', 'His life'], podium: ['Het podium', 'The stage'], sterren: ['Sterrenzaal', 'Hall of stars'] };
 
-export class Museum {
+export class Museum implements Inside {
   readonly object = new THREE.Group();
   /** The hall the player is in, or null outside. */
   hall: RoomId | null = null;
   /** For the sound: how much the audience cheers. */
   cheer = 0;
   private readonly groups = {} as Record<RoomId, THREE.Group>; private readonly mood: Mood & { c: Record<'sun' | 'sky' | 'ground', THREE.Color> };
-  private readonly hidden = new Map<THREE.Object3D, boolean>(); private readonly local = new THREE.Vector3(); private readonly label = document.createElement('div'); private told = ''; private beat = 0;
+  private restore: (() => void) | null = null; private readonly local = new THREE.Vector3(); private readonly label = document.createElement('div'); private told = ''; private beat = 0;
   private readonly twin: THREE.SkinnedMesh | null = null; private body: THREE.SkinnedMesh | null = null;
 
   static async create(a: Around): Promise<Museum> {
@@ -94,13 +93,12 @@ export class Museum {
 
   enter(x = 0, z = -2.6, heading = 0) {
     const { a } = this; a.player.place(AT.x + x, AT.z + z, heading, AT.y); if (this.hall) return;
-    this.hall = this.place(x, z); this.hidden.clear(); const keep = new Set<THREE.Object3D>([this.object, a.character.object, ...(this.people ? [this.people.object] : [])]); a.scene.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isLight) { keep.add(o); if (l.target) keep.add(l.target); } });
-    for (const o of a.scene.children) if (!keep.has(o)) { this.hidden.set(o, o.visible); o.visible = false; } for (const adem of a.character.object.getObjectsByProperty('name', 'adem')) { this.hidden.set(adem, adem.visible); adem.visible = false; }
+    this.hall = this.place(x, z); this.restore = hideTown(a.scene, a.character, [this.object, ...(this.people ? [this.people.object] : [])]);
     this.show(true); this.settle(1); this.label.hidden = false;
   }
   /** Back to the street. With `stay` the player already is somewhere else. */
   leave(stay = false) {
-    const { a } = this; if (!this.hall) return; this.hall = null; for (const [o, was] of this.hidden) o.visible = was; this.hidden.clear(); this.show(false); a.look.setIndoor?.(null); this.cheer = 0; this.say(''); this.label.hidden = true; if (!stay) a.player.place(DOOR.out[0], DOOR.out[1], DOOR.away, DOOR.y);
+    const { a } = this; if (!this.hall) return; this.hall = null; this.restore?.(); this.restore = null; this.show(false); a.look.setIndoor?.(null); this.cheer = 0; this.say(''); this.label.hidden = true; if (!stay) a.player.place(DOOR.out[0], DOOR.out[1], DOOR.away, DOOR.y);
   }
   /** Turns the light towards that of the hall the player is in. */
   private settle(k: number) {

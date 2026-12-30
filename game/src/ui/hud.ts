@@ -1,6 +1,7 @@
 import type { Player } from '../player';
 import type { WorldData } from '../world/load';
 import { DOOR } from '../museum/door';
+import { DOOR as PUB } from '../pintelier/door';
 import { t, type Word } from './i18n';
 
 /** The map data calls the A just that; on a sign it needs its article. */
@@ -10,7 +11,7 @@ export const waterName = <T extends string | null>(name: T) => (name === 'A' ? '
 export class Hud {
   private wait = 0; private walked = 0; private ran = 0; private moved = 0; private note = 0;
   private hintsLeft = { up: 3, down: 3 }; private last: 'up' | 'down' | null = null;
-  /** Has been inside the museum. */ private welcomed = false;
+  /** Has been inside the museum, or the pub. */ private welcomed = false; private served = false;
   private readonly place: HTMLElement; private readonly speed: HTMLElement; private readonly tip: HTMLElement; private readonly fast: HTMLElement;
 
   constructor(private readonly data: WorldData, root: HTMLElement, private readonly touch: boolean) {
@@ -22,7 +23,7 @@ export class Hud {
   update(dt: number, p: Player, story = false, hall: string | null = null, fast = false) {
     if (this.fast.hidden === fast) { this.fast.hidden = !fast; this.fast.setAttribute('aria-pressed', String(fast)); }
     if ((this.wait -= dt) > 0) return;
-    this.wait = 0.15; if (hall !== null) this.welcomed = true;
+    this.wait = 0.15; if (hall === 'De Pintelier') this.served = true; else if (hall !== null) this.welcomed = true;
     const speed = String(Math.round(p.speed * 3.6)); if (this.speed.textContent !== speed) this.speed.textContent = speed;
     const name = hall ?? this.nameAt(p.pos.x, p.pos.z, p.mode === 'skate'); if (name !== null && this.place.textContent !== name) this.place.textContent = name;
     if (this.note > 0) { this.note -= 0.15; return; }
@@ -32,6 +33,7 @@ export class Hud {
   }
   private hint(p: Player, story: boolean): Word | null {
     if (p.mode === 'walk' && !this.welcomed) { const d = Math.hypot(p.pos.x - DOOR.at[0], p.pos.z - DOOR.at[1]); if (d < 13 && !story) return 'tipMuseum'; }
+    if (p.mode === 'walk' && !this.served && !story && Math.hypot(p.pos.x - PUB.at[0], p.pos.z - PUB.at[1]) < 7) return 'tipPub';
     if (p.blocked) { this.last = null; return 'tipLow'; }
     if (this.touch) return null; // the buttons say it themselves
     if (p.speed > 1) this.moved += 0.15;

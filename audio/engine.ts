@@ -44,6 +44,7 @@ export class Soundscape {
   private readonly sfx: GainNode; private readonly outdoors: BiquadFilterNode; private readonly echo: GainNode;
   private readonly glide; private readonly rumble; private readonly carve; private readonly brake; private readonly wind; private readonly rush; private readonly city;
   private readonly crowds: ((typeof CROWDS)[number] & { pan: StereoPannerNode; filter: BiquadFilterNode; gain: GainNode })[];
+  /** The voices in the pub, right around you. */ private readonly pub: GainNode;
   /** Resolves when the voices of the crowds have been made. */
   readonly ready: Promise<void>;
   private readonly bells: { in: GainNode; filter: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode };
@@ -85,11 +86,12 @@ export class Soundscape {
       const pan = this.pan(this.outdoors), filter = this.filter('lowpass', 2500, 0.5, pan), gain = this.gain(0, filter);
       return { ...c, pan, filter, gain };
     });
-    this.crowds = crowds;
+    this.crowds = crowds; const pub = (this.pub = this.gain(0, this.filter('lowpass', 3800, 0.4, this.sfx)));
     // Two recordings of different length under every crowd: together they do not come round for minutes.
     this.ready = (async () => {
       for (const seconds of [23, 31]) {
         const talk = await babble(ctx, seconds);
+        { const s = ctx.createBufferSource(); s.buffer = talk; s.loop = true; s.playbackRate.value = seconds > 25 ? 0.94 : 1.03; s.connect(pub); s.start(0, seconds / 3); }
         crowds.forEach((c, i) => {
           const s = ctx.createBufferSource(); s.buffer = talk; s.loop = true; s.connect(c.gain); s.start(0, (i * 5.3) % seconds);
         });
@@ -130,8 +132,11 @@ export class Soundscape {
 
     this.to(this.echo.gain, f.indoors ? 0.2 : f.covered ? 0.55 : 0, 0.12);
     this.to(this.outdoors.frequency, f.indoors ? 40 : f.covered ? 1400 : 16000, 0.2);
-    if (f.indoors) this.music ??= new MuseumMusic(this.ctx, this.out);
-    this.music?.update(f.indoors ?? null);
+    // The pub has no music, only voices and glasses; the museum has its own.
+    const hall = f.indoors?.hall, pub = hall === 'kroeg'; this.to(this.pub.gain, pub ? 0.42 : 0, pub ? 0.5 : 0.2);
+    if (pub && this.t > this.nextClink) { this.nextClink = this.t + 0.8 + Math.random() * 3.2; const side = Math.random() * 1.4 - 0.7, n = Math.random() < 0.3 ? 2 : 1; for (let i = 0; i < n; i++) this.play('clink', 0.03 + Math.random() * 0.05, 0.8 + Math.random() * 0.4, side, this.sfx, i * 0.14); }
+    if (hall && hall !== 'kroeg') this.music ??= new MuseumMusic(this.ctx, this.out);
+    this.music?.update(f.indoors && hall && hall !== 'kroeg' ? { hall, cheer: f.indoors.cheer } : null);
 
     // How long the walking has gone on: the steps fade into the background, and come back after a rest.
     this.onFoot = clamp(f.mode === 'walk' && v > 0.5 ? this.onFoot + dt : this.onFoot - dt * 4, 0, 14);
