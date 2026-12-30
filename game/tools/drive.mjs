@@ -222,9 +222,10 @@ const menu = await page.evaluate(() => {
   const { ui } = spel, q = (x) => document.querySelector(x), was = ui.view, bad = [];
   if (document.documentElement.lang !== 'nl') bad.push('niet Nederlands');
   ui.show('menu');
-  for (const b of document.querySelectorAll('#menu [data-tab]')) { b.click(); const open = [...document.querySelectorAll('#menu [data-blok]')].filter((e) => !e.hidden); if (open.length !== 1 || open[0].dataset.blok !== b.dataset.tab) bad.push(b.dataset.tab); if (!q('#menu .github:not(.updates)').offsetWidth) bad.push('geen GitHub'); if (!q('#menu .updates').offsetWidth) bad.push('geen Updates'); }
+  for (const b of document.querySelectorAll('#menu [data-tab]')) { b.click(); const open = [...document.querySelectorAll('#menu [data-blok]')].filter((e) => !e.hidden); if (open.length !== 1 || open[0].dataset.blok !== b.dataset.tab) bad.push(b.dataset.tab); if (!q('#menu .github:not(.updates, .insta)').offsetWidth) bad.push('geen GitHub'); if (!q('#menu .updates').offsetWidth) bad.push('geen Updates'); if (!q('#menu .insta').offsetWidth) bad.push('geen Instagram'); }
   q('#menu [data-tab=spel]').click(); q('#menu [data-do=house]').click(); if (ui.view !== 'kaart' || document.activeElement !== q('#kaart input')) bad.push('vind je huis');
-  ui.show('start'); if (!q('#start .github:not(.updates)').offsetWidth) bad.push('geen GitHub op start'); if (!q('#start .updates').offsetWidth) bad.push('geen Updates op start'); ui.show(was); return bad;
+  ui.show('start'); if (!q('#start .github:not(.updates, .insta)').offsetWidth) bad.push('geen GitHub op start'); if (!q('#start .updates').offsetWidth) bad.push('geen Updates op start'); if (!q('#start .insta').offsetWidth) bad.push('geen Instagram op start');
+  const seen = () => [q('#postzegels').offsetHeight > 0, getComputedStyle(q('#nieuws')).pointerEvents !== 'none'].join(); q('#plekken').click(); if (seen() !== 'true,false') bad.push('startplekken uitklappen'); q('#plekken').click(); if (seen() !== 'false,true') bad.push('startplekken inklappen'); ui.show(was); return bad;
 });
 check('menu en taal', !menu.length, menu.join(', ') || 'geen fouten');
 

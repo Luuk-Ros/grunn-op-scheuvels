@@ -5,13 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.resolve(process.argv[2] ?? path.join(here, 'dist'));
-const SITE = 'https://updates.grunn.cc/', GAME = 'https://scheuvels.grunn.cc/', REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels';
+const SITE = 'https://updates.grunn.cc/', GAME = 'https://scheuvels.grunn.cc/', REPO = 'https://github.com/Luuk-Ros/grunn-op-scheuvels', INSTA = 'https://www.instagram.com/grunnopscheuvels/';
 /** So many days of small updates are open; older ones fold away. */
 const DAYS = 6;
 
 const words = {
-  nl: { title: 'Updates van Grunn op scheuvels', about: 'Nieuwe plekken, nieuwe dingen om te doen en alles wat we hebben opgelost in het spel waarin je schaatst door Groningen.', head: 'Wat is er nieuw?', play: 'Speel het spel', there: 'Ga erheen in het spel', small: 'Kleine updates', big: 'Groot nieuws', older: 'Eerdere kleine updates', by: 'Gebouwd door', other: 'English', follow: 'Niets missen?', followText: 'Volg de updates met een RSS-lezer, of kijk mee op GitHub.', rss: 'RSS-feed', github: 'Bouw mee op GitHub', made: 'Beelden komen uit het spel.' },
-  en: { title: 'Grunn op scheuvels updates', about: 'New places, new things to do and everything we fixed in the game where you skate through Groningen.', head: 'What’s new?', play: 'Play the game', there: 'Go there in the game', small: 'Small updates', big: 'Big news', older: 'Earlier small updates', by: 'Built by', other: 'Nederlands', follow: 'Don’t miss a thing', followText: 'Follow the updates with an RSS reader, or watch along on GitHub.', rss: 'RSS feed', github: 'Build along on GitHub', made: 'Pictures are from the game.' },
+  nl: { title: 'Updates van Grunn op scheuvels', about: 'Nieuwe plekken, nieuwe dingen om te doen en alles wat we hebben opgelost in het spel waarin je schaatst door Groningen.', head: 'Wat is er nieuw?', play: 'Speel het spel', there: 'Ga erheen in het spel', small: 'Kleine updates', big: 'Groot nieuws', older: 'Eerdere kleine updates', by: 'Gebouwd door', other: 'English', follow: 'Niets missen?', followText: 'Volg ons op Instagram of met een RSS-lezer, of kijk mee op GitHub.', rss: 'RSS-feed', github: 'Bouw mee op GitHub', made: 'Beelden komen uit het spel.' },
+  en: { title: 'Grunn op scheuvels updates', about: 'New places, new things to do and everything we fixed in the game where you skate through Groningen.', head: 'What’s new?', play: 'Play the game', there: 'Go there in the game', small: 'Small updates', big: 'Big news', older: 'Earlier small updates', by: 'Built by', other: 'Nederlands', follow: 'Don’t miss a thing', followText: 'Follow us on Instagram or with an RSS reader, or watch along on GitHub.', rss: 'RSS feed', github: 'Build along on GitHub', made: 'Pictures are from the game.' },
 };
 const stop = (file, why) => { throw new Error(`updates/${file}: ${why}`); };
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -93,7 +93,7 @@ function page(lang, big, small) {
 <div class="wrap"><a class="lang" href="${other}" lang="${lang === 'en' ? 'nl' : 'en'}" hreflang="${lang === 'en' ? 'nl' : 'en'}">${w.other}</a>
 ${logo}
 <h1>${w.head}</h1><p>${w.about}</p>
-<nav><a class="gold" href="${GAME}">${w.play}</a><a class="line" href="#small">${w.small}</a></nav></div></header>
+<nav><a class="gold" href="${GAME}">${w.play}</a><a class="line" href="#small">${w.small}</a><a class="line" href="${INSTA}">Instagram</a></nav></div></header>
 <main class="wrap">
 <h2 class="hide">${w.big}</h2>
 ${big.length ? card(big[0], lang, true) : ''}
@@ -104,7 +104,7 @@ ${days(small.slice(0, DAYS), lang)}
 ${small.length > DAYS ? `<details><summary>${w.older}</summary>${days(small.slice(DAYS), lang)}</details>` : ''}
 </section></div>
 </main>
-<footer class="wrap"><div><h2>${w.follow}</h2><p>${w.followText}</p></div><nav><a class="line" href="${root}feed.xml">${w.rss}</a><a class="line" href="${REPO}">${w.github}</a></nav><p class="made">${w.made}</p></footer>
+<footer class="wrap"><div><h2>${w.follow}</h2><p>${w.followText}</p></div><nav><a class="line" href="${INSTA}">Instagram</a><a class="line" href="${root}feed.xml">${w.rss}</a><a class="line" href="${REPO}">${w.github}</a></nav><p class="made">${w.made}</p></footer>
 </body>
 </html>
 `;
