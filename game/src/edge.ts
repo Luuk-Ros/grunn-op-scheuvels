@@ -68,16 +68,36 @@ export function buildEdge(data: WorldData, groundAt: (x: number, z: number) => n
     }
     const c = new THREE.Vector3((ax + bx) / 2, y, (az + bz) / 2); signs.ice.push(span(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz), false).setPosition(c));
     const edge: THREE.Vector2[] = [], steps = Math.max(6, Math.round(l / 1.2)), put = (t: number, out: number) => { const [x, z] = p(t, out); edge.push(new THREE.Vector2(x, -z)); };
-    for (let k = 0; k <= steps; k++) put((l * k) / steps, 3.2 + Math.sin(k * 2.7) * 0.5 + Math.sin(k * 1.1) * 0.7 + (k === 0 || k === steps ? 1.2 : 0));
-    for (let k = steps; k >= 0; k--) put((l * k) / steps, 9 + Math.sin(k * 1.9 + 1) * 0.8 + Math.sin(k * 0.8) - (k === 0 || k === steps ? 1.5 : 0));
-    hole.push(new THREE.ShapeGeometry(new THREE.Shape(edge)).rotateX(-Math.PI / 2).translate(0, y + 0.02, 0));
+    const wetOut = (t: number, goal: number) => {
+      let o = goal;
+      while (o > 2.0) {
+        const [x, z] = p(t, o);
+        if (groundAt(x, z) < y + 0.25) break;
+        o -= 0.5;
+      }
+      return Math.max(2.0, o);
+    };
+    const nears: number[] = [], fars: number[] = [];
+    for (let k = 0; k <= steps; k++) {
+      const t = (l * k) / steps;
+      const near = wetOut(t, 3.2 + Math.sin(k * 2.7) * 0.5 + Math.sin(k * 1.1) * 0.7 + (k === 0 || k === steps ? 1.2 : 0));
+      const far = Math.max(near, wetOut(t, 9 + Math.sin(k * 1.9 + 1) * 0.8 + Math.sin(k * 0.8) - (k === 0 || k === steps ? 1.5 : 0)));
+      nears.push(near); fars.push(far);
+    }
+    if (fars.some((f, k) => f > nears[k] + 0.1)) {
+      for (let k = 0; k <= steps; k++) put((l * k) / steps, nears[k]);
+      for (let k = steps; k >= 0; k--) put((l * k) / steps, fars[k]);
+      hole.push(new THREE.ShapeGeometry(new THREE.Shape(edge)).rotateX(-Math.PI / 2).translate(0, y + 0.02, 0));
+    }
   }
   place(new THREE.CylinderGeometry(0.035, 0.04, NET + 0.15, 6).translate(0, (NET + 0.15) / 2, 0), new THREE.MeshStandardMaterial({ color: 0x7b5b3d, roughness: 0.9 }), posts);
   if (net.length) {
     const map = board(64, 64, (c) => { c.clearRect(0, 0, 64, 64); c.strokeStyle = '#ff6a1a'; c.lineWidth = 11; c.strokeRect(0, 0, 64, 64); }); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(9, 9);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(net, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(netUv, 2)); g.computeVertexNormals();
     group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7, emissive: 0xff6a1a, emissiveIntensity: 0.12 })));
-    const water = new THREE.Mesh(mergeGeometries(hole)!, new THREE.MeshStandardMaterial({ color: 0x070d18, roughness: 0.18, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); water.receiveShadow = true; group.add(water);
+    if (hole.length) {
+      const water = new THREE.Mesh(mergeGeometries(hole)!, new THREE.MeshStandardMaterial({ color: 0x0b1626, roughness: 0.16, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); water.receiveShadow = true; group.add(water);
+    }
   }
 
   const pole = new THREE.CylinderGeometry(0.03, 0.03, 2.3, 8).translate(0, 1.15, 0.1), face = new THREE.PlaneGeometry(0.66, 0.99).translate(0, 1.85, 0.14);

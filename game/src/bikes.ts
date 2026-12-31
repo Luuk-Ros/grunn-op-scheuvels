@@ -14,7 +14,15 @@ const bikeSize = (kind: BikeKind): [number, number] =>
 const rotFromHeading = (heading: number) => Math.atan2(Math.cos(heading), -Math.sin(heading));
 
 /** Finds a dry, non-building parking spot beside (or under, if tight) the player. */
-function findParkSpot(x: number, z: number, heading: number, y: number, kind: BikeKind, collision: Collision): { x: number; y: number; z: number; rot: number } {
+function findParkSpot(
+  x: number,
+  z: number,
+  heading: number,
+  y: number,
+  kind: BikeKind,
+  collision: Collision,
+  overlapsBike: (x: number, z: number) => boolean,
+): { x: number; y: number; z: number; rot: number } {
   const rot = rotFromHeading(heading);
   const [halfLen] = bikeSize(kind);
   const fx = -Math.sin(heading), fz = -Math.cos(heading);
@@ -35,12 +43,12 @@ function findParkSpot(x: number, z: number, heading: number, y: number, kind: Bi
     [x, z],
   ];
 
-  // First pass: center and both ends on dry ground, clear of buildings and nearby colliders.
+  // First pass: center and both ends on dry ground, clear of buildings, nearby colliders, and other parked bikes.
   for (const [cx, cz] of candidates) {
     if (collision.inWater(cx, cz)) continue;
     const f = collision.floor(cx, cz, y, 0.8);
     if (f.kind === 'ice' || Math.abs(f.y - y) >= 0.8) continue;
-    if (collision.inBuilding(cx, cz, f.y) || !collision.free(cx, cz, f.y, rad)) continue;
+    if (collision.inBuilding(cx, cz, f.y) || !collision.free(cx, cz, f.y, rad) || overlapsBike(cx, cz)) continue;
     const f0x = cx - fx * endCheck, f0z = cz - fz * endCheck;
     const f1x = cx + fx * endCheck, f1z = cz + fz * endCheck;
     if (collision.inWater(f0x, f0z) || collision.inWater(f1x, f1z)) continue;
@@ -48,12 +56,12 @@ function findParkSpot(x: number, z: number, heading: number, y: number, kind: Bi
     return { x: cx, y: f.y, z: cz, rot };
   }
 
-  // Second pass: relaxed check requiring dry ground outside buildings.
+  // Second pass: relaxed check requiring dry ground outside buildings, clear of parked bikes and non-building objects.
   for (const [cx, cz] of candidates) {
     if (collision.inWater(cx, cz)) continue;
     const f = collision.floor(cx, cz, y, 0.8);
     if (f.kind === 'ice' || Math.abs(f.y - y) >= 1.2) continue;
-    if (collision.inBuilding(cx, cz, f.y)) continue;
+    if (collision.inBuilding(cx, cz, f.y) || overlapsBike(cx, cz) || !collision.free(cx, cz, f.y, 0.30, ['building'])) continue;
     return { x: cx, y: f.y, z: cz, rot };
   }
 
@@ -145,10 +153,26 @@ export class BikeFleet {
     return parked;
   }
 
+  private overlapsBike(x: number, z: number, y: number, excludeId: number, minDist = 0.78): boolean {
+    const x0 = cellCoord(x - minDist), x1 = cellCoord(x + minDist);
+    const z0 = cellCoord(z - minDist), z1 = cellCoord(z + minDist);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const bucket = this.grid.get(cellKey(cx, cz));
+        if (!bucket) continue;
+        for (const e of bucket) {
+          if (e.taken || e.id === excludeId || Math.abs(e.spot.y - y) >= 1.2) continue;
+          if (Math.hypot(e.spot.x - x, e.spot.z - z) < minDist) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   parkActiveAt(x: number, z: number, heading: number, y: number): boolean {
     const entry = this.active;
     if (!entry) return false;
-    const spot = findParkSpot(x, z, heading, y, entry.spot.kind, this.collision);
+    const spot = findParkSpot(x, z, heading, y, entry.spot.kind, this.collision, (cx, cz) => this.overlapsBike(cx, cz, y, entry.id));
     this.removeGrid(entry);
     entry.spot = { ...entry.spot, x: spot.x, y: spot.y, z: spot.z, rot: spot.rot };
     this.insertGrid(entry);

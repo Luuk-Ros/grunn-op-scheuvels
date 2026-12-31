@@ -1,7 +1,7 @@
 // Herenhuizen Oosterhaven 1 t/m 12 (1906-1907, Y. Jelsma), twee rijtjes aan de zuidkant van de haven. Omtrek en hoogte uit BAG en AHN.
 // De gevels van 1 t/m 6 zijn opgemeten op een rechtgetrokken foto (Wutsje, Wikimedia Commons), die van 7 t/m 12 op een schuine foto.
 import { Kit, rng, type MatName, type Opening, type P2, type P3 } from '../centrum/kit';
-import { tube } from '../centrum/parts';
+import { sides, tube } from '../centrum/parts';
 import type { Landmark } from '../centrum/types';
 import { band, gevelrij, raam, romp, type Pand } from './hulp';
 
@@ -33,8 +33,31 @@ const panden16: Pand[] = [
 ];
 const rij16 = gevelrij('oosterhaven-1-6', 'Herenhuizen Oosterhaven 1 t/m 6', { a: [1125.4, 62.78], b: [1092.1, 81.65], ground: 1.95,
   voor: [[X(140), X(312), 1], [X(158), X(217), 2.4], [X(236), X(294), 2.4], [X(540), X(713), 1], [X(559), X(620), 2.4], [X(634), X(697), 2.4], [X(878), X(1112), 1.55]] }, panden16, (k, lok) => {
-  const r = rng(1907), muren = [0x99503c, 0x99503c, 0x8f4b39, 0x8f4b39, 0x6b4a40, 0xe4e2da];
-  panden16.forEach((p, i) => romp(k, p.ring.map(lok), p.y - 0.25, i === 5 ? 'plain' : 'brick', muren[i]));
+  const r = rng(1907), muren = [0x99503c, 0x99503c, 0x8f4b39, 0x8f4b39, 0x6b4a40, 0x8f4b39];
+  panden16.forEach((p, i) => {
+    if (i !== 5) { romp(k, p.ring.map(lok), p.y - 0.25, 'brick', muren[i]); return; }
+    // Achtervleugel van nummer 1: baksteen met plint, dakrand en twee bouwlagen ramen op de zichtbare buitengevels.
+    const y1 = p.y - 0.25, r5 = p.ring.map(lok).map(([x, z]): P2 => [x, Math.min(z, -0.35)]), rw = rng(10915715);
+    k.cap('snow', r5, y1);
+    sides(k, r5, 0, (len, e) => {
+      const o: Opening[] = [];
+      if (e >= 2 && len >= 4) {
+        const n = Math.max(1, Math.round(len / 3.4));
+        for (let j = 0; j < n; j++) {
+          const x = -len / 2 + (j + 0.5) * len / n;
+          for (const [fy0, fy1] of [[1.4, 3.1], [4.6, 6.3]]) {
+            o.push(raam(rw, x - 0.55, fy0, x + 0.55, fy1, { frame: 0.1, frameMat: 'brick', frameColor: 0x6f392b, sill: false }));
+          }
+        }
+      }
+      k.wall('brick', [[-len / 2, -0.8], [len / 2, -0.8], [len / 2, y1], [-len / 2, y1]], o, muren[i]);
+      for (const q of o) k.box('stone', q.x, q.y - 0.14, 0.02, q.w + 0.24, 0.14, 0.3, STEEN, 0.07);
+      if (e >= 2) {
+        band(k, -len / 2 - 0.06, len / 2 + 0.06, -0.8, 1.6, STEEN, 0.08, 'stone');
+        band(k, -len / 2 - 0.08, len / 2 + 0.08, p.y - 0.35, 0.22, STEEN, 0.14, 'stone', 0.08);
+      }
+    });
+  });
   /** Gevelvlak tussen twee fotokolommen, vensters als rechthoeken in fotopixels. */
   const vlak = (x0: number, x1: number, top: P2[], color: number, ramen: (R4 | [...R4, Partial<Opening>])[], z = 0) => {
     const o = ramen.map((q) => raam(r, X(q[0]), Y(q[3]), X(q[2]), Y(q[1]), q[4] ?? {}));

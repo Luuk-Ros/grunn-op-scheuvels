@@ -324,12 +324,17 @@ const deckYAt = (d, x, z) => {
   return s < 1 ? d.ends[0] + (d.y - d.ends[0]) * s : d.ends[1] + (d.y - d.ends[1]) * e;
 };
 for (const b of read('bridges', [])) {
-  const outer = signedArea(b.outer) < 0 ? [...b.outer].reverse() : b.outer;
-  const xs = outer.map((p) => p[0]), zs = outer.map((p) => p[1]);
+  let outer = signedArea(b.outer) < 0 ? [...b.outer].reverse() : b.outer;
   const deckY = b.deckY, under = Math.min(b.clearanceY ?? deckY - 0.6, deckY - 0.25);
   // The deck slopes down to the street at both ends.
   const [a, e] = b.axis, l = Math.hypot(e[0] - a[0], e[1] - a[1]), u = [(e[0] - a[0]) / l, (e[1] - a[1]) / l];
-  const along = outer.map((p) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]), t0 = Math.min(...along), t1 = Math.max(...along), len = t1 - t0;
+  let along = outer.map((p) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]), t0 = Math.min(...along), t1 = Math.max(...along);
+  if (b.id === 'sluisbrug') {
+    const ext = 0.9;
+    outer = outer.map((p, i) => (along[i] < t0 + 0.5 ? [p[0] - u[0] * ext, p[1] - u[1] * ext] : along[i] > t1 - 0.5 ? [p[0] + u[0] * ext, p[1] + u[1] * ext] : p));
+    along = outer.map((p) => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]); t0 = Math.min(...along); t1 = Math.max(...along);
+  }
+  const xs = outer.map((p) => p[0]), zs = outer.map((p) => p[1]), len = t1 - t0;
   const ends = deckEnds(b, len);
   decks.push({ u, a, t0, t1, ends, zone: Math.min(len * 0.45, Math.max(4, Math.max(...ends.map((y) => Math.abs(y - deckY))) / 0.08)), low: under - iceY < LOW, id: String(b.id), name: b.name ?? '', outer, holes: b.holes ?? [], y: deckY, under, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
 }
@@ -443,6 +448,7 @@ const ramps = [], signs = [];
   };
   for (const d of decks.filter((d) => d.low)) {
     const mid = at2(d, (d.t0 + d.t1) / 2, 0), best = {};
+    if (!inSkate(...mid)) { d.klun = false; continue; }
     for (const q of quays) {
       if (q[5] >= 0) continue;
       const dx = (q[0] + q[2]) / 2 - mid[0], dz = (q[1] + q[3]) / 2 - mid[1], side = -dx * d.u[1] + dz * d.u[0], bank = dx * d.u[0] + dz * d.u[1];
@@ -473,7 +479,9 @@ const ramps = [], signs = [];
         }
         for (const t of [0.1, 0.5, 0.95]) { const p = P(r.len * t, s), q = P(r.len * t + 0.08, s); bar(m, p, q, iceY, Y(r.len * t) + 0.98, 0.04); }
       }
-      const s = P(r.len + 0.4, W + 0.5); signs.push([s[0], s[1], Math.atan2(r.nx, r.nz)]);
+      const railDist = ([px, pz]) => rails.reduce((m, rl) => { const dx = rl[2] - rl[0], dz = rl[3] - rl[1], l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((px - rl[0]) * dx + (pz - rl[1]) * dz) / l2)) : 0; return Math.min(m, Math.hypot(px - rl[0] - dx * t, pz - rl[1] - dz * t)); }, Infinity);
+      const s = [P(-0.4, W + 0.5), P(-0.4, -(W + 0.5))].sort((p, q) => railDist(q) - railDist(p))[0];
+      signs.push([s[0], s[1], Math.atan2(r.nx, r.nz)]);
     }
     // The carpet over the street, so blades survive the crossing.
     const [r, q] = pair, A = [r.x - r.nx * 1.8, r.z - r.nz * 1.8], B = [q.x - q.nx * 1.8, q.z - q.nz * 1.8], path = [[r.x, r.z], A, B, [q.x, q.z]];
@@ -510,7 +518,7 @@ const limits = [], barriers = [], mist = [];
 if (!manifest.placeholder) {
   const ring = polygonsOf(water).sort((a, b) => Math.abs(signedArea(b.outer)) - Math.abs(signedArea(a.outer)))[0];
   // The square in front of the station belongs to it too, up to the doors, and so does the raised square around the Euroborg.
-  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...rect(1830, 965, 2118, 1318)]);
+  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...rect(1055, 60, 1148, 145), ...rect(1830, 965, 2118, 1318)]);
   const area = intersect(reach, rect(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4));
   for (const r of area) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; limits.push([...p, ...q]); });
   const models = landmarkColliders();

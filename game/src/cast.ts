@@ -11,5 +11,6 @@ export class Cast implements Character {
   }
   choose(who: Who) { this.who = who; for (const [k, c] of Object.entries(this.all)) c.object.visible = k === who; }
   get feet() { return this.all[this.who].feet; }
+  setFade(a: number) { for (const c of Object.values(this.all)) c.setFade?.(a); }
   update(dt: number, state: Parameters<Character['update']>[1]) { this.object.updateMatrixWorld(); this.all[this.who].update(dt, state); }
 }

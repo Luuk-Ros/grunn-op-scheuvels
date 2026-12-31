@@ -17,7 +17,7 @@ import { shared } from './src/shared';
 import { createFleet as fleet, createFestoons, createSmoke, type Boat } from './src/dressing';
 import { Windows } from './src/windows';
 import { createShopfronts as shopfronts, openShops, type Shop } from './src/shops';
-import { createInstanced, type Placement, type PropField, type PropKind } from './src/props';
+import { PROPS, createInstanced, type Placement, type PropField, type PropKind } from './src/props';
 import { createRiddenBike, BIKE_RIG, type BikeKind, type RiddenBike } from './src/props-bike';
 import { addCityChunk, bakeCity, type LightSource, type CityInput } from './src/city-light';
 
@@ -65,6 +65,8 @@ export interface Look {
   pace(real: number): boolean;
   /** Verberg een object in de spiegeling van het ijs (scheelt tekenwerk). */
   skipReflection(o: THREE.Object3D): void;
+  /** Haal een verwijderd object weer uit de spiegeling-uitsluitingslijst. */
+  unskipReflection(o: THREE.Object3D): void;
   readonly quality: Quality;
 }
 
@@ -131,7 +133,7 @@ export function createLook(ctx: LookContext): Look {
     setCity: (o) => bakeCity(ctx.renderer, mood.quality, { ...o, iceY }),
     addCityChunk: (snow, pave, sources) => addCityChunk(ctx.renderer, snow, pave, sources),
     pace: (real) => mood.pace(real),
-    setShore: (p) => ice.setShore(p), skipReflection: (o) => ice.skip(o), get quality() { return mood.quality; },
+    setShore: (p) => ice.setShore(p), skipReflection: (o) => ice.skip(o), unskipReflection: (o) => ice.unskip(o), get quality() { return mood.quality; },
   };
 }
 
@@ -169,7 +171,7 @@ export function createStreetProps(bikes: BikePlacement[], planters: Placement[],
   const parts: PropField[] = [];
   for (const kind of BIKE_KINDS) {
     if (!buckets[kind].length) continue;
-    const field = createInstanced(BIKE_PROP[kind], buckets[kind], current, 10, 85);
+    const field = createInstanced(BIKE_PROP[kind], buckets[kind], current, 10, PROPS[BIKE_PROP[kind]].far);
     byKind[kind] = field;
     parts.push(field);
     object.add(field.object);

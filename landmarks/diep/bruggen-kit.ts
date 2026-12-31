@@ -92,11 +92,11 @@ export function rail(k: Kit, line: P3[], o: RailLook): void {
 // Low bridges are crossed on foot ("klunen"). Where the game lays its ramps and carpet, walls, railings and posts stay open.
 // Per bridge two ramps: foot at the quay x, z, direction to the ice nx, nz, length, height at the quay. From the baked world data.
 const RAMPS: number[][][] = [
-  [[-196.23, 468.8, 0.199, -0.98, 4.85, 2.55], [-231.81, 488.36, 0.068, 0.998, 4.92, 2.58]],    // Eelderbrug
-  [[386.42, -564.39, -0.935, 0.355, 4.89, 2.57], [401.93, -557.45, 0.376, 0.927, 4.84, 2.55]],  // Maagdenbrug
-  [[635.96, -325.0, 0.022, 1, 4.35, 2.34], [627.08, -339.24, -0.873, -0.488, 4.55, 2.43]],      // St. Jansbrug
-  [[-194.48, 239.95, -0.521, -0.853, 5.11, 2.66], [-192.6, 256.35, -0.493, 0.87, 5.12, 2.66]],  // Museumbrug
-  [[1098.1, 230.16, 0.717, -0.697, 3.8, 2.11], [1118.9, 248.04, 0.861, -0.509, 3.7, 2.07]],       // Griffebrug
+  [[-261.76, 464.77, 0.964, -0.265, 3.82, 2.12], [-251.52, 492.25, 0.995, -0.102, 4.41, 2.37]],  // Eelderbrug
+  [[386.42, -564.39, -0.935, 0.355, 5.08, 2.65], [412.75, -554.06, -0.469, 0.883, 4.11, 2.24]],  // Maagdenbrug
+  [[635.96, -325.01, 0.022, 1.0, 4.91, 2.57], [623.98, -351.43, -0.855, 0.519, 3.54, 2.0]],      // St. Jansbrug
+  [[-191.26, 209.77, -1.0, 0.026, 4.53, 2.42], [-190.06, 260.67, -1.0, 0.03, 5.14, 2.67]],       // Museumbrug
+  [[1098.1, 230.16, 0.717, -0.697, 3.86, 2.14], [1118.9, 248.04, 0.861, -0.509, 3.05, 1.8]],     // Griffebrug
 ];
 interface Gap { a: P2; b: P2; half: number; top: number }
 const GAPS: Gap[] = RAMPS.flatMap((pair) => {
