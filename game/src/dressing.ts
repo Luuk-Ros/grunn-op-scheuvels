@@ -74,6 +74,7 @@ const RACK_ANCHORS: readonly { at: XZ; rot: number }[] = [
   // Grote Markt (replaces baked bikeRows along rot = 0.33)
   { at: [330, -229.5], rot: 0.33 + Math.PI / 2 },
   { at: [345, -231], rot: 0.33 + Math.PI / 2 },
+  { at: [362, -234], rot: 0.33 + Math.PI / 2 },
   // Vismarkt (4 racks clear of stalls |t| <= 6.5, benches at s=10/30/50/70, snow heaps at s=1/21/41/61, and trees)
   { at: vmAt(12, 12), rot: vmRot + Math.PI / 2 },
   { at: vmAt(39, -12), rot: vmRot + Math.PI / 2 },
@@ -81,19 +82,32 @@ const RACK_ANCHORS: readonly { at: XZ; rot: number }[] = [
   { at: vmAt(73, -12), rot: vmRot + Math.PI / 2 },
   // Hoofdstation
   { at: [135, 618], rot: Math.PI / 2 },
+  { at: [165, 618], rot: Math.PI / 2 },
+  // Academieplein
+  { at: [32, -225], rot: 0.35 },
   // Euroborg / Boumaboulevard
+  { at: [1920, 1282], rot: 0.6 },
   { at: [1940, 1300], rot: 0.6 },
+  { at: [1958, 1295], rot: 0.6 },
 ];
-// Rare electric bakfietsen (3) and tucked-away fatbikes (5, guaranteed spawn at binnenstad -> Euroborg exit).
+// Rare electric bakfietsen (5) and tucked-away fatbikes (11, guaranteed spawn at binnenstad -> Euroborg exit).
 const SPECIAL_BIKES: readonly { kind: BikeKind; anchors: XZ[]; rad: number; seed: number }[] = [
   { kind: 'bakfiets', anchors: [[1055, 205]], rad: 1.35, seed: 0 }, // Exit binnenstad -> Euroborg (Oosterhaven / Griffeweg / Graansilo)
   { kind: 'bakfiets', anchors: [[472, -232]], rad: 1.35, seed: 2 }, // Nieuwe Markt / Forum side
-  { kind: 'bakfiets', anchors: [[-42, 72]], rad: 1.35, seed: 4 },   // A-Kerkhof / Hoge der A
-  { kind: 'fatbike', anchors: [[750, 95], [890, 265]], rad: 1.1, seed: 1 }, // Guaranteed binnenstad -> Euroborg exit (Steentilstraat / Trompsingel / Oosterpoort)
-  { kind: 'fatbike', anchors: [[545, -125]], rad: 1.1, seed: 3 },  // Poelestraat / Peperstraat side alley
+  { kind: 'bakfiets', anchors: [[-34, 76], [-42, 72]], rad: 1.35, seed: 4 }, // A-Kerkhof shifted clear of Der Aa-kerk storyboard sign
+  { kind: 'bakfiets', anchors: [[-217.6, -19.0]], rad: 1.35, seed: 1 }, // Hoge der A / Lage der A quay
+  { kind: 'bakfiets', anchors: [[-281.8, -279.8]], rad: 1.35, seed: 3 }, // Noorderhaven south quay
+  { kind: 'fatbike', anchors: [[365, -242]], rad: 1.1, seed: 4 },  // Grote Markt / Martinitoren corner
+  { kind: 'fatbike', anchors: [[719.2, 26.0], [890, 265]], rad: 1.1, seed: 1 }, // Visible Steentilbrug approach -> Euroborg exit
+  { kind: 'fatbike', anchors: [[545, -125]], rad: 1.1, seed: 3 },  // Peperstraat / Poelestraat
   { kind: 'fatbike', anchors: [[-225, -245]], rad: 1.1, seed: 5 }, // Noorderhaven / Visserstraat
-  { kind: 'fatbike', anchors: [[155, 608]], rad: 1.1, seed: 0 },   // Hoofdstation / Werkmanbrug corner
-  { kind: 'fatbike', anchors: [[145, -242]], rad: 1.1, seed: 2 },  // Oude Boteringestraat / Broerstraat nook
+  { kind: 'fatbike', anchors: [[155, 608]], rad: 1.1, seed: 0 },   // Hoofdstation
+  { kind: 'fatbike', anchors: [[145, -242]], rad: 1.1, seed: 2 },  // Oude Boteringestraat
+  { kind: 'fatbike', anchors: [[104, 15]], rad: 1.1, seed: 1 },    // Vismarkt / Korenbeurs front
+  { kind: 'fatbike', anchors: [[425, 200]], rad: 1.1, seed: 3 },   // Herestraat mid shopping corridor
+  { kind: 'fatbike', anchors: [[25.2, 238.2]], rad: 1.1, seed: 5 }, // Folkingestraat / Torenstraat
+  { kind: 'fatbike', anchors: [[32, -230]], rad: 1.1, seed: 0 },   // Academieplein
+  { kind: 'fatbike', anchors: [[1926, 1288]], rad: 1.1, seed: 2 }, // Euroborg plaza near stairs/rack
 ];
 /** Bicycles against the houses, bike racks on squares/hubs, curated special bikes, and boards and planters at the shop doors. Never where it would leave less than 2.6 metres to walk through. */
 export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[], c: Collision): { bikes: BikeSpot[]; planters: Spot[]; chalk: Spot[]; racks: Spot[] } {
@@ -210,20 +224,33 @@ export function placeStreetLife(data: Pick<WorldData, 'streets'>, shops: Shop[],
     // The shader counts panes along the wall; the board stands beside the door and the bicycles at the other end.
     if (k < 0.2) { const [x, z] = at(door * (s.len / 2 - 2.1), 0.45); if (free(x, z, s.nx, s.nz, 0.4, 0.4)) { const rot = Math.atan2(s.nx, s.nz) + Math.PI / 2 + (k - 0.1) * 1.4, y = c.groundAt(x, z); chalk.push({ x, y, z, rot }); take(x, z, 0.5); c.addLedge(x - s.nx * 0.45, y, z - s.nz * 0.45, s.nx, s.nz, 0.3, 0.68, 0.95); } }
     if (fraction(k * 13.7) < 0.3) for (const e of [-1, 1]) { const [x, z] = at(door * (s.len / 2 - 0.95) + e * 0.95, 0.38); if (Math.abs(door * (s.len / 2 - 0.95) + e * 0.95) > s.len / 2 - 0.1 || !free(x, z, s.nx, s.nz, 0.32, 0.4)) continue; planters.push({ x, y: c.groundAt(x, z), z, rot: Math.atan2(-s.nx, -s.nz) }); take(x, z, 0.45); c.addLedge(x - s.nx * 0.38, c.groundAt(x, z), z - s.nz * 0.38, s.nx, s.nz, 0.3, 0.68, 2); }
-    const n = Math.floor(fraction(k * 29.3) * 3.2); for (let i = 0; i < n && s.len > 5 && 1.2 + i * 2 < s.len - 2.4; i++) { const [x, z] = at(-door * (s.len / 2 - 1.2 - i * 2), 0.44); bike(x, z, s.nx, s.nz, k + i * 0.37); }
   }
-  // Elsewhere in the city a bicycle or two against the facade, every twenty metres or so.
+  // Elsewhere in the city bicycles against the facade; denser alternating clusters on shopping streets and squares.
   for (const s of data.streets) {
-    if (s.kind === 'water') continue; let left = 6 + fraction(s.line[0][0] * 0.37) * 14;
+    if (s.kind === 'water') continue;
+    const isHub = SHOPPING.includes(s.name) || SQUARES.includes(s.name);
+    let left = isHub ? 3 + fraction(s.line[0][0] * 0.37) * 6 : 6 + fraction(s.line[0][0] * 0.37) * 14;
+    let hubIdx = 0;
     for (let i = 1; i < s.line.length; i++) {
       const [ax, az] = s.line[i - 1], [bx, bz] = s.line[i], l = Math.hypot(bx - ax, bz - az); if (l < 0.5) continue; const dx = (bx - ax) / l, dz = (bz - az) / l;
-      for (; left < l; left += 13 + fraction(left * 0.77 + ax * 0.13) * 20) {
-        const x = ax + dx * left, z = az + dz * left, k = fraction(x * 0.531 + z * 0.273), side = k < 0.5 ? 1 : -1, nx = -dz * side, nz = dx * side, y = c.groundAt(x, z);
-        const d = c.ray(x, z, nx, nz, 13, y + 1); if (!(d < 12.5) || d < 1.2) continue; const w = c.nearest(x + nx * (d - 0.3), z + nz * (d - 0.3), 0.8, ['building']); if (!w) continue;
-        const tx = -w.nz, tz = w.nx, n = 1 + Math.floor(fraction(k * 17.3) * 2.6);
+      for (; left < l; left += isHub ? 6.5 + fraction(left * 0.77 + ax * 0.13) * 8.5 : 12 + fraction(left * 0.77 + ax * 0.13) * 18) {
+        const x = ax + dx * left, z = az + dz * left, k = fraction(x * 0.531 + z * 0.273), y = c.groundAt(x, z);
+        const firstSide = isHub ? (hubIdx++ % 2 === 0 ? 1 : -1) : (k < 0.5 ? 1 : -1);
+        const sides = isHub ? [firstSide, -firstSide] : [firstSide];
+        let w: ReturnType<Collision['nearest']> = null;
+        for (const side of sides) {
+          const nx = -dz * side, nz = dx * side, d = c.ray(x, z, nx, nz, 13, y + 1);
+          if (!(d < 12.5) || d < 1.2) continue;
+          w = c.nearest(x + nx * (d - 0.3), z + nz * (d - 0.3), 0.8, ['building']);
+          if (w) break;
+        }
+        if (!w) continue;
+        const tx = -w.nz, tz = w.nx;
+        const n = isHub ? 2 + Math.floor(fraction(k * 17.3) * 2.5) : 1 + Math.floor(fraction(k * 17.3) * 2.6);
+        const spacing = isHub ? 1.25 : 2;
         const wallLen = Math.hypot(w.wall.bx - w.wall.ax, w.wall.bz - w.wall.az), midX = (w.wall.ax + w.wall.bx) / 2, midZ = (w.wall.az + w.wall.bz) / 2;
         for (let j = 0; j < n; j++) {
-          let bx = w.px + w.nx * 0.44 + tx * j * 2, bz = w.pz + w.nz * 0.44 + tz * j * 2;
+          let bx = w.px + w.nx * 0.44 + tx * j * spacing, bz = w.pz + w.nz * 0.44 + tz * j * spacing;
           // Nudge away from the exact middle of narrow house fronts where a front door commonly sits.
           if (wallLen > 3.5 && wallLen < 7) { const along = (bx - midX) * tx + (bz - midZ) * tz; if (Math.abs(along) < 0.85) { const shift = (along >= 0 ? 1 : -1) * (1.15 - Math.abs(along)); bx += tx * shift; bz += tz * shift; } }
           bike(bx, bz, w.nx, w.nz, k + j * 0.29);

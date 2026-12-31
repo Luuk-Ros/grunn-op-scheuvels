@@ -49,6 +49,8 @@ export class FollowCamera {
     const fov = damp(this.cam.fov, Math.min(82, upright(this.cam, 58) + Math.min(13, p.speed * 0.85)), 3, dt);
     if (Math.abs(fov - this.cam.fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
+
+  get distance() { return this.dist; }
 }
 
 /** Slowly swaying view for the start screen: the player low on the right, what they look at behind them. */

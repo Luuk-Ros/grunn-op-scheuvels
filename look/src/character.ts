@@ -17,6 +17,7 @@ export interface Character {
   /** Wereldposities van zool of ijzer, na update(). */
   feet: { left: THREE.Vector3; right: THREE.Vector3; leftDown: boolean; rightDown: boolean };
   setQuality(q: Quality): void;
+  setFade?(alpha: number): void;
   stepOff(): void;
   dispose(): void;
 }
@@ -42,7 +43,7 @@ export function createCharacter(opts: CharacterOptions = {}): Character {
   const anim = new Animator(bones, built.joints, { seed: opts.seed ?? 1, headScale: 1.06, rest: 'zakken' }), breath = opts.breath === false ? undefined : createBreath(); if (breath) object.add(breath.object);
   const packed = spec().pack, chains = [new Chain(bones, B.scarfA, SCARF_A, LEN.scarfA, 1, packed), new Chain(bones, B.scarfB, SCARF_B, LEN.scarfB, -1, packed)], feet = { left: new THREE.Vector3(), right: new THREE.Vector3(), leftDown: true, rightDown: true };
   // Pompon veert na
-  const pv = new THREE.Vector2(), pa = new THREE.Vector2(), last = new THREE.Vector3(), lv = new THREE.Vector3(), v = new THREE.Vector3(), acc = new THREE.Vector3(), fwd = new THREE.Vector3(), wind = new THREE.Vector3(); let first = true, sp = 0, exert = 0;
+  const pv = new THREE.Vector2(), pa = new THREE.Vector2(), last = new THREE.Vector3(), lv = new THREE.Vector3(), v = new THREE.Vector3(), acc = new THREE.Vector3(), fwd = new THREE.Vector3(), wind = new THREE.Vector3(); let first = true, sp = 0, exert = 0, fade = 1;
   return {
     object, feet,
     update(dt, s) {
@@ -58,7 +59,8 @@ export function createCharacter(opts: CharacterOptions = {}): Character {
       }
       feet.left.copy(anim.feet.left).applyMatrix4(object.matrixWorld); feet.right.copy(anim.feet.right).applyMatrix4(object.matrixWorld); feet.leftDown = s.grounded && anim.feet.leftDown; feet.rightDown = s.grounded && anim.feet.rightDown;
     },
-    setQuality(n) { if (n.detail === q.detail) return; q = n; mesh.geometry.dispose(); built = getBody(spec()); mesh.geometry = tint(built, pal); mat.dispose(); mat = characterMaterial(q.detail, anim.blade); mesh.material = mat; },
+    setQuality(n) { if (n.detail === q.detail) return; q = n; mesh.geometry.dispose(); built = getBody(spec()); mesh.geometry = tint(built, pal); mat.dispose(); mat = characterMaterial(q.detail, anim.blade); mat.userData.uFade.value = fade; mesh.material = mat; },
+    setFade(a) { fade = THREE.MathUtils.clamp(a, 0, 1); mat.userData.uFade.value = fade; },
     stepOff() { anim.stepOff(); },
     dispose() { mesh.geometry.dispose(); mat.dispose(); skeleton.dispose(); breath?.dispose(); },
   };

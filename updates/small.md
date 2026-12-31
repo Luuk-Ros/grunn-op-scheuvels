@@ -1,6 +1,7 @@
 <!-- Newest day on top. One line per change: Dutch | English (#pull request). See README.md. -->
 
 ## 2026-12-31
+- Meer fietsen en rekken door de hele stad (ook bij Euroborg en Academieplein), meer fatbikes en bakfietsen om te vinden, en de Sluisbrug, Oosterhaven 1 en Graansilo zijn opgeknapt. | More bikes and racks across the city (including Euroborg and Academieplein), more fatbikes and cargo bikes to find, and Sluisbrug, Oosterhaven 1 and Graansilo have been cleaned up.
 - Grunn op scheuvels zit op Instagram. De link staat op het startscherm, in het menu en op deze pagina. | Grunn op scheuvels is on Instagram. The link is on the start screen, in the menu and on this page. (#89)
 - Het startscherm is rustiger: op laptops en tablets klap je de startplekken uit als je ze nodig hebt. | A calmer start screen: on laptops and tablets the starting points unfold when you need them. (#89)
 
