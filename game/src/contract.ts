@@ -102,8 +102,8 @@ export interface LookModule {
   createIcicles?(walls: THREE.Mesh[]): Prop;
   /** Ornamental gables, hoist beams and shutters on the baked walls that face a street. */
   createGables?(walls: THREE.Mesh[], wall: THREE.Material, street: (x: number, z: number, nx: number, nz: number) => number): Prop;
-  /** Koek-en-zopie stalls on the ice, each with a dog. */
-  createZopie?(list: { x: number; y: number; z: number; rot?: number }[]): Prop;
+  /** Koek-en-zopie stalls on the ice or a square, each with a dog. land: on a square, where the dog follows `ground`. */
+  createZopie?(list: { x: number; y: number; z: number; rot?: number; land?: boolean }[], ground?: (x: number, z: number) => number): Prop;
   openShops?(walls: THREE.Mesh[], street: (x: number, z: number, nx: number, nz: number) => number): Shop[];
   /** Name boards, awnings and hanging signs on the shops; chalk: boards on the pavement. */
   createShopfronts?(shops: Shop[], chalk: Spot[]): Prop;

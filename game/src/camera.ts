@@ -15,12 +15,12 @@ const LOW = -0.12, UP = -1.05, DOWN = 1.1;
 const upright = (cam: THREE.PerspectiveCamera, fov: number) => Math.max(fov, Math.min(72, (Math.atan(Math.tan((23 * Math.PI) / 180) / cam.aspect) * 360) / Math.PI));
 
 export class FollowCamera {
-  private yaw = 0; private orbit = 0; private pitch = 0.2; private dist = 5.2; private want = 5.2; private idle = 9; private y = 0;
+  private yaw = 0; private orbit = 0; private pitch = 0.2; private dist = 5.2; private want = 5.2; private idle = 9; private y = 0; private snapped = false;
   private readonly eye = new THREE.Vector3(); private readonly aim = new THREE.Vector3();
 
   constructor(private readonly cam: THREE.PerspectiveCamera, private readonly world: Collision) {}
 
-  snap(p: Seen) { this.yaw = p.heading; this.y = p.pos.y; this.orbit = 0; this.dist = this.want; }
+  snap(p: Seen) { this.yaw = p.heading; this.y = p.pos.y; this.orbit = 0; this.dist = this.want; this.snapped = true; }
 
   update(dt: number, p: Seen, input: Input) {
     if (input.dragX || input.dragY) {
@@ -37,9 +37,14 @@ export class FollowCamera {
     const a = this.yaw + this.orbit, pitch = Math.max(LOW, this.pitch) * (1 - p.duck * 0.7), up = Math.max(0, LOW - this.pitch), full = this.want + Math.min(2.8, p.speed * 0.17);
     const dx = Math.sin(a) * Math.cos(pitch), dz = Math.cos(a) * Math.cos(pitch), dy = Math.sin(pitch);
     const t = this.world.sight(this.aim.x, this.aim.y, this.aim.z, this.aim.x + dx * full, this.aim.y + dy * full, this.aim.z + dz * full);
-    const free = Math.max(0.6, full * t - 0.3);
-    this.dist = free < this.dist ? damp(this.dist, free, 25, dt) : damp(this.dist, free, 3, dt); // quickly in, slowly out
-    if (this.dist > free + 0.25) this.dist = free + 0.25;
+    const hit = t < 1;
+    const free = hit ? Math.max(0.05, Math.min(full * t - 0.14, Math.max(0.18, full * t - 0.25))) : Math.max(0.6, full - 0.3);
+    if (this.snapped) { this.dist = free; this.snapped = false; }
+    else {
+      this.dist = free < this.dist ? damp(this.dist, free, 25, dt) : damp(this.dist, free, 3, dt); // quickly in, slowly out
+      if (hit && this.dist > free) this.dist = free;
+      else if (this.dist > free + 0.25) this.dist = free + 0.25;
+    }
     this.eye.set(this.aim.x + dx * this.dist, this.aim.y + dy * this.dist, this.aim.z + dz * this.dist);
     // Stay above the floor and below a bridge deck.
     const f = this.world.floor(this.eye.x, this.eye.z, p.pos.y, 0.7);
@@ -56,7 +61,9 @@ export function startView(cam: THREE.PerspectiveCamera, world: Collision, p: Pla
   const wide = cam.aspect > 1.1, fov = wide ? 54 : upright(cam, 58); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
   // On a wide screen the title stands on the left, so look past the player on that side.
   const aside = wide ? Math.atan(Math.tan((fov * Math.PI) / 360) * cam.aspect * 0.4) : 0, sway = Math.sin(elapsed * 0.17) * 0.07, a = p.heading + sway;
-  const y = p.pos.y + 1.75, dx = Math.sin(a), dz = Math.cos(a), full = wide ? 8.6 : 8, d = Math.max(1.2, full * world.sight(p.pos.x, y, p.pos.z, p.pos.x + dx * full, y, p.pos.z + dz * full) - 0.3);
+  const y = p.pos.y + 1.75, dx = Math.sin(a), dz = Math.cos(a), full = wide ? 8.6 : 8;
+  const t = world.sight(p.pos.x, y, p.pos.z, p.pos.x + dx * full, y, p.pos.z + dz * full);
+  const d = t < 1 ? Math.max(0.25, full * t - 0.25) : Math.max(1.2, full - 0.3);
   cam.position.set(p.pos.x + dx * d, y + Math.sin(elapsed * 0.23) * 0.08, p.pos.z + dz * d);
   // Upright, the search field, stamps and button fill the lower part: aim lower, so that the player stands above them.
   const look = a + aside; cam.lookAt(cam.position.x - Math.sin(look) * 10, cam.position.y + (wide ? -0.1 : -0.7), cam.position.z - Math.cos(look) * 10);
