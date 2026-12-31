@@ -1,10 +1,10 @@
-// Koek-en-zopie op het ijs, en honden die eromheen rennen en onderuitglijden.
+// Koek-en-zopie op het ijs of op een plein, en honden die eromheen rennen en onderuitglijden.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createHalos, createPools, createSteam } from './props-kit';
 import { rng } from './shared';
 
-export interface Spot { x: number; y: number; z: number; rot?: number }
+export interface Spot { x: number; y: number; z: number; rot?: number; /** Op een plein: de hond volgt de straat. */ land?: boolean }
 
 /** Vorm met één kleur per hoekpunt, met een beetje ruis zodat niets egaal is. */
 function paint(g: THREE.BufferGeometry, hex: string, x = 0, y = 0, z = 0): THREE.BufferGeometry {
@@ -51,11 +51,11 @@ function dog(coat: string, ear: string, scarf: string, mat: THREE.Material) {
   body.position.y = 0.36; root.add(body); root.traverse((o) => { o.castShadow = true; }); return { root, body, legs, tail };
 }
 
-/** Kramen op hun plek, met bij elke kraam een hond op het ijs. */
-export function zopie(list: Spot[]) {
+/** Kramen op hun plek, met bij elke kraam een hond ervoor. */
+export function zopie(list: Spot[], ground?: (x: number, z: number) => number) {
   const object = new THREE.Group(); object.name = 'koek-en-zopie';
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), side = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), shape = stallShape();
-  const dogs: { d: ReturnType<typeof dog>; cx: number; cz: number; y: number; a: number; t: number; x: number; z: number; yaw: number }[] = [];
+  const dogs: { d: ReturnType<typeof dog>; cx: number; cz: number; y: number; a: number; t: number; land: boolean }[] = [];
   list.forEach((p, i) => {
     const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot ?? 0;
     const m = new THREE.Mesh(shape, side); m.castShadow = m.receiveShadow = true;
@@ -64,7 +64,7 @@ export function zopie(list: Spot[]) {
     // De hond draait zijn rondjes vóór de kraam.
     const rot = p.rot ?? 0, cx = p.x + Math.sin(rot) * 4.2, cz = p.z + Math.cos(rot) * 4.2;
     const d = dog(['#a5713d', '#2b2622', '#d8c7a4'][i % 3], ['#6e4522', '#d9d2c4', '#8a5a2e'][i % 3], ['#1f6b46', '#9a2b24', '#2c4f8a'][i % 3], mat);
-    object.add(d.root); dogs.push({ d, cx, cz, y: p.y, a: i * 2.1, t: i * 3.7, x: cx, z: cz, yaw: 0 });
+    object.add(d.root); dogs.push({ d, cx, cz, y: p.y, a: i * 2.1, t: i * 3.7, land: Boolean(p.land) });
   });
   return {
     object,
@@ -75,7 +75,7 @@ export function zopie(list: Spot[]) {
         const speed = slip < 0 ? 1.7 : Math.max(0, 1.7 - slip * 1.6); o.a += (speed * dt) / 1.8;
         const x = o.cx + Math.cos(o.a) * 1.8, z = o.cz + Math.sin(o.a) * 1.3, yaw = Math.atan2(-Math.sin(o.a) * 1.8, Math.cos(o.a) * 1.3);
         const spin = slip < 0 ? 0 : Math.sin(Math.min(1, slip / 1.3) * Math.PI * 0.5) * Math.PI * 2; // en tolt een keer rond
-        o.d.root.position.set(x, o.y, z); o.d.root.rotation.y = yaw + spin;
+        o.d.root.position.set(x, o.land && ground ? ground(x, z) : o.y, z); o.d.root.rotation.y = yaw + spin;
         const flat = slip < 0 ? 0 : THREE.MathUtils.smoothstep(slip, 0, 0.25) * (1 - THREE.MathUtils.smoothstep(slip, 1.7, 2.3));
         o.d.body.position.y = 0.36 - 0.2 * flat + (slip < 0 ? Math.abs(Math.sin(o.t * 9)) * 0.035 : 0); o.d.body.rotation.z = flat * 0.12;
         o.d.legs.forEach((leg, k) => { const sx = k % 2 ? 1 : -1, sz = k < 2 ? 1 : -1; leg.rotation.x = Math.sin(o.t * 13 + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.7 * (slip < 0 ? 1 : 0.35) * (1 - flat) - sz * flat * 1.25; leg.rotation.z = sx * flat * 0.65; });
