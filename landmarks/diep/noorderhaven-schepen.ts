@@ -25,7 +25,7 @@ const hullMaterial = () => (hullMat ??= new THREE.MeshStandardMaterial({ name: '
 export class Yard {
   private p: number[] = []; private n: number[] = []; private c: number[] = [];
   private tp: number[] = []; private tn: number[] = []; private tu: number[] = [];
-  private names: { text: string; ink: string; back: string }[] = [];
+  private names: { text: string; ink: string; back: string; edge: boolean }[] = [];
   constructor(readonly k: Kit) {}
 
   /** Grid of points, wound so that (j+1) x (i+1) faces outward; each strip j has its own colour. */
@@ -49,10 +49,10 @@ export class Yard {
     }
   }
 
-  /** Painted name; `line` runs along the hull from left to right, lower and upper edge. */
-  name(text: string, ink: string, back: string, line: { lo: THREE.Vector3; hi: THREE.Vector3 }[]): void {
+  /** Painted name; `line` runs along the hull from left to right, lower and upper edge. `edge` draws a line around it. */
+  name(text: string, ink: string, back: string, line: { lo: THREE.Vector3; hi: THREE.Vector3 }[], edge = text.length > 6): void {
     let row = this.names.findIndex((n) => n.text === text && n.back === back);
-    if (row < 0) row = this.names.push({ text, ink, back }) - 1;
+    if (row < 0) row = this.names.push({ text, ink, back, edge }) - 1;
     const m = this.k.m;
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i], b = line[i + 1], u0 = i / (line.length - 1), u1 = (i + 1) / (line.length - 1);
@@ -84,7 +84,7 @@ export class Yard {
       this.names.forEach((n, i) => {
         const y = 128 * (rows - 1 - i);
         x.fillStyle = n.back; x.fillRect(0, y, 1024, 128);
-        if (n.text.length > 6) { x.strokeStyle = n.ink; x.lineWidth = 5; x.strokeRect(10, y + 10, 1004, 108); }
+        if (n.edge) { x.strokeStyle = n.ink; x.lineWidth = 5; x.strokeRect(10, y + 10, 1004, 108); }
         x.fillStyle = n.ink; x.font = n.text.length > 6 ? 'bold 84px Georgia, serif' : 'bold 118px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
         // The row is stretched over a board of about 11 : 1 or, for the registration number, 4 : 1.
         x.save(); x.translate(512, y + 68); x.scale(n.text.length > 6 ? Math.min(1, 960 / x.measureText(n.text).width) : 2, 1); x.fillText(n.text, 0, 0); x.restore();
@@ -98,7 +98,7 @@ export class Yard {
   }
 }
 
-interface Form {
+export interface Form {
   L: number; B: number; H: number;   // length, beam, freeboard amidships
   bowL: number; sternL: number;      // length of the curved ends
   bowP: number; sternP: number;      // 0.5 = round, 1 = sharp
@@ -107,7 +107,7 @@ interface Form {
   flare: number; bulwark: number;
 }
 
-interface Hull {
+export interface Hull {
   f: Form;
   half(x: number): number;           // half breadth of the deck, inside the bulwark
   top(x: number): number;            // height of the gunwale
@@ -115,7 +115,7 @@ interface Hull {
   at(x: number, fy: number, side: number, out?: number): THREE.Vector3; // point on the plating
 }
 
-function makeHull(y: Yard, f: Form, s: Ship, deckSnow = true): Hull {
+export function makeHull(y: Yard, f: Form, s: Ship, deckSnow = true): Hull {
   const { k } = y, h = f.L / 2;
   const end = (x: number): [number, number] => // [position in the curved end 0..1, +1 bow / -1 stern]
     x > h - f.bowL ? [Math.min(1, (x - h + f.bowL) / f.bowL), 1] : x < -h + f.sternL ? [Math.min(1, (-h + f.sternL - x) / f.sternL), -1] : [0, 0];
@@ -188,7 +188,7 @@ const w0 = w8(i, side, 0.08, 0.01), w1 = w8(i + 1, side, 0.08, 0.01), o0 = w8(i,
 }
 
 /** Deck house from x0 to x1 with windows, a cambered roof and a blanket of snow. */
-function house(k: Kit, o: { x0: number; x1: number; w: number; y: number; h: number; c: number; roof?: number; frame?: number; win?: number; ww?: number; wh?: number; sill?: number; port?: boolean; ends?: 'glass' | 'plain' | 'door'; over?: number; lit?: number; snow?: number; rows?: number; cols?: number }): void {
+export function house(k: Kit, o: { x0: number; x1: number; w: number; y: number; h: number; c: number; roof?: number; frame?: number; win?: number; ww?: number; wh?: number; sill?: number; port?: boolean; ends?: 'glass' | 'plain' | 'door'; over?: number; lit?: number; snow?: number; rows?: number; cols?: number }): void {
   const L = o.x1 - o.x0, over = o.over ?? 0.1, ww = o.ww ?? 0.8, wh = o.wh ?? 0.55, sill = o.sill ?? o.h * 0.38;
   const strip = (len: number, n: number, w: number): Opening[] => {
     const r: Opening[] = [];
@@ -214,7 +214,7 @@ function house(k: Kit, o: { x0: number; x1: number; w: number; y: number; h: num
   roof(k, o.x0 - over, o.x1 + over, o.w + over * 2, o.y + o.h, 0.05 + o.w * 0.035, o.roof ?? o.c, o.snow ?? 0.1);
 }
 
-function roof(k: Kit, x0: number, x1: number, w: number, y: number, camber: number, c: number, snow = 0.1): void {
+export function roof(k: Kit, x0: number, x1: number, w: number, y: number, camber: number, c: number, snow = 0.1): void {
   const n = 6, e = 0.07, at = (i: number): P2 => { const u = (i / n) * 2 - 1; return [(-u * w) / 2, camber * (1 - u * u)]; };
   k.box('plain', c, (x0 + x1) / 2, y - 0.01, 0, x1 - x0, e, w, 't');
   const s = y + e, side = Math.min(0.16, w * 0.06), a = x0 + 0.1 + k.rand() * 0.25, b = x1 - 0.1 - k.rand() * 0.25, f = (w - side * 2) / w;
@@ -245,13 +245,13 @@ function porthole(k: Kit, x: number, y: number, r: number, lit: boolean): void {
 }
 
 /** Round spar between two points, thinner at the far end. */
-function spar(k: Kit, c: number, a: P3, b: P3, r: number, r2 = r, seg = 7, mat: 'plain' | 'metal' | 'snow' = 'plain'): void {
+export function spar(k: Kit, c: number, a: P3, b: P3, r: number, r2 = r, seg = 7, mat: 'plain' | 'metal' | 'snow' = 'plain'): void {
   const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), ry = Math.atan2(d.x, d.z);
   k.at(a[0], a[1], a[2], ry, () => k.cylinder(mat, c, 0, 0, 0, r, l, seg, r2), Math.acos(d.y / l));
 }
 
 /** String of small lamps with a slight sag. */
-function lamps(k: Kit, a: P3, b: P3, sag = 0.3): void {
+export function lamps(k: Kit, a: P3, b: P3, sag = 0.3): void {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.round(l / 0.55), r = 0.045, uv: [P2, P2, P2] = [[0.5, 0.65], [0.5, 0.65], [0.5, 0.65]];
   for (let i = 1; i < n; i++) {
     const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t);
@@ -264,7 +264,7 @@ function lamps(k: Kit, a: P3, b: P3, sag = 0.3): void {
   }
 }
 
-function anchor(k: Kit, H: Hull): void {
+export function anchor(k: Kit, H: Hull): void {
   const x = H.f.L / 2 - H.f.bowL * 0.34;
   for (const s of [1, -1]) {
     const p = H.at(x, 0.62, s, 0.05), q = H.at(x, 0.32, s, 0.09);
@@ -276,7 +276,7 @@ function anchor(k: Kit, H: Hull): void {
 }
 
 /** Bollards, windlass, tyres and mooring gear that every working ship has. */
-function gear(k: Kit, H: Hull, tyres = 0): void {
+export function gear(k: Kit, H: Hull, tyres = 0): void {
   const h = H.f.L / 2;
   for (const x of [h - H.f.bowL * 0.75, -h + H.f.sternL * 0.8])
     for (const s of [1, -1]) {
@@ -297,7 +297,7 @@ function gear(k: Kit, H: Hull, tyres = 0): void {
     }
 }
 
-function rail(k: Kit, H: Hull, x0: number, x1: number, h = 0.75): void {
+export function rail(k: Kit, H: Hull, x0: number, x1: number, h = 0.75): void {
   const n = Math.max(1, Math.round(Math.abs(x1 - x0) / 1.6));
   for (const s of [1, -1]) {
     const p: P3[] = [];
