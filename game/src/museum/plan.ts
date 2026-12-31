@@ -41,6 +41,11 @@ export const blocks: { room: RoomId; box: [number, number, number, number]; high
   { room: 'podium', box: [GEAR.keys[0] - 0.5, GEAR.keys[1] - 0.95, GEAR.keys[0] + 0.5, GEAR.keys[1] + 0.95], high: 1.05 },
   { room: 'podium', box: [GEAR.drums[0] - 1, GEAR.drums[1] - 1.05, GEAR.drums[0] + 0.95, GEAR.drums[1] + 1.05], high: 1.2 },
   { room: 'podium', box: [GEAR.guitars[0] - 0.35, GEAR.guitars[1] - 0.8, GEAR.guitars[0] + 0.35, GEAR.guitars[1] + 0.8], high: 1 },
+  { room: 'hal', box: [7.5, -3.95, 8.0, -1.25], high: 1.6 },
+  { room: 'podium', box: [EDGE - 0.94, -34.48, EDGE - 0.3, -33.52], high: 0.51 },
+  { room: 'podium', box: [EDGE - 0.94, -30.48, EDGE - 0.3, -29.52], high: 0.51 },
+  { room: 'podium', box: [EDGE - 0.94, -22.48, EDGE - 0.3, -21.52], high: 0.51 },
+  { room: 'podium', box: [EDGE - 0.94, -18.48, EDGE - 0.3, -17.52], high: 0.51 },
 ];
 export const round = [{ room: 'leven' as RoomId, x: TABLE.x, z: TABLE.z, r: TABLE.r + 0.1, high: 1 }, { room: 'podium' as RoomId, x: GEAR.mic[0], z: GEAR.mic[1], r: 0.16, high: 1.4 }];
 

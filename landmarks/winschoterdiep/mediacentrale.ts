@@ -50,7 +50,7 @@ export const mediacentrale: Landmark = {
       k.at(77.4, 0, 33, 0, () => { k.quad('plain', [-1.2, ONDER, 0], [0, ONDER, 0], [0, HAL, 0], [-1.2, HAL, 0], WIT); k.quad('plain', [0, ONDER, -17.8], [-1.2, ONDER, -17.8], [-1.2, HAL, -17.8], [0, HAL, -17.8], WIT); k.cap('plain', [[-1.3, 0], [0, 0], [0, -17.8], [-1.3, -17.8]], ONDER, 0x9da3a1, true); });
       dak(k, ...T, TOP - 0.15); k.box('metal', 64, TOP - 0.2, 24, 9, 2.1, 6, 0xa9b0b1, 0.14);
       // Aanbouw aan de zuidwestkant met smalle dubbele ramen, en de glimmende luchtpijpen op de kop.
-      k.at(25, 0, 41.9, 0, () => { const o: Opening[] = []; for (let i = 0; i < 5; i++) for (const y of [1.6, 7.6]) { const x = 34.5 + i * 3.35; o.push(raam(r, x, y, x + 1.15, y + 4.4, { bars: [1, 3], barColor: 0xe6e6e0 })); } for (let i = 0; i < 4; i++) o.push(raam(r, 19 + i * 3, 11.4, 20.2 + i * 3, 12.8, { bars: [1, 1], barColor: 0xe6e6e0 })); steen(51.4, ANNEX, o); rand(k, 51.4, ANNEX); pijp(k, 50, 0, ANNEX); });
+      k.at(23.9, 0, 41.9, 0, () => { const o: Opening[] = []; for (let i = 0; i < 5; i++) for (const y of [1.6, 7.6]) { const x = 35.6 + i * 3.35; o.push(raam(r, x, y, x + 1.15, y + 4.4, { bars: [1, 3], barColor: 0xe6e6e0 })); } for (let i = 0; i < 4; i++) o.push(raam(r, 20.1 + i * 3, 11.4, 21.3 + i * 3, 12.8, { bars: [1, 1], barColor: 0xe6e6e0 })); steen(52.5, ANNEX, o); rand(k, 52.5, ANNEX); pijp(k, 51.1, 0, ANNEX); });
       k.at(76.4, 0, 41.9, Math.PI / 2, () => {
         steen(7.0, ANNEX, [raam(r, 1.6, 7, 2.9, 11.2, { bars: [2, 4], barColor: 0xe6e6e0 }), raam(r, 4.6, 7, 5.9, 11.2, { bars: [2, 4], barColor: 0xe6e6e0 })]); rand(k, 7, ANNEX); k.box('plain', 6, 0, 0.04, 1.1, 2.5, 0.08, 0xb9bfc0);
         for (const x of [3.2, 4.2]) { k.lathe('metal', x, 0.55, [[0.55, 2.6], [0.55, 3.0], [0.38, 3.6], [0.38, 13.9]], 10, 0xc3cacc); tube(k, 'metal', [[x, 13.9, 0.55], [x, 14.9, 0.2], [x, 15.1, -1.2]], 0.38, 0xc3cacc); }
@@ -60,7 +60,7 @@ export const mediacentrale: Landmark = {
       k.at(-10.9, 0, 52.2, 0, () => {
         const o: Opening[] = []; for (let i = 0; i < 12; i++) o.push(raam(r, 1.6 + i * 2.75, 10.9, 2.7 + i * 2.75, 12.2, { bars: [1, 1], barColor: 0xd9d9d2 }));
         for (let i = 0; i < 3; i++) o.push(raam(r, 2.7 + i * 11.1, 0.2, 10.5 + i * 11.1, 9, { depth: 0.6, bars: [5, 5], barColor: 0x4d5a5a, fill: i === 1 ? 'glass' : 'window-lit' }));
-        steen(34.8, WEST, o); rand(k, 34.8, WEST); for (let i = 0; i < 3; i++) { k.box('plain', 6.6 + i * 11.1, 8.0, 0.02, 8, 1.1, 0.3, 0xa4a69e); for (const s of [2.2, 11]) k.box('plain', s + i * 11.1, 6.8, 0.1, 0.7, 2.4, 0.3, 0xb4aa98, 0.04); }
+        steen(34.8, WEST, o); rand(k, 34.8, WEST); for (let i = 0; i < 3; i++) { k.box('plain', 6.6 + i * 11.1, 8.0, 0.02, 8, 1.1, 0.3, 0xa4a69e); for (const s of [2.2, 11]) k.box('plain', s + i * 11.1, 0, 0.1, 0.7, 9.2, 0.3, 0xb4aa98, 0.04); }
       });
       k.at(-10.9, 0, 35, -Math.PI / 2, () => { steen(17.2, WEST, [3, 8.5].map((x) => raam(r, x, 1.2, x + 3.2, 8.6, { bars: [3, 5], barColor: 0x4d5a5a }))); rand(k, 17.2, WEST); });
       k.at(23.9, 0, 52.2, Math.PI / 2, () => { steen(10.3, WEST, []); rand(k, 10.3, WEST); }); dak(k, -10.9, 23.9, 35, 52.2, WEST);

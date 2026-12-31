@@ -88,8 +88,8 @@ export const cafe: Landmark = {
         });
         // Halve bogen op de hoek: het glas loopt om de hoek door, met een stalen stijl op het snijpunt.
         const D = 0.24;
-        if (L) { negge(bl, D, undefined, L); pui(D * kL, L, boog(0, L, 'links'), -D, false, true); k.box('metal', L / 2, 3.65, -0.06, L + 0.1, 0.48, 0.4, ZWART, 0.03); }
-        if (R) { negge(br, D, len - R); pui(len - R, len - D * kR, boog(len - R, len, 'rechts'), -D, false, true); k.box('metal', len - R / 2, 3.65, -0.06, R + 0.1, 0.48, 0.4, ZWART, 0.03); }
+        if (L) { negge(bl, D, undefined, L); pui(D * kL, L, boog(0, L, 'links'), -D, false, true); k.box('metal', L / 2, 3.65, -0.12, L, 0.48, 0.24, ZWART, 0.03); }
+        if (R) { negge(br, D, len - R); pui(len - R, len - D * kR, boog(len - R, len, 'rechts'), -D, false, true); k.box('metal', len - R / 2, 3.65, -0.12, R, 0.48, 0.24, ZWART, 0.03); }
         // Penanten: zandstenen voet en een lichte blok tussen de bogen.
         const openingen: [number, number][] = [...(L ? [[0, L] as [number, number]] : []), ...W.bogen, ...(R ? [[len - R, len] as [number, number]] : [])]; let x = 0;
         for (const [a, b] of [...openingen, [len, len] as [number, number]]) {
