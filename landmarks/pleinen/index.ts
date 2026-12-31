@@ -6,7 +6,7 @@ import * as D from './decor';
 import * as G from './gevels';
 import * as O from './oost';
 import * as Z from './zuid';
-import { pintelier, stoep } from './pintelier';
+import { dicht as pintelierDicht, pintelier, stoep } from './pintelier';
 import * as U from './uurwerk';
 import { grond } from './grond';
 
@@ -176,7 +176,7 @@ export const landmarks: Landmark[] = [
   row('huize-maas', 'Huize Maas', G.huizeMaas),
   row('vismarkt-noord-1', 'Vismarkt, noordzijde', G.vismarktNoord.slice(0, 7)),
   row('vismarkt-noord-2', 'Vismarkt, noordzijde', G.vismarktNoord.slice(7)),
-  gedimd(0.6, { ...faces('pintelier', 'De Pintelier', pintelier), colliders: [stoep] }),
+  gedimd(0.6, { ...faces('pintelier', 'De Pintelier', pintelier), colliders: [stoep, ...pintelierDicht] }),
   pleintje('pintelier-terras', 'Terras van De Pintelier', U.pintTerras),
   gedimd(0.6, { ...faces('uurwerkersplein', 'Uurwerkersplein', U.uurwerk), colliders: U.dicht }),
   gedimd(0.5, faces('bollampen', 'Kleine Kromme Elleboog', U.steegwand)),

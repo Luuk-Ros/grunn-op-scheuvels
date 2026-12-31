@@ -27,7 +27,7 @@ export class Pub implements Inside {
     const f = built.flames as THREE.InstancedMesh, v = new THREE.Vector3(); for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, this.M); v.setFromMatrixPosition(this.M); this.flames.push([v.x, v.y, v.z]); }
     // The barkeeper, people at the barrel, by the pillar and between the tables.
     const to = (x: number, z: number, tx: number, tz: number, talk = true) => ({ x: AT.x + x, y: AT.y, z: AT.z + z, yaw: Math.atan2(x - tx, z - tz), talk }), line: [number, number, number][] = [[AT.x - 1, AT.y, AT.z - 13.6], [AT.x + 1, AT.y, AT.z - 13.6]];
-    this.people = a.module.createPeople?.([{ line, mode: 'walk', closed: false }], [to(2.75, -7.2, 0.7, -7.3), to(2.25, -12.75, 3.1, -12.9), to(2.75, -13.75, 3.1, -12.9), to(0.05, -5.6, 1.2, -5.9), to(0.05, -9.3, 1.3, -9.0), to(-0.9, -12.3, -1.6, -11.9), to(-1.65, -11.8, -0.9, -12.3), to(3.3, -1.4, 2.5, -2.2), to(2.4, -2.35, 3.3, -1.4)], 0) ?? null;
+    this.people = a.module.createPeople?.([{ line, mode: 'walk', closed: false }], [to(2.75, -7.2, 0.7, -7.3), to(2.05, -13.15, 3.1, -12.9), to(2.75, -13.75, 3.1, -12.9), to(0.05, -5.6, 1.2, -5.9), to(0.05, -9.3, 1.3, -9.0), to(-0.9, -12.3, -1.6, -11.9), to(-1.65, -11.8, -0.9, -12.3), to(3.3, -1.4, 2.5, -2.2), to(2.4, -2.35, 3.3, -1.4)], 0) ?? null;
     // Nobody keeps snow on their coat in here, and shadows are brown instead of blue.
     this.people?.object.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined; if (m?.userData.uSnowOn) m.userData.uSnowOn.value = 0; if (o.name === 'contactschaduw') m!.uniforms.uTint.value.set(0.03, 0.014, 0.006); });
     if (this.people) { this.people.object.visible = false; a.scene.add(this.people.object); } // their bones count from the middle of the world
@@ -58,7 +58,7 @@ type XZ3 = [number, number, number];
 function solids(c: Collision) {
   const at = ([x, z]: XZ): XZ => [AT.x + x, AT.z + z], room: XZ[] = [[-W, -L], [W, -L], [W, 0], [-W, 0]], y0 = AT.y - 1;
   c.addRoom(room.map(at), AT.y, H); room.forEach((p, i) => c.addWall(at(p), at(room[(i + 1) % 4]), y0, AT.y + H + 1));
-  // High enough that nobody jumps on the tables; the camera looks over them.
-  const low = (r: XZ[]) => r.forEach((p, i) => c.addWall(at(p), at(r[(i + 1) % r.length]), y0, AT.y + 3, 'object'));
-  low(BAR_EDGE); for (const [x0, z0, x1, z1] of BLOCKS) low([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
+  // High enough that nobody jumps on the tables; the camera looks over tables, but stops at the bar.
+  const low = (r: XZ[], kind: 'building' | 'object' = 'object') => r.forEach((p, i) => c.addWall(at(p), at(r[(i + 1) % r.length]), y0, AT.y + 3, kind));
+  low(BAR_EDGE, 'building'); for (const [x0, z0, x1, z1] of BLOCKS) low([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
 }

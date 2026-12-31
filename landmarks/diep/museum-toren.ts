@@ -75,7 +75,7 @@ function draw() {
     // Mosaic frame around the entrance, slightly in front of the gold.
     m.at(TU0, 0, AXIS, -Math.PI / 2, () => {
       const w = 5.1, h = 7.4, t = 0.16;
-      m.at(0, 0, t, 0, () => m.wall('plain', 0xffffff, [[-w / 2, DECK], [w / 2, DECK], [w / 2, DECK + h], [-w / 2, DECK + h]], [{ x: -pw / 2, y: DECK, w: pw, h: ph, fill: 'none', sill: null, depth: 0.5 }]));
+      m.at(0, 0, t, 0, () => m.wall('plain', 0xffffff, [[-w / 2, DECK], [w / 2, DECK], [w / 2, DECK + h], [-w / 2, DECK + h]], [{ x: -pw / 2, y: DECK, w: pw, h: ph, fill: 'none', sill: null, depth: t }]));
       for (const s of [-1, 1]) m.at((s * w) / 2, 0, s > 0 ? t : 0, (s * Math.PI) / 2, () => m.wall('plain', 0xe4e4ea, [[0, DECK], [t, DECK], [t, DECK + h], [0, DECK + h]]));
       m.quad('plain', 0xffffff, [-w / 2, DECK + h, t], [w / 2, DECK + h, t], [w / 2, DECK + h, 0], [-w / 2, DECK + h, 0]);
     });
