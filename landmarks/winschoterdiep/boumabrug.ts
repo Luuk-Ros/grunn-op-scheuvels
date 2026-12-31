@@ -28,8 +28,15 @@ const brug: Bridge = {
       for (let i = 1; i < 4; i++) k.bar('metal', 0x23272a, P(mix(p[i], c, -0.02), 1.45), P(mix(p[i + 1], c, -0.02), 1.45), 0.2, 0.2);
       col.push({ outer: p, y0: -0.5, y1: 2.1 });
     }
-    // Schuine kasten aan de buitenkant, waar de slagbomen staan.
-    for (const [x, z, a, b] of [[1746.6, 1168.1, A, B], [1735.9, 1178.8, A, B], [1764.9, 1182.6, E, C], [1754.3, 1193.2, E, C]] as [number, number, P2, P2][]) k.at(x, D - 0.55, z, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), () => { k.box('metal', 0xd0d5d5, 0, 0, 0, 0.75, 2.0, 0.2); k.box('snow', SNOW, 0, 2.0, 0, 0.75, 0.05, 0.2, 'b'); }, a === A ? 0.12 : -0.12);
+    // Schuine kasten aan de buitenkant, waar de slagbomen staan; met donkere steun naar binnen in de randbalk van het dek.
+    for (const [x, z, a, b] of [[1746.6, 1168.1, A, B], [1735.9, 1178.8, A, B], [1764.9, 1182.6, E, C], [1754.3, 1193.2, E, C]] as [number, number, P2, P2][]) {
+      const ry = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), s = a === A ? 1 : -1;
+      k.at(x, D - 0.22, z, ry, () => {
+        k.box('metal', 0xd0d5d5, 0, 0, 0, 0.75, 1.67, 0.2);
+        k.box('snow', SNOW, 0, 1.67, 0, 0.75, 0.05, 0.2, 'b');
+      }, s * 0.12);
+      k.at(x, D - 0.24, z, ry, () => k.box('metal', 0x454a4d, 0, 0, s * 0.22, 0.62, 0.2, 0.56));
+    }
     // Meerpalen: zwart met een punt en een lampje.
     for (const [x, z] of [[1738.3, 1168.2], [1733.2, 1174.2], [1736.1, 1176.3], [1765.3, 1190.5], [1756.4, 1193.6], [1760.2, 1196.6]] as P2[]) { k.cylinder('plain', 0x26292b, x, -0.3, z, 0.36, 1.9, 14); k.cylinder('plain', 0x3b4043, x, 1.6, z, 0.36, 0.35, 14, 0.08); k.cylinder('snow', SNOW, x, 1.64, z, 0.33, 0.33, 12, 0.07); k.box('metal', 0x26292b, x, 0.5, z + 0.35, 0.3, 0.3, 0.3); col.push(blok(x, z, 0.38, 1.9)); }
   },

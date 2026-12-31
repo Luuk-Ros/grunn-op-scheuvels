@@ -20,9 +20,9 @@ const PALEN = Array.from({ length: 21 }, (_, i) => 46.6 - i * BAAI);
 
 function naam(): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const g = c.getContext('2d')!;
-  g.textBaseline = 'middle'; g.fillStyle = '#eef0ee';
-  const zet = (t: string, font: string, x: number, w: number, y: number) => { g.save(); g.font = font; g.translate(x, y); g.scale(w / g.measureText(t).width, 1); g.fillText(t, 0, 0); if (font.startsWith('900')) { g.lineWidth = 7; g.strokeStyle = g.fillStyle; g.strokeText(t, 0, 0); } g.restore(); };
-  zet('DE OOSTERPOORT', '900 112px Arial, sans-serif', 10, 1130, 64); zet('GRONINGEN', '400 124px Arial, sans-serif', 1200, 830, 64);
+  g.textBaseline = 'middle'; g.fillStyle = '#eef0ee'; g.lineJoin = 'round';
+  const zet = (t: string, font: string, x: number, w: number, y: number) => { g.save(); g.font = font; g.translate(x, y); g.scale(w / g.measureText(t).width, 1); g.lineWidth = font.startsWith('900') ? 15 : 8; g.strokeStyle = 'rgba(20, 24, 28, 0.65)'; g.strokeText(t, 0, 0); g.fillText(t, 0, 0); if (font.startsWith('900')) { g.lineWidth = 7; g.strokeStyle = g.fillStyle; g.strokeText(t, 0, 0); } g.restore(); };
+  zet('DE OOSTERPOORT', '900 112px Arial, sans-serif', 10, 1130, 64); zet('GRONINGEN', '700 116px Arial, sans-serif', 1200, 830, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -61,7 +61,7 @@ export const oosterpoort: Landmark = {
         if (i % 3 === 0) k.box('plain', -w / 2, 0, -0.2, 0.22, 3.4, 0.22, STAAL);
       });
       const cirkel = (R: number) => Array.from({ length: 24 }, (_, i): P2 => [TX + Math.sin((i / 24) * Math.PI * 2) * R, TZ + Math.cos((i / 24) * Math.PI * 2) * R]);
-      k.cap('snow', cirkel(TR), 8.62); k.cap('plain', cirkel(TR), 3.3, 0x54504a, true); for (let i = 0; i < 5; i++) k.box('window-lit', TX - 3 + i * 1.4, 3.24, TZ + 4.7 - Math.abs(i - 2) * 0.35, 0.3, 0.05, 0.3);
+      k.cap('snow', cirkel(TR), 8.70); k.cap('plain', cirkel(TR), 3.3, 0x54504a, true); for (let i = 0; i < 5; i++) k.box('window-lit', TX - 3 + i * 1.4, 3.24, TZ + 4.7 - Math.abs(i - 2) * 0.35, 0.3, 0.05, 0.3);
       // ---------- gebogen glazen inham links van de entree ----------
       for (let i = 0; i + 1 < INHAM.length; i++) { const [a, b] = [INHAM[i], INHAM[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]); k.at(a[0], 0, a[1], Math.atan2(-(b[1] - a[1]), b[0] - a[0]), () => {
         const n = Math.max(1, Math.round(len / 1.1)), w = len / n; for (let j = 0; j < n; j++) for (let f = 0; f < 5; f++) k.quad(f < 4 && r() < 0.62 ? 'window-lit' : 'glass', [j * w, f * 1.5, 0], [(j + 1) * w, f * 1.5, 0], [(j + 1) * w, f * 1.5 + 1.5, 0], [j * w, f * 1.5 + 1.5, 0]);
@@ -102,14 +102,14 @@ export const oosterpoort: Landmark = {
       for (let i = 0; i < 20; i++) for (const f of [1 / 3, 2 / 3]) k.box('plain', PALEN[i] - f * BAAI, 10.4, Z, 0.07, 1, 0.08, STAAL);
       for (const x of PALEN) if (x < 0 && x > -38) { // het dubbele deel voor de inham
         k.box('plain', x + 1.3, 7.9, Z - 2.2, 0.24, 3.2, 0.24, STAAL); k.box('plain', x + 1.3, 10.9, Z - 1.1, 0.24, 0.24, 2.3, STAAL); k.box('plain', x + 0.65, 10.9, Z, 1.4, 0.24, 0.24, STAAL); k.box('plain', x, 7.95, Z - 1.1, 0.2, 0.2, 2.2, STAAL); }
-      k.box('plain', -24, 7.95, Z - 2.2, 27, 0.24, 0.24, STAAL); k.box('plain', -24, 8.1, Z - 1.1, 27, 0.05, 2, 0x4a4a48, 0.04); for (const x of PALEN) if (x > 0 || x < -38) k.box('plain', x, 7.9, 0.4, 0.16, 0.2, 1.2, STAAL);
+      k.box('plain', -24, 7.95, Z - 2.2, 27, 0.24, 0.24, STAAL); k.box('plain', -24, 8.1, Z - 1.1, 27, 0.05, 2, 0x4a4a48, 0); k.box('snow', -24, 8.15, Z - 1.1, 26.8, 0.10, 1.9); for (const x of PALEN) if (x > 0 || x < -38) k.box('plain', x, 7.9, 0.4, 0.16, 0.2, 1.2, STAAL);
       // Spandoeken, bewust zonder reclame: eigen patroon.
       for (const [i, kleur, vlek] of [[12, 0x7c1f2b, 0xf0c65a], [13, 0x1d4b6b, 0xe9eef0], [11, 0xd08a2c, 0x7c1f2b], [2, 0x1f2a3a, 0xd9552e], [3, 0x9c2020, 0xf1e7d2]]) { const a = PALEN[i] - BAAI + 0.35, b = PALEN[i] - 0.35, c = (a + b) / 2, z = Z + 0.2;
         k.quad('plain', [a, 4.6, z], [b, 4.6, z], [b, 7.8, z], [a, 7.8, z], kleur); k.quad('plain', [b, 4.6, z - 0.03], [a, 4.6, z - 0.03], [a, 7.8, z - 0.03], [b, 7.8, z - 0.03], kleur);
         for (let j = 0; j < 6; j++) { const h = (j / 6) * Math.PI, dx = Math.cos(h) * 1.1, dy = Math.sin(h) * 1.1, nx = -Math.sin(h) * 0.07, ny = Math.cos(h) * 0.07; k.quad('plain', [c - dx - nx, 6.2 - dy - ny, z + 0.02], [c + dx - nx, 6.2 + dy - ny, z + 0.02], [c + dx + nx, 6.2 + dy + ny, z + 0.02], [c - dx + nx, 6.2 - dy + ny, z + 0.02], vlek); } }
     });
-    const g = k.finish('oosterpoort'), t = naam(), mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 });
-    const lt = new THREE.PlaneGeometry(27, 1.55); { const [x, z] = wereld(-24.6, Z); lt.rotateY(ry).translate(x - O[0], RAND + 0.95, z - O[1]); }
+    const g = k.finish('oosterpoort'), t = naam(), mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.6, emissive: 0xf2f4f0, emissiveMap: t, emissiveIntensity: 0.55 });
+    const lt = new THREE.PlaneGeometry(25.2, 1.55); { const [x, z] = wereld(-22.2, Z); lt.rotateY(ry).translate(x - O[0], RAND + 0.95, z - O[1]); }
     const m = new THREE.Mesh(lt, mat); m.name = 'oosterpoort-naam'; g.add(m);
     return g;
   },
