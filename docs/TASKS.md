@@ -8,4 +8,4 @@ Europaweg and the Helperweg, with the stadium in it.
 Still open:
 1. The seven new bridges are generic: only their place and height are right.
 2. Most buildings around the stadium, in De Meeuwen and in the Oosterpoort are plain 3DBAG blocks.
-3. The railway is only a strip of snow: no tracks, no station Europapark, and the Hereweg viaduct over it is a bank.
+3. The Hereweg viaduct over the railway is a bank, and between there and the main station there are no tracks yet.

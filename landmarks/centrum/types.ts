@@ -12,4 +12,8 @@ export interface Landmark {
   gaps?: [number, number][][];
   /** Where the height data has a hump that would bury a stair: the ground is brought down to y inside this outline. */
   level?: { outer: [number, number][]; y: number };
+  /** The ground itself, in cm NAP on a grid, where the height map falls short, such as a sunken square; null keeps the height map. */
+  ground?: { x0: number; z0: number; cell: number; nx: number; nz: number; cm: (number | null)[] };
+  /** People who stand still here, such as travellers on a platform; yaw 0 looks at -z. */
+  stands?: { x: number; y: number; z: number; yaw: number }[];
 }

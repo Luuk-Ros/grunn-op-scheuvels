@@ -15,6 +15,7 @@ const save = (name, url) => fs.writeFileSync(`${out}/${name}`, Buffer.from(url.s
 
 for (const id of await page.evaluate(() => spel.spots.map((s) => s.id))) {
   if (only.length && !only.includes(id)) continue;
+  await page.evaluate(async (id) => { const { spots, ui, player, streamer } = spel, s = spots.find((q) => q.id === id); ui.put(s); await streamer.ensureAt(...s.at); streamer.update(0, player.pos); await streamer.waitIdle(); }, id); // the city comes in parts
   save(`${id}.webp`, await page.evaluate((id) => {
     const { spots, ui, player, collision: c, camera: cam, frame, draw, scene, renderer } = spel, s = spots.find((q) => q.id === id), p = s.photo;
     ui.put(s); frame(1 / 60);

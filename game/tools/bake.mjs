@@ -123,6 +123,11 @@ for (const { level } of landmarks) if (level) {
   const inside = polyIndex([{ outer: level.outer, holes: [] }]);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (inside(X0 + i * G, Z0 + j * G)) heights[j * nx + i] = Math.min(heights[j * nx + i], Math.round(level.y * 100));
 }
+// Or bring its own ground, for a square that lies lower than the height map goes.
+for (const { ground: g } of landmarks) if (g) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+  const a = Math.round((X0 + i * G - g.x0) / g.cell), b = Math.round((Z0 + j * G - g.z0) / g.cell), h = a >= 0 && b >= 0 && a < g.nx && b < g.nz ? g.cm[b * g.nx + a] : null;
+  if (h !== null) heights[j * nx + i] = h;
+}
 function groundAt(x, z) {
   const u = Math.min(nx - 1.0001, Math.max(0, (x - X0) / G)), v = Math.min(nz - 1.0001, Math.max(0, (z - Z0) / G));
   const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * nx + i;

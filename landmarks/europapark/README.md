@@ -1,4 +1,4 @@
-# Europapark: the Euroborg and the two towers
+# Europapark: the Euroborg, the two towers and the station
 
 `index.ts` provides `landmarks` following the contract in `docs/ARCHITECTURE.md`. It uses the building kit of `../centrum/`.
 
@@ -8,6 +8,9 @@
 | `torens.ts` | The white concrete apartment towers De Stoker and De Brander: balconies on the water side, window strips on the square, blind ends with one column of slits |
 | `omgeving.ts` | The concrete steps from the square down to the water (you can walk on them), the slanted light masts and the triangular building to the north |
 | `leyhoeve.ts` | Woonlandschap de Leyhoeve (Helperpark 258): four stepped sand-brick residential wings linked around deep courtyards, warm glazed hospitality plinth, balconies and snow-covered flat roofs |
+| `station.ts` | Station Groningen Europapark: three platforms with their long steel roofs, the sunken squares, the wide underpass, stairs and lifts, and a train in a made-up green |
+| `spoor.ts` | The railway from the Hereweg to past the station: tracks, sleepers and overhead wires, in four pieces so that far ones are not drawn |
+| `station-data.ts` | Ground heights around the station and the track lines, made by `data/scripts/station_europapark.py` |
 
 You can walk in. The square around the stadium lies halfway up the stands, so its gates lead straight onto the concourse,
 from where you look down on the pitch. A railing keeps you off the stands and the pitch.
@@ -22,6 +25,12 @@ from where you look down on the pitch. A railing keeps you off the stands and th
   narrow windows, the roof trusses, dugouts and boards. The seats spell GRONINGEN and GRUNN instead of the club name, and the
   boards are plain colours. Which stand carries which word is a choice.
 - Estimated: the number of rows, the gates, the kiosks and everything else on the concourse.
+- Measured (station): platforms, roofs, stairs, lifts, underpass and tracks (BGT); height of the platforms (3.5 m NAP), roofs (7.9 m) and
+  squares (down to -1.8 m) from AHN; the glazed strip and the overhead gantries near the station from the aerial photo.
+- Estimated (station): thickness and underside of the roofs, the inside of the underpass (from a written description of the natural
+  stone), benches, signs, bicycle shelter, and the gantries further away. The terraces with steps on the squares are plain snowy banks.
+  No photo at eye level was available, so compare it with the real place. There is no operator's logo or house style.
+- Weight (station, high): 17,400 triangles, 7 draw calls, one texture of 1024 x 128. The train: 1,800 and 5. Each piece of railway: at most 11,200 and 3.
 - There is no club logo, sponsor name or advertising, and there should not be without permission.
 
 ## Sources

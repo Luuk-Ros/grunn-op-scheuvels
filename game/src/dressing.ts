@@ -83,6 +83,8 @@ const RACK_ANCHORS: readonly { at: XZ; rot: number }[] = [
   { at: [135, 618], rot: Math.PI / 2 },
   // Euroborg / Boumaboulevard
   { at: [1940, 1300], rot: 0.6 },
+  // Station Europapark, on the sunken square on the side of the stadium
+  { at: [1608.5, 1326.5], rot: -0.66 },
 ];
 // Rare electric bakfietsen (3) and tucked-away fatbikes (5, guaranteed spawn at binnenstad -> Euroborg exit).
 const SPECIAL_BIKES: readonly { kind: BikeKind; anchors: XZ[]; rad: number; seed: number }[] = [

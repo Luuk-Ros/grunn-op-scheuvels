@@ -77,6 +77,9 @@ Optional extras: `materials.pave`, `materials.coping`, `look.setTime(name, secon
 `createTrees([{x,y,z,h}])`, `createLamps([{x,y,z}])`, `createPeople(paths, stands)` with paths `{ line:[x,y,z][], mode:'skate'|'walk', closed, busy }[]` and `stands` for people who stand still;
 each returns `{ object, update?(dt, focus) }`. The precise types are in `game/src/contract.ts`.
 
+A landmark can also replace the ground height with its own grid (`ground` in `landmarks/centrum/types.ts`), for a sunken square or a
+passage the height map misses. `npm run bake` applies it; station Europapark is the example.
+
 City light and dressing (all optional): `look.dress(object, groundAt)` turns `window-lit` panes into rooms and returns the light they give;
 `look.setCity(...)` bakes lamps, windows and facades into one light map for the whole city (after everything is placed, before the first frame);
 `look.pace(ms)` takes the real frame time in and returns whether the sharpness can still adapt; only when it cannot does the game step down a quality;

@@ -19,6 +19,8 @@ export interface Landmark {
   gaps?: XZ[][];
   /** Where the height data has a hump that would bury a stair: the ground is brought down to y inside this outline. */
   level?: { outer: XZ[]; y: number };
+  /** The ground itself, in cm NAP on a grid, where the height map falls short, such as a sunken square; null keeps the height map. */
+  ground?: { x0: number; z0: number; cell: number; nx: number; nz: number; cm: (number | null)[] };
   /** Front lines [x0, z0, x1, z1] that cover an ordinary house completely; no ordinary shopfront is put there. */
   covers?: [number, number, number, number][];
   /** People who stand still here, such as guests on a terrace. */
