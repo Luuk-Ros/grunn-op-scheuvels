@@ -318,8 +318,7 @@ export class Collision {
     });
     return best;
   }
-  /** Share (0..1) of the line that is free before a building or quay rises above it. */
-  sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+  private sightRay(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
     let t = 1; const dx = bx - ax, dz = bz - az;
     this.near(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), (w) => {
       if (w.off) return;
@@ -330,6 +329,20 @@ export class Collision {
       const y = ay + (by - ay) * s, top = w.kind === 'quay' ? w.ground + 0.3 : w.y1;
       if (y < top && (w.kind === 'quay' || y > w.y0)) t = s;
     });
+    return t;
+  }
+  /** Share (0..1) of the line that is free before a building or quay rises above it. */
+  sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+    let t = this.sightRay(ax, ay, az, bx, by, bz);
+    const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+    if (len > 1e-4) {
+      const px = -dz / len, pz = dx / len, half = 0.14;
+      for (const s of [-1, 1]) {
+        const ox = px * s * half, oz = pz * s * half;
+        const side = this.sightRay(ax, ay, az, ax + ox, ay, az + oz) * 0.9;
+        if (side > 0.02) t = Math.min(t, this.sightRay(ax + ox * side, ay, az + oz * side, bx + ox * side, by, bz + oz * side));
+      }
+    }
     return t;
   }
 }

@@ -217,17 +217,27 @@ const muur = (a: XZ, b: XZ, y0: number, y1: number, dik = 0.3) => { const l = Ma
   return { outer: [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]] as XZ[], y0: Y + y0, y1: Y + y1 }; };
 const om = (p: XZ[]): [XZ, XZ][] => p.map((a, i) => [a, p[(i + 1) % p.length]]);
 const op = ([a, b]: [XZ, XZ], t: number): XZ => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * (0.5 + t / l), a[1] + (b[1] - a[1]) * (0.5 + t / l)]; };
+/** Vierkante kolom langs zijde [a, b] op positie (u, z) in het stelsel van sides(). */
+const paal = ([a, b]: [XZ, XZ], u: number, z: number, maat: number, y0: number, y1: number) => {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, nx = -uz, nz = ux, h = maat / 2;
+  const cx = (a[0] + b[0]) / 2 + ux * u + nx * z, cz = (a[1] + b[1]) / 2 + uz * u + nz * z;
+  const p = (du: number, dz: number): XZ => [cx + ux * du + nx * dz, cz + uz * du + nz * dz];
+  return { outer: [p(-h, h), p(h, h), p(h, -h), p(-h, -h)], y0: Y + y0, y1: Y + y1 };
+};
 
 export const stadion: Landmark = {
   id: 'euroborg', name: 'Euroborg', replaces: ['0014100010953806'], position: [OX, Y, OZ], rotationY: 0,
   build: ({ quality }) => build(quality),
   // Onder de tribunes weet de hoogtekaart niets; zonder dit ligt er een sneeuwhelling over de onderste rijen.
   level: { outer: inset(GEVEL, 7), y: 1.2 },
-  walkable: strook(GEVEL, OMLOOP).map((outer) => ({ outer, y: Y + FLOOR })),
+  // Het plafonddek (bovenkant Y + CEIL + 0.3) geeft onderkant Y + CEIL, zodat de camera in de omloop niet door het plafond gaat.
+  walkable: [...strook(GEVEL, OMLOOP).map((outer) => ({ outer, y: Y + FLOOR })), ...strook(GEVEL, OMLOOP).map((outer) => ({ outer, y: Y + CEIL + 0.3 }))],
   colliders: [
     ...om(GLAS).flatMap((s, i) => (POORT[i] ? [muur(s[0], op(s, -POORT[i] / 2), -2, CEIL), muur(op(s, POORT[i] / 2), s[1], -2, CEIL)] : [muur(...s, -2, CEIL)])),
     ...om(GEVEL).map((s) => muur(...s, CEIL, EAVE, 0.6)),
-    ...om(ring(OMLOOP + 0.25)).map((s) => muur(...s, -7, FLOOR + 3)),
-    ...KIOSK.map(([x, z]) => { const a = Math.atan2(OX - x, OZ - z), c = Math.cos(a), s = Math.sin(a); return { outer: ([[-3, -1.4], [3, -1.4], [3, 1.6], [-3, 1.6]] as XZ[]).map(([u, v]): XZ => [x + u * c + v * s, z - u * s + v * c]), y0: Y - 1, y1: Y + 3.2 }; }),
+    ...om(GEVEL).flatMap((s) => { const l = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), m = Math.max(1, Math.round(l / 8)); return Array.from({ length: m }, (_, j) => paal(s, -l / 2 + (j + 0.5) * l / m, -0.8, 0.75, -0.4, CEIL)); }),
+    ...om(ring(OMLOOP + 4)).flatMap((s) => { const l = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), n = Math.max(1, Math.round(l / 9)); return Array.from({ length: n }, (_, j) => paal(s, -l / 2 + (j + 0.5) * l / n, 0, 0.6, FLOOR - 0.5, CEIL)); }),
+    ...om(ring(OMLOOP + 0.25)).map((s) => muur(...s, -7, FLOOR + 1.35)),
+    ...KIOSK.map(([x, z]) => { const a = Math.atan2(OX - x, OZ - z), c = Math.cos(a), s = Math.sin(a); return { outer: ([[-3, -1.4], [3, -1.4], [3, 1.8], [-3, 1.8]] as XZ[]).map(([u, v]): XZ => [x + u * c + v * s, z - u * s + v * c]), y0: Y - 1, y1: Y + 3.2 }; }),
   ],
 };

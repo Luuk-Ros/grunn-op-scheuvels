@@ -15,6 +15,10 @@ export const trappen: Landmark = {
   level: { outer: strook(-0.5, S1 + 1, D0 + 0.1, 11), y: 0.95 },
   // De bovenrand loopt vier meter door op het plein: het hoogteraster is grof en zakt daar al weg.
   walkable: [{ outer: strook(S0 - 1, S1 + 1, -4.2, D0), y: BOVEN + 0.04 }, ...Array.from({ length: AANTAL }, (_, i) => ({ outer: strook(S0, S1, D0 + i * TREDE, D0 + (i + 1) * TREDE), y: BOVEN - (i + 1) * OP }))],
+  colliders: [
+    ...([[S0 - 0.4, S0], [S1, S1 + 0.4]] as const).map(([s0, s1]) => ({ outer: strook(s0, s1, D0, D0 + AANTAL * TREDE), y0: 0, y1: BOVEN + 0.35 })),
+    ...[S0 + 0.3, 28.7, 55.3, S1 - 0.3].flatMap((s) => [-0.6, 0.6].filter((e) => s + e >= S0 && s + e <= S1).map((e) => ({ outer: strook(s + e - 0.07, s + e + 0.07, D0, D0 + AANTAL * TREDE), y0: BOVEN - AANTAL * OP, y1: BOVEN + 1.0 }))),
+  ],
   build({ quality }) {
     const k = new Kit(quality);
     k.at(0, 0, 0, Math.atan2(-U[1], U[0]), () => { // x = s, z = d

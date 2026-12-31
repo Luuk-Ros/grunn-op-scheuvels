@@ -187,9 +187,10 @@ const uitbouw = (bord: boolean): Face['draw'] => (b, W) => {
   b.moulding('trim', 0, W, [[0, H - 0.25], [0.08, H - 0.2], [0.22, H], [0.22, H + 0.14], [-0.3, H + 0.14]], CREME); b.snow(0, W, H + 0.14, -0.3, 0.2, 0.12);
 };
 
-export const pintelier: Face[] = chain(
-  [[-41.56, -158.65], [-44.6, -165.6], [-49.14, -175.98], [-54.43, -173.89], [-55.28, -176.01], [-56.74, -175.42]],
-  [4.36, 4.46, 4.57, 4.53, 4.53], [punt, steeg, terras, uitbouw(true), uitbouw(false)]);
+const hoek: [number, number][] = [[-41.56, -158.65], [-44.6, -165.6], [-49.14, -175.98], [-54.43, -173.89], [-55.28, -176.01], [-56.74, -175.42]];
+export const pintelier: Face[] = chain(hoek, [4.36, 4.46, 4.57, 4.53, 4.53], [punt, steeg, terras, uitbouw(true), uitbouw(false)]);
+/** De puien staan in het spel op de rooilijn; volgens de BGT springt de begane grond iets terug. Dit maakt die ruimte dicht. */
+export const dicht = hoek.slice(0, -1).map((a, i) => { const c = hoek[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l], p = (q: [number, number], d: number): [number, number] => [q[0] + n[0] * d, q[1] + n[1] * d]; return { outer: [p(a, 0.35), p(c, 0.35), p(c, -1.2), p(a, -1.2)] as [number, number][], y0: 3.5, y1: 16 }; });
 
 /** Het stoepje voor de zijdeur, op de kaart. Schuine zijkanten: wie langs de muur komt, glijdt eromheen naar de deur. */
 export const stoep = { outer: [[0.5, 0.3], [2.65, 0.3], [1.95, 0.9], [1.2, 0.9]].map(([u, w]): [number, number] => [-44.6 - 0.4007 * u + 0.9162 * w, -165.6 - 0.9162 * u - 0.4007 * w]), y0: 3.9, y1: 4.82 };

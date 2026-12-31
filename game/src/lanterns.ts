@@ -15,6 +15,8 @@ export const REACH = 0.55;
 /** Spots where the house has no wall at the height of a lantern (the test in tools/drive.mjs lists them); they get none. */
 const NO_WALL = [[382.1, 179], [206.9, -195], [190.7, -187.5], [12.6, -174.6], [25.1, 340], [-33.6, 71.3], [453.5, 149.6], [456.6, -424.2], [78.7, -221], [90.5, -65.2]];
 const loose = (x: number, z: number) => NO_WALL.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.8);
+/** City lamppost snapped onto the Groninger Museum entrance bridge deck. */
+const NO_POST = [[244, 526]];
 
 export function placeLights(data: Pick<WorldData, 'lamps' | 'lanterns' | 'buildings'>, c: Collision): StreetLights {
   const posts: Post[] = [], arms: Arm[] = [], cables: Cable[] = [];
@@ -31,6 +33,7 @@ export function placeLights(data: Pick<WorldData, 'lamps' | 'lanterns' | 'buildi
     return [1, 2, 3].every((d) => open(d) && open(-d));
   });
   const post = (x: number, z: number) => {
+    if (NO_POST.some((p) => Math.hypot(p[0] - x, p[1] - z) < 1.5)) return;
     const g = c.groundAt(x, z); if (blocks(x, z)) return;
     if (c.inWater(x, z)) {
       const deck = c.floor(x, z, 50); if (deck.kind === 'deck') return posts.push({ x, y: deck.y, z });
