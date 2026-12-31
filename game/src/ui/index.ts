@@ -113,7 +113,7 @@ export class UI {
   </div></div></section>
 <div id="dip"></div>
 <section id="laden"><div class="welkom">${logo('groot')}<p class="intro" data-t="tagline"></p>
-  <div class="laadbalk" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span data-t="loading"></span> <b></b></div><p class="mis" role="alert" data-t="failed" hidden></p></div></section>`;
+  <div class="laadbalk" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span data-t="loading"></span> <b></b></div><p class="mis" role="alert" data-t="failed" hidden></p><div class="vastgelopen" role="alert" hidden><p data-t="crashed"></p><button type="button" class="knop goud" data-t="lighter"></button></div></div></section>`;
     this.find('#spelbeeld').append(this.story.el);
     this.find('#start .zoekplek').append(this.search().el);
     this.root.addEventListener('click', (e) => this.click(e.target as HTMLElement));
@@ -134,6 +134,11 @@ export class UI {
     bar.querySelector('i')!.style.transform = `scaleX(${f})`; bar.querySelector('b')!.textContent = `${Math.round(f * 100)}%`;
   }
   fail() { this.find('#laden').hidden = false; this.find('.laadbalk').hidden = true; this.find('.mis').hidden = false; }
+  /** After a crash nothing loads until the player asks for it, so the browser cannot get stuck in a row of crashes. */
+  askLight() {
+    const bar = this.find('.laadbalk'), box = this.find('.vastgelopen'); bar.hidden = true; box.hidden = false;
+    return new Promise<void>((go) => box.querySelector('button')!.addEventListener('click', () => { box.hidden = true; bar.hidden = false; go(); }, { once: true }));
+  }
   ready(game: Game) {
     this.game = game; this.hud = new Hud(game.data, this.root, isTouch()); this.mini = new Minimap(this.find<HTMLCanvasElement>('#minimap'), game.map);
     this.big = new BigMap(game.data, game.map, (this.mapSearch = this.search()), this.visited, (p) => { if (p.spot) this.toSpot(p.spot); else this.toPlace(p.x, p.z); }, () => this.show('spel'));

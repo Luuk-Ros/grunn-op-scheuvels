@@ -26,7 +26,7 @@ import { store } from './ui/i18n';
 import { CityMap, loadLayers } from './ui/map';
 import { HousePlate } from './ui/plate';
 import { UI, arrive, isTouch, spots } from './ui';
-import { crashedBefore, freeCanvases } from './memory';
+import { compact, crashedBefore, freeCanvases, light, release } from './memory';
 import { Collision } from './world/collision';
 import { geometryOf, loadBodies, loadWorld } from './world/load';
 import { WorldStreamer } from './world/stream';
@@ -45,7 +45,9 @@ const breathe = async () => { if (performance.now() - breath > 40) { await new P
 async function start(ui: UI) {
   const canvas = document.querySelector<HTMLCanvasElement>('#beeld')!;
   const steps: Quality[] = ['high', 'medium', 'low'], tests = query.has('stil');
-  if (!tests && isTouch() && crashedBefore() && ['high', 'medium'].includes(ui.quality)) ui.backToAuto();
+  // A phone that ran out of memory would do so again: wait for the player, and then start lighter.
+  if (!tests && isTouch() && crashedBefore()) { if (['high', 'medium'].includes(ui.quality)) ui.backToAuto(); await ui.askLight(); light.remember(); }
+  const sparing = !tests && isTouch() && light.on();
   if (query.has('kwaliteit')) ui.quality = query.get('kwaliteit') as Quality;
   const quality: Quality = steps.includes(ui.quality as Quality) ? (ui.quality as Quality) : isTouch() ? 'low' : remembered() ?? 'high';
   // Three.js always asks for a see-through canvas. The soft edges of the trees then let the page background (the start screen picture) shine through.
@@ -58,7 +60,7 @@ async function start(ui: UI) {
   const [data, { look: module, landmarks }] = await Promise.all([net.data, loadParts()]);
   const look = module.createLook({ renderer, scene, camera, quality, iceY: data.iceY });
   // Foto van echt metselwerk; ?foto=0 zet hem uit. Komt pas na de start binnen en houdt het laden niet op.
-  if (new URLSearchParams(location.search).get('foto') !== '0') void module.loadPhotos?.('./tex/', renderer.capabilities.getMaxAnisotropy());
+  if (query.get('foto') !== '0' && !sparing) void module.loadPhotos?.('./tex/', renderer.capabilities.getMaxAnisotropy());
 
   // Landmarks go first: only what really builds may hide the ordinary buildings underneath.
   const distant: { object: THREE.Object3D; center: THREE.Vector3; reach: number }[] = [];
@@ -70,7 +72,7 @@ async function start(ui: UI) {
       const o = l.build({ quality: quality === 'high' ? 'high' : 'low' });
       o.position.set(...l.position); o.rotation.y = l.rotationY; o.name = l.id;
       o.traverse((m) => { if (m instanceof THREE.Mesh) m.castShadow = m.receiveShadow = true; });
-      scene.add(o); placed.push(l);
+      compact(o); scene.add(o); placed.push(l);
       const box = new THREE.Box3().setFromObject(o), size = box.getSize(new THREE.Vector3());
       // Low things disappear behind the houses long before a tower does.
       distant.push({ object: o, center: box.getCenter(new THREE.Vector3()), reach: Math.max(size.x, size.z) / 2 + 180 + size.y * 14 });
@@ -140,14 +142,14 @@ async function start(ui: UI) {
   const inTown = <T extends { x: number; z: number }>(l: T[]) => l.filter((s) => collision.inArea(s.x, s.z) || !collision.nearest(s.x, s.z, 6, ['end']));
   const snacks = placeStalls(data, collision); glow.push(...snacks.light);
   // Rooms behind the lit windows of landmarks and any non-chunked walls, and their light on the street.
-  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls, ...hout, piers]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); }
+  for (const o of [...distant.map((d) => d.object).filter((o) => !ground.has(o)), ...walls, ...hout, piers]) { await breathe(); glow.push(...(look.dress?.(o, (x, z) => collision.groundAt(x, z)) ?? [])); compact(o, true); if (!tests && !walls.includes(o as THREE.Mesh)) release(o); }
   look.setCity?.({
     bounds: data.bounds, buildings: data.buildings.flatMap((b) => b.solid?.flat() ?? b.r), ground: { heights: world.heights, nx: data.terrain.nx, nz: data.terrain.nz, cell: data.terrain.cell }, snow: snowGround, pave: paveGround,
     sources: [...lamps.map((l) => ({ x: l.x, y: l.y + (l.head ?? 3.62), z: l.z, power: 3.2, reach: 20 })), ...glow],
   });
   const streamer = new WorldStreamer({
     data, scene, look, module, collision, noMesh, hiddenDecks, distant, ground,
-    extraMaterials: extra, streetFn, behind, inTown, quality, view: VIEW,
+    extraMaterials: extra, streetFn, behind, inTown, quality, view: VIEW, sparing, keep: tests,
   });
   const spawnX = query.has('x') ? Number(query.get('x')) : spots[0].at[0];
   const spawnZ = query.has('z') ? Number(query.get('z')) : spots[0].at[1];
@@ -343,10 +345,9 @@ async function start(ui: UI) {
   // Used by tools/drive.mjs: steps the game without the clock.
   Object.assign(window, { spel: { character, streamer, bikes, riddenBike, stalls: snacks.stalls, player, collision, camera, scene, renderer, data, input, frame, draw, simulate, follow, look, landmarks: placed, lights, trees, ui, spots, arrive, paths, shops, street, stands, stories, readingSpot, sound, openMuseum: () => openHouse(museum), openPub: () => openHouse(pub), get museum() { return museum.it; }, get pub() { return pub.it; } } });
   if (tests) return ui.reveal();
+  // The video card has its own copy from here on. That copy is lost with the context, so then the page starts again.
+  freeCanvases(renderer, scene, sparing ? 512 : quality === 'low' ? 1024 : Infinity); canvas.addEventListener('webglcontextrestored', () => location.reload());
   await look.prepare?.(scene.children.filter((o) => !props.some((p) => p.object === o) && o !== character.object), progress('card'));
-
-  // The video card has its own copy now. That copy is lost with the context, so then the page starts again.
-  freeCanvases(renderer, scene); canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   // Behind the loading screen the game already runs, until it runs smoothly at a quality this computer can keep up with.
   let frames = 0, spent = 0, waited = 0;

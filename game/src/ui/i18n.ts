@@ -22,6 +22,7 @@ const words = {
   who: ['Met wie ga je op pad?', 'Who are you today?'], man: ['Harm', 'Harm'], vrouw: ['Trijn', 'Trijn'], manLook: ['Harm, een man met een rode baard', 'Harm, a man with a red beard'], vrouwLook: ['Trijn, een vrouw met lang blond haar', 'Trijn, a woman with long blond hair'],
   time: ['Tijd van de dag', 'Time of day'], ochtend: ['Ochtend', 'Morning'], middag: ['Middag', 'Midday'], schemer: ['Schemer', 'Dusk'], nacht: ['Nacht', 'Night'],
   picture: ['Beeldkwaliteit', 'Graphics'], auto: ['Automatisch', 'Automatic'], high: ['Hoog', 'High'], medium: ['Middel', 'Medium'], low: ['Laag', 'Low'],
+  crashed: ['De vorige keer liep het spel vast op je telefoon. We starten nu een lichtere versie.', 'Last time the game crashed on your phone. We will start a lighter version now.'], lighter: ['Verder', 'Continue'],
   backToAuto: ['Het spel liep vast. De beeldkwaliteit staat weer op Automatisch.', 'The game crashed. Graphics are back on Automatic.'],
   sound: ['Geluid', 'Sound'], on: ['Aan', 'On'], off: ['Uit', 'Off'], language: ['Taal', 'Language'],
   controls: ['Besturing', 'Controls'], cSkate: ['Schaatsen, lopen of fietsen', 'Skate, walk or cycle'], cSteer: ['Sturen', 'Steer'], cBrake: ['Remmen', 'Brake'], cFast: ['Rennen of harder schaatsen/fietsen (aan/uit)', 'Run, skate or cycle faster (on/off)'], cStep: ['Kade op/af, fiets pakken, verhaal', 'Quay, grab a bike, story'], cJump: ['Springen', 'Jump'], cBell: ['Fietsbel', 'Bicycle bell'], cLook: ['Rondkijken', 'Look around'], cDrag: ['Slepen', 'Drag'],

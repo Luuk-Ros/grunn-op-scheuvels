@@ -71,6 +71,7 @@ kbd + kbd { margin-left: 4px; }
 .laadbalk b { font-variant-numeric: tabular-nums; }
 .laadbalk::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; border-radius: 3px; background: #f7faf83d; }
 .laadbalk i { position: relative; display: block; height: 5px; border-radius: 3px; background: var(--goud); transform-origin: left; transition: transform .25s; margin-bottom: 8px; }
+.vastgelopen { margin-top: 20px; max-width: 30em; font-size: 17px; font-weight: 600; } .vastgelopen .knop { margin-top: 14px; }
 .mis { margin-top: 24px !important; max-width: 30em; font-size: 17px; font-weight: 600; }
 
 /* One choice out of a few, side by side. */
