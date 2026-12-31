@@ -248,7 +248,7 @@ function around(r: number[], s: Spot): number[] {
   return out;
 }
 /** Stalls with eierballen: on the ice with their back to the quay, and on the squares. Clear of the lines that people walk along; the skaters are led around the counter, in data.routes. */
-export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>, c: Collision): { stalls: Spot[]; zopie: Spot[]; light: LightSource[]; people: Bystander[] } {
+export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>, c: Collision): { stalls: Spot[]; zopie: (Spot & { land?: boolean })[]; light: LightSource[]; people: Bystander[] } {
   const lines = data.streets.filter((s) => s.kind !== 'water').map((s) => s.line);
   const away = (x: number, z: number) => {
     let d = Infinity; for (const l of lines) for (let i = 1; i < l.length; i++) {
@@ -257,9 +257,10 @@ export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>
     }
     return d;
   };
-  const stalls: Spot[] = [], zopie: Spot[] = [], light: LightSource[] = [], people: Bystander[] = [];
+  const stalls: Spot[] = [], zopie: (Spot & { land?: boolean })[] = [], light: LightSource[] = [], people: Bystander[] = [];
   for (const { at: [ax, az], ice, koek } of [{ at: [-192, 1], ice: true }, { at: [673, -228], ice: true }, { at: [137, 583], ice: true }, { at: [459, -216], ice: false }, { at: [130, -10], ice: false },
-    { at: [-215, -55], ice: true, koek: true }, { at: [-290, -345], ice: true, koek: true }, { at: [700, -150], ice: true, koek: true }, { at: [230, 570], ice: true, koek: true }] as { at: XZ; ice: boolean; koek?: boolean }[]) {
+    { at: [-215, -55], ice: true, koek: true }, { at: [-290, -345], ice: true, koek: true }, { at: [700, -150], ice: true, koek: true }, { at: [230, 570], ice: true, koek: true },
+    { at: [286.6, -125.76], ice: false, koek: true }] as { at: XZ; ice: boolean; koek?: boolean }[]) {
     let best: Spot | null = null, score = Infinity;
     for (let i = 0; i < 700; i++) { // a spiral around the place
       const r = Math.sqrt(i) * 1.7, a = i * 2.39996, qx = ax + Math.cos(a) * r, qz = az + Math.sin(a) * r; let x = qx, z = qz, rot = 0; if (r >= score) break;
@@ -278,7 +279,7 @@ export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>
     const { x, y, z, rot } = best, cs = Math.cos(rot), sn = Math.sin(rot), to = (u: number, v: number): XZ => [x + u * cs + v * sn, z - u * sn + v * cs], stand = (u: number, v: number, yaw: number) => { const [px, pz] = to(u, v); people.push({ x: px, y, z: pz, yaw }); };
     // Twee kramen op dezelfde plek kan niet.
     if ([...stalls, ...zopie].some((s) => Math.hypot(s.x - x, s.z - z) < 12)) continue;
-    (koek ? zopie : stalls).push(best); c.addOutline([to(-2.45, -1.1), to(2.3, -1.1), to(2.3, 1.15), to(1.7, 0.95), to(-1.65, 0.95), to(-2.45, 1.45)], y, 2.6);
+    if (koek) zopie.push({ ...best, land: !ice }); else stalls.push(best); c.addOutline([to(-2.45, -1.1), to(2.3, -1.1), to(2.3, 1.15), to(1.7, 0.95), to(-1.65, 0.95), to(-2.45, 1.45)], y, 2.6);
     // Filled up inside, so that nobody steps off the quay into the stall.
     for (const v of [-0.6, 0.2]) c.addOutline([to(-2.45, v), to(2.3, v), to(2.3, v + 0.4), to(-2.45, v + 0.4)], y, 2.6);
     stand(0.1, -0.25, rot + Math.PI); stand(-0.55, 1.6, rot + 0.12); stand(0.35, 1.75, rot - 0.2); // behind the counter, and waiting in front of it
