@@ -44,7 +44,7 @@ const alfa: Landmark = { ...gebouw('alfa-college', 'Alfa-college', '22186567', A
       k.quad(r() < 0.3 ? 'window-lit' : 'glass', [ga, gy, z], [gb, gy, z], [gb, gt, z], [ga, gt, z]);
     }
     k.box('metal', len / 2, A1 - 0.05, -0.12, len, 0.12, 0.3, 0xb9bdbd, 0.1);
-    // Poten langs de rand; op de hoeken staan ze schuin.
+    // Verticale poten langs de rand.
     for (const x of poten(len)) k.lathe('plain', x, -0.75, [[0.27, -3], [0.27, A0 + 0.1]], 8, 0xdcdbd4);
   });
   k.cap('plain', q, A0, 0xb7b8b2, true); k.cap('snow', q, A1 - 0.3);
@@ -60,12 +60,34 @@ const alfa: Landmark = { ...gebouw('alfa-college', 'Alfa-college', '22186567', A
 // ---- Winschoterdiep 50: roze-rode baksteen, brede dubbele ramen in donkere kozijnen ----
 const KR = 0xc27a64, kantoor = gebouw('winschoterdiep-50', 'Kantoor Winschoterdiep 50', '10957958', [[1601.11, 794.89], [1586.77, 809.49], [1593.93, 816.76], [1567.75, 842.75], [1607.37, 882.41], [1620.39, 895.34], [1634.81, 880.88], [1626.03, 872.17], [1627.33, 870.89], [1629.64, 873.01], [1653.63, 848.75]], 1.38, 17.2, 1996, (k, q, w, r) => {
   const H = 17.2, f = 3.42;
-  wanden(k, q, (len) => {
-    const o: Opening[] = [], n = Math.max(0, Math.floor((len - 0.6) / 3.45)), cw = n ? len / n : 0;
-    for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) { const x = (i + 0.5) * cw, y = 0.75 + j * f; o.push(raam(r, x - 1.3, y, x + 1.3, y + 1.75, { bars: [3, 1], barColor: 0x24292c, barW: 0.12, depth: 0.14, frame: 0.1, frameColor: 0x24292c })); }
-    muur(k, 'brick', len, -0.8, H, o, KR);
-    // Lichte zonneschermen achter een deel van de ruiten.
-    for (const a of o) for (const s of [-1, 1]) if (r() < 0.55) { const h = 1.55 * (0.4 + r() * 0.6); k.quad('plain', [a.x + s * 0.86 - 0.36, a.y + 1.68 - h, -0.1], [a.x + s * 0.86 + 0.36, a.y + 1.68 - h, -0.1], [a.x + s * 0.86 + 0.36, a.y + 1.68, -0.1], [a.x + s * 0.86 - 0.36, a.y + 1.68, -0.1], 0x9da0a8); }
+  wanden(k, q, (len, zijde) => {
+    const o: Opening[] = [], n = Math.max(0, Math.floor((len - 0.6) / 3.45)), cw = n ? len / n : 0, entree = zijde === 3, ex = len / 2, ew = 6.2;
+    for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) {
+      if (entree && j === 0 && (i === 7 || i === 8)) continue;
+      const x = (i + 0.5) * cw, y = j === 0 ? 1.2 : 0.75 + j * f, h = j === 0 ? 1.6 : 1.75;
+      o.push(raam(r, x - 1.3, y, x + 1.3, y + h, { bars: [3, 1], barColor: 0x24292c, barW: 0.12, depth: 0.14, frame: 0.1, frameColor: 0x24292c }));
+    }
+    const openingList = entree ? [...o, { x: ex, y: 0, w: ew, h: 3.1, depth: 0.9, fill: 'none' as const, sill: false }] : o;
+    muur(k, 'brick', len, -0.8, H, openingList, KR);
+    // Donkergrijze plint, onderbroken bij de entree op zijde 3.
+    if (entree) {
+      const lw = ex - ew / 2 + 0.08, rw = len - (ex + ew / 2) + 0.08;
+      k.box('plain', (ex - ew / 2 - 0.08) / 2, -0.8, 0.04, lw, 1.95, 0.12, 0x4d5256);
+      k.box('plain', ex + ew / 2 + rw / 2, -0.8, 0.04, rw, 1.95, 0.12, 0x4d5256);
+      // Terugliggende glazen entree met donkere metalen luifel en sneeuw.
+      k.box('plain', ex, -0.8, -0.45, ew, 0.82, 0.98, 0x4d5256);
+      k.quad('glass', [ex - ew / 2, 0, -0.82], [ex - 1.2, 0, -0.82], [ex - 1.2, 3.1, -0.82], [ex - ew / 2, 3.1, -0.82]);
+      k.quad('window-lit', [ex - 1.2, 0, -0.82], [ex + 1.2, 0, -0.82], [ex + 1.2, 2.35, -0.82], [ex - 1.2, 2.35, -0.82]);
+      k.quad('glass', [ex - 1.2, 2.35, -0.82], [ex + 1.2, 2.35, -0.82], [ex + 1.2, 3.1, -0.82], [ex - 1.2, 3.1, -0.82]);
+      k.quad('glass', [ex + 1.2, 0, -0.82], [ex + ew / 2, 0, -0.82], [ex + ew / 2, 3.1, -0.82], [ex + 1.2, 3.1, -0.82]);
+      for (const mx of [-3.05, -1.2, 0, 1.2, 3.05]) k.box('metal', ex + mx, 0, -0.78, 0.1, 3.1, 0.1, 0x24292c);
+      for (const my of [0.02, 2.32, 3.02]) k.box('metal', ex, my, -0.78, ew, 0.08, 0.1, 0x24292c);
+      for (const s of [-1, 1]) k.box('metal', ex + s * 0.16, 0.9, -0.71, 0.04, 0.5, 0.06, 0xb8c0c4);
+      k.box('metal', ex, 3.18, 0.95, 7.0, 0.18, 2.3, 0x2f3538, 0.08);
+      for (const s of [-1, 1]) k.box('metal', ex + s * 3.1, 3.02, 0.85, 0.12, 0.16, 1.7, 0x24292c);
+    } else k.box('plain', len / 2, -0.8, 0.04, len + 0.16, 1.95, 0.12, 0x4d5256);
+    // Gedempte zonneschermen achter een deel van de ruiten.
+    for (const a of o) for (const s of [-1, 1]) if (r() < 0.42) { const top = a.y + a.h - 0.07, h = (a.h - 0.2) * (0.4 + r() * 0.6); k.quad('plain', [a.x + s * 0.86 - 0.36, top - h, -0.1], [a.x + s * 0.86 + 0.36, top - h, -0.1], [a.x + s * 0.86 + 0.36, top, -0.1], [a.x + s * 0.86 - 0.36, top, -0.1], 0x6b7076); }
     k.box('plain', len / 2, H - 0.04, -0.1, len + 0.1, 0.14, 0.4, 0xcfc9c0, 0.12); for (let x = 13.8; x < len - 3; x += 13.8) k.box('plain', x, 0, 0.005, 0.03, H, 0.02, 0x8b5243);
   });
   k.cap('snow', q, H - 0.2);
@@ -76,7 +98,7 @@ const KR = 0xc27a64, kantoor = gebouw('winschoterdiep-50', 'Kantoor Winschoterdi
 });
 /** Lage aanbouw aan de oostkant van hetzelfde pand. */
 const laag = gebouw('winschoterdiep-50-laag', 'Winschoterdiep 50, laagbouw', '', [[1634.13, 827.71], [1653.63, 848.75], [1664.74, 837.57], [1644.5, 817.38]], 1.38, 4.6, 50, (k, q, _w, r) => {
-  wanden(k, q, (len) => { const n = Math.floor(len / 3.45), o = Array.from({ length: n }, (_, i) => { const x = ((i + 0.5) * len) / n; return raam(r, x - 1.3, 1, x + 1.3, 3, { bars: [3, 1], barColor: 0x24292c, barW: 0.12 }); }); muur(k, 'brick', len, -0.8, 4.6, o, KR); k.box('plain', len / 2, 4.55, -0.1, len + 0.1, 0.16, 0.4, 0xcfc9c0, 0.12); });
+  wanden(k, q, (len) => { const n = Math.floor(len / 3.45), o = Array.from({ length: n }, (_, i) => { const x = ((i + 0.5) * len) / n; return raam(r, x - 1.3, 1.15, x + 1.3, 3, { bars: [3, 1], barColor: 0x24292c, barW: 0.12 }); }); muur(k, 'brick', len, -0.8, 4.6, o, KR); k.box('plain', len / 2, -0.8, 0.04, len + 0.16, 1.75, 0.12, 0x4d5256); k.box('plain', len / 2, 4.55, -0.1, len + 0.1, 0.16, 0.4, 0xcfc9c0, 0.12); });
   k.cap('snow', q, 4.4);
 });
 

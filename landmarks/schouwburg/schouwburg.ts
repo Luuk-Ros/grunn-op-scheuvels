@@ -16,8 +16,15 @@ const TREDEN = [5, 4, 3, 2, 1, 0].map((n) => ({ half: 2.6 + n * 0.21, voor: 0.5 
 
 export const schouwburg: Landmark = {
   id: 'stadsschouwburg', name: 'Stadsschouwburg', replaces: ['0014100010949652'], position: [O[0], G, O[1]], rotationY: 0,
-  colliders: [vak(-MID - RAND, MID + RAND, VOOR, RAND, 20), vak(-LIJF - RAND, LIJF + RAND, -30, VOOR + RAND, 16), vak(-LAAG - RAND, LAAG + RAND, -42.7, ZIJ + RAND, 11), vak(-13, 13, -52.2, -42.7, 13), vak(-9, 8, -61.4, -52.2, 11)],
-  walkable: TREDEN.map((t) => ({ outer: vak(-t.half, t.half, 0, t.voor, 0).outer, y: G + t.y })),
+  colliders: [
+    vak(-MID - RAND, MID + RAND, VOOR, -1.65, 20),
+    vak(-MID - RAND, -2.15, -1.65, RAND, 20),
+    vak(2.15, MID + RAND, -1.65, RAND, 20),
+    vak(-2.14, -1.30, -0.72, 0.12, 6.2),
+    vak(1.30, 2.14, -0.72, 0.12, 6.2),
+    vak(-LIJF - RAND, LIJF + RAND, -30, VOOR + RAND, 16), vak(-LAAG - RAND, LAAG + RAND, -42.7, ZIJ + RAND, 11), vak(-13, 13, -52.2, -42.7, 13), vak(-9, 8, -61.4, -52.2, 11),
+  ],
+  walkable: TREDEN.map((t, i) => ({ outer: vak(-t.half, t.half, i === 5 ? -1.7 : 0, t.voor, 0).outer, y: G + t.y })),
   build({ quality }) {
     const k = new Kit(quality), r = rng(1883);
     const lit = (p = 0.5) => (r() < p ? 'window-lit' : 'glass') as 'window-lit' | 'glass';
@@ -78,7 +85,7 @@ export const schouwburg: Landmark = {
         wand('plain', -2.2, 2.2, 0.9, 7, [{ x: 0, y: 0.95, w: 1.9, h: 3.3, depth: 0.2, fill: 'door', fillColor: DEUR, sill: false }, venster(0, 4.4, 1.9, 1.35, { fill: 'window-lit' })], ROOM); for (const x of [-0.48, 0.48]) { k.box('window-lit', x, 1.9, -0.17, 0.55, 2, 0.04); k.box('metal', x * 0.25, 2.1, -0.12, 0.05, 0.6, 0.06, 0xc9a85a); }
         wand('plain', -2.2, 2.2, 7, 14, [venster(0, 8.2, 1.9, 4.4, { shape: 'round', fill: 'window-lit', frame: 0.28 })], ROOM); k.box('plain', 0, 11.4, -0.2, 1.9, 0.26, 0.14, KOZIJN);
       });
-      k.cap('plain', [[-2.2, 0], [2.2, 0], [2.2, -2], [-2.2, -2]], 6.25, ROOM2, true); k.box('window-lit', 0, 5.75, -1, 0.5, 0.4, 0.5); k.box('window-lit', 0, 12.9, -1, 0.4, 0.4, 0.4); k.cap('plain', [[-2.2, 0], [2.2, 0], [2.2, -2], [-2.2, -2]], 14, ROOM2, true);
+      k.cap('plain', [[-2.2, 0], [2.2, 0], [2.2, -2], [-2.2, -2]], 6.25, ROOM2, true); k.box('window-lit', 0, 5.75, -1, 0.5, 0.4, 0.5); k.box('metal', 0, 6.13, -1, 0.06, 0.12, 0.06, 0x3b3832); k.box('metal', 0, 6.21, -1, 0.18, 0.04, 0.18, 0x3b3832); k.box('window-lit', 0, 12.9, -1, 0.4, 0.4, 0.4); k.box('metal', 0, 13.28, -1, 0.05, 0.72, 0.05, 0x3b3832); k.box('metal', 0, 13.96, -1, 0.16, 0.04, 0.16, 0x3b3832); k.cap('plain', [[-2.2, 0], [2.2, 0], [2.2, -2], [-2.2, -2]], 14, ROOM2, true);
       k.box('plain', 0, 6.2, -0.2, 4.4, 1.05, 0.5, ROOM); lijst(0, 7.1, 7.4, 0.4, 0.4); k.box('plain', 0, 7.45, -0.9, 4.4, 0.2, 2.3, ROOM, 0.03); balustrade(k, 'plain', [[-2.15, 0.1], [2.15, 0.1]], 7.65, 0.95, ROOM, 0.36, false, true);
       // boogveld boven de loggia
       { const boog: P2[] = Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (i / 16); return [Math.cos(a) * 1.62, 12.1 + Math.sin(a) * 1.62]; }); const rand: P2[] = [[-2.2, 12.1], [-1.62, 12.1], ...boog.reverse().slice(1, -1), [1.62, 12.1], [2.2, 12.1], [2.2, 14.3], [-2.2, 14.3]]; k.plate('plain', rand, -0.5, 0, ROOM, [], true);
@@ -86,7 +93,7 @@ export const schouwburg: Landmark = {
       k.box('plain', 0, 14.3, -0.1, 4.4, 2.3, 0.3, ROOM); for (let i = 0; i < 17; i++) k.box('plain', -1.92 + i * 0.24, 15, 0.08, 0.12, 0.85, 0.08, ROOM2);
       lijst(0, 16.6, 7.4, 0.85, 0.95); k.cap('snow', [[-3.7, 0], [3.7, 0], [3.7, -10], [-3.7, -10]], 17.5);
       k.box('plain', 0, 17.5, -0.65, 4.6, 2.7, 0.9, ROOM); k.box('plain', 0, 18.1, -0.17, 2.7, 1.4, 0.06, ROOM2); k.box('plain', 0, 18.25, -0.13, 2.4, 1.1, 0.06, ROOM); for (const s of [-1, 1]) for (const e of [1.65, 1.95]) k.box('plain', s * e, 18.2, -0.19, 0.12, 1.3, 0.05, 0x8d8468); lijst(0, 20.2, 4.6, 0.25, 0.3, -0.2); kuif(0, 20.5, -0.6, 3.7, 1.9);
-      for (const s of [-1, 1]) k.box('plain', s * 3.35, 17.5, -4.6, 0.6, 2, 6.4, ROOM, 0.06); tube(k, 'metal', [[0, 8.5, 0.2], [0.5, 15.6, 2.6]], 0.05, 0xe5e5e0); // zijbalustraden en vlaggenstok
+      for (const s of [-1, 1]) { k.box('plain', s * 3.35, 17.5, -4.6, 0.6, 2, 6.4, ROOM, 0.06); const z0 = s > 0 ? VOOR : -10, z1 = s > 0 ? -10 : VOOR; k.quad('plain', [s * MID, 15.5, z0], [s * MID, 15.5, z1], [s * MID, 17.6, z1], [s * MID, 17.6, z0], ROOM); } tube(k, 'metal', [[2.25, 8.5, 0.2], [2.65, 15.2, 2.5]], 0.05, 0xe5e5e0); // zijbalustraden, zijwanden achter obelisken en vlaggenstok
 
       // ---------- lage zijvleugels ----------
       for (const s of [-1, 1]) {
@@ -104,24 +111,37 @@ export const schouwburg: Landmark = {
             wand('brick', a, b, 1.6, top, o, ROOD); k.box('plain', c, 4.12, 0.05, w, 0.4, 0.2, ROOM); k.box('plain', c, 6.1, 0.04, w, 0.5, 0.2, ROOM); pijler(a + 0.35, 1.6, top, 0.8, 0, 0.25); lijst(c, 6.6, w, 0.3, 0.6); if (achter) lijst(c, 11, w, 0.4, 0.6); }
           pijler(len - 0.35, 1.6, s > 0 ? 11.2 : 6.6, 0.8, 0, 0.25);
         });
-        const za = -26.4, xo = s * (LAAG - 0.5); k.at(xo, 0, s > 0 ? -10 : za, (s * Math.PI) / 2, () => { pui(k, r, 0, 16.4, 7.2, 9.8, 0, 1.17, 0xdfe5e6); for (let j = 0; j < 14; j++) for (let i = 0; i < 4; i++) { const h = (t: number): [number, number] => [9.8 + Math.sin(t) * 2.1, -(1 - Math.cos(t)) * 3.7]; const [y0, z0] = h((i / 4) * 1.57), [y1, z1] = h(((i + 1) / 4) * 1.57), a = j * 1.171, b = a + 1.171; k.quad(j % 3 === 1 ? 'window-lit' : 'glass', [a, y0, z0], [b, y0, z0], [b, y1, z1], [a, y1, z1]); if (i < 4) tube(k, 'metal', [[a, y0 + 0.02, z0], [a, y1 + 0.02, z1]], 0.04, 0xdfe5e6); } });
+        const za = -26.4, xo = s * (LAAG - 0.5); k.at(xo, 0, s > 0 ? -10 : za, (s * Math.PI) / 2, () => { pui(k, r, 0, 16.4, 7.2, 9.8, 0, 1.17, 0xdfe5e6); for (let j = 0; j < 14; j++) for (let i = 0; i < 4; i++) { const h = (t: number): [number, number] => [9.8 + Math.sin(t) * 2.1, -(1 - Math.cos(t)) * 3.7]; const [y0, z0] = h((i / 4) * 1.57), [y1, z1] = h(((i + 1) / 4) * 1.57), a = j * 1.171, b = a + 1.171; k.quad(r() < 0.55 ? 'window-lit' : 'glass', [a, y0, z0], [b, y0, z0], [b, y1, z1], [a, y1, z1]); if (i < 4) tube(k, 'metal', [[a, y0 + 0.02, z0], [a, y1 + 0.02, z1]], 0.04, 0xdfe5e6); } });
         k.at(0, 0, -10, 0, () => { const p: P2[] = [[xi, 7.2], [xo, 7.2], ...Array.from({ length: 7 }, (_, i): P2 => { const t = (i / 6) * 1.57; return [xo - s * (1 - Math.cos(t)) * 3.7, 9.8 + Math.sin(t) * 2.1]; })]; k.face('glass', p); });
         k.cap('snow', [[x0, za], [x1, za], [x1, -42.7], [x0, -42.7]], 11.5); k.at(0, 0, za, 0, () => wand('brick', x0, x1, 7, 11.5, [], ROOD)); k.at(0, 0, -42.7, Math.PI, () => wand('brick', -x1, -x0, -1, 11.5, [], ROOD));
       }
 
       // ---------- zaal met zinken dak en fronton, lantaarn, toneeltoren ----------
+      const zinkDak = (y: number, len: number, wid: number, rise: number, color: number, over = 0.3, snow = 0.16) => {
+        const a = -len / 2, b = len / 2, w = wid / 2 + over, dy = (over * rise) / (wid / 2), l = Math.hypot(rise + dy, w);
+        for (const s of [1, -1]) {
+          const pts: P3[] = s > 0 ? [[a, y - dy, w], [b, y - dy, w], [b, y + rise, 0], [a, y + rise, 0]] : [[b, y - dy, -w], [a, y - dy, -w], [a, y + rise, 0], [b, y + rise, 0]];
+          const n: P3 = [0, w / l, (s * (rise + dy)) / l], c: P3 = [0, y + (rise - dy) / 2, (s * w) / 2];
+          k.quad('metal', pts[0], pts[1], pts[2], pts[3], color);
+          const inn = pts.map((p): P3 => { const dx = c[0] - p[0], ddy = c[1] - p[1], dz = c[2] - p[2], d = Math.hypot(dx, ddy, dz) || 1, f = Math.min(0.49, d * 0.3) / d; return [p[0] + dx * f, p[1] + ddy * f, p[2] + dz * f]; });
+          const top = inn.map((p): P3 => [p[0] + n[0] * snow, p[1] + n[1] * snow, p[2] + n[2] * snow]);
+          const base = inn.map((p, i): P3 => [p[0] + (pts[i][0] - p[0]) * 0.4, p[1] + (pts[i][1] - p[1]) * 0.4, p[2] + (pts[i][2] - p[2]) * 0.4]);
+          k.quad('snow', top[0], top[1], top[2], top[3]);
+          for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; k.quad('snow', base[i], base[j], top[j], top[i]); }
+        }
+      };
       const OOST = 17.4, NOK = 21.9;
       for (const s of [-1, 1]) k.at(s * LIJF, 0, s > 0 ? -9.9 : -30, (s * Math.PI) / 2, () => { wand('brick', 0, 20.1, 7, OOST, Array.from({ length: 4 }, (_, i) => venster(2.6 + i * 5, 13.4, 1.4, 2.3, { shape: 'round', fill: lit(0.3) })), ROOD); for (let i = 0; i <= 4; i++) k.box('plain', 0.3 + i * 4.9, 12, 0.05, 0.8, 5.4, 0.3, ROOM); lijst(10, OOST - 0.6, 20.1, 0.5, 0.7); });
       k.at(0, 0, -9.95, 0, () => { wand('brick', -LIJF, LIJF, 15.5, OOST, [], ROOD); k.face('brick', [[-LIJF, OOST], [LIJF, OOST], [0, NOK]], [], 0, ROOD); for (const s of [-1, 1]) { tube(k, 'plain', [[s * (LIJF + 0.4), OOST, 0.15], [0, NOK + 0.15, 0.15]], 0.3, ROOM); } k.box('plain', 0, OOST - 0.3, 0.15, LIJF * 2 + 0.6, 0.4, 0.5, ROOM, 0.06);
         k.box('plain', 0, NOK, 0.1, 0.9, 0.7, 0.7, ROOM); tube(k, 'plain', [[-0.25, NOK + 0.8, 0.1], [-0.75, NOK + 1.4, 0.1], [-0.45, NOK + 2, 0.1], [-0.7, NOK + 2.4, 0.1]], 0.1, ROOM2); tube(k, 'plain', [[0.25, NOK + 0.8, 0.1], [0.75, NOK + 1.4, 0.1], [0.45, NOK + 2, 0.1], [0.7, NOK + 2.4, 0.1]], 0.1, ROOM2); k.box('plain', 0, NOK + 1.9, 0.1, 1.1, 0.1, 0.1, ROOM2); // lier
         for (const s of [-1, 1]) kuif(s * (LIJF - 0.4), OOST + 0.2, 0, 1.4, 1.1); });
-      k.at(0, OOST, -20, Math.PI / 2, () => k.gableRoof(0, 0, 0, 20.1, LIJF * 2, NOK - OOST, 0x8b979d, 0.3, 0.12));
+      k.at(0, OOST, -20, Math.PI / 2, () => zinkDak(0, 20.1, LIJF * 2, NOK - OOST, 0x8b979d, 0.3, 0.12));
       { const a = (R: number): P2[] => Array.from({ length: 8 }, (_, i) => { const t = ((i + 0.5) / 8) * Math.PI * 2; return [Math.sin(t) * R, -23.7 + Math.cos(t) * R]; }); k.loft('metal', [{ y: 20.8, pts: a(1.6) }, { y: 22.6, pts: a(1.6) }], 0x8b979d); k.loft('window-lit', [{ y: 22.6, pts: a(1.5) }, { y: 23.2, pts: a(1.5) }]); k.loft('metal', [{ y: 23.2, pts: a(1.9) }, { y: 23.35, pts: a(1.9) }], 0xb8c0c4, false, true); k.loft('snow', [{ y: 23.35, pts: a(1.9) }, { y: 24.4, pts: a(0.1) }], undefined, true); }
       const T = 24, TN = 27.9; blok(k, -13.2, 13.2, -48.6, -30, (len, kant) => {
         wand('brick', 0, len, -1, T, kant === 'x+' || kant === 'x-' ? [4, 9.3, 14.6].map((x) => venster(x, 18.4, 1.3, 2.4, { shape: 'round', fill: 'blind', fillColor: 0xa9585d, bars: undefined })) : [], ROOD);
         for (const x of [0.5, len / 2, len - 0.5]) if (x !== len / 2 || kant === 'z-') k.box('plain', x, 11.5, 0.05, 1, T - 11.5, 0.3, ROOM); k.box('plain', len / 2, 16.9, 0.05, len, 0.35, 0.25, ROOM, 0.03); lijst(len / 2, T - 0.7, len, 0.5, 0.8); });
       for (const [z, ry] of [[-30, 0], [-48.6, Math.PI]] as const) k.at(0, 0, z, ry, () => { k.face('brick', [[-13.2, T], [13.2, T], [0, TN]], [], 0, ROOD); for (const s of [-1, 1]) tube(k, 'plain', [[s * 13.5, T, 0.1], [0, TN + 0.1, 0.1]], 0.25, ROOM); });
-      k.at(0, T, -39.3, Math.PI / 2, () => k.gableRoof(0, 0.1, 0, 18.6, 26.4, TN - T, 0x4c535c, 0.3, 0.14));
+      k.at(0, T, -39.3, Math.PI / 2, () => zinkDak(0.1, 18.6, 26.4, TN - T, 0x4c535c, 0.3, 0.14));
       // ---------- lage achterbouw ----------
       const achter = (x0: number, x1: number, z0: number, z1: number, h: number) => { blok(k, x0, x1, z0, z1, (len) => { const n = Math.floor(len / 3.4); wand('brick', 0, len, -1, h, n < 2 ? [] : Array.from({ length: n }, (_, i) => ((i + 0.5) * len) / n).flatMap((x) => [1.5, 5.3, 8.6].filter((y) => y + 2 < h).map((y) => venster(x, y, 1.2, 1.7))), ROOD); lijst(len / 2, h - 0.5, len, 0.3, 0.5); }); k.cap('snow', [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], h - 0.05); };
       achter(-12.6, 13, -52.2, -48.5, 13); achter(-8.9, 7.9, -61.4, -52.2, 11);
