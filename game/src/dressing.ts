@@ -260,7 +260,7 @@ export function placeStalls(data: Pick<WorldData, 'streets' | 'routes' | 'iceY'>
   const stalls: Spot[] = [], zopie: (Spot & { land?: boolean })[] = [], light: LightSource[] = [], people: Bystander[] = [];
   for (const { at: [ax, az], ice, koek } of [{ at: [-192, 1], ice: true }, { at: [673, -228], ice: true }, { at: [137, 583], ice: true }, { at: [459, -216], ice: false }, { at: [130, -10], ice: false },
     { at: [-215, -55], ice: true, koek: true }, { at: [-290, -345], ice: true, koek: true }, { at: [700, -150], ice: true, koek: true }, { at: [230, 570], ice: true, koek: true },
-    { at: [286.1, -125.4], ice: false, koek: true }] as { at: XZ; ice: boolean; koek?: boolean }[]) {
+    { at: [286.6, -125.76], ice: false, koek: true }] as { at: XZ; ice: boolean; koek?: boolean }[]) {
     let best: Spot | null = null, score = Infinity;
     for (let i = 0; i < 700; i++) { // a spiral around the place
       const r = Math.sqrt(i) * 1.7, a = i * 2.39996, qx = ax + Math.cos(a) * r, qz = az + Math.sin(a) * r; let x = qx, z = qz, rot = 0; if (r >= score) break;
