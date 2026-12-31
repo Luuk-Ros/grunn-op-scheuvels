@@ -25,6 +25,10 @@ const views = {
   // Along the Oude Winschoterdiep.
   'media-ijs': { away: true, cam: [1850, 5, 1325], see: [1868, 12, 1395], fov: 65 }, 'media-kop': { away: true, cam: [1950, 4, 1425], see: [1893, 13, 1432], fov: 65 }, 'media-zuid': { away: true, cam: [1800, 4, 1470], see: [1850, 11, 1420], fov: 65 }, 'alfa-college': { away: true, cam: [1812, 4, 1122], see: [1862, 13, 1096], fov: 62 }, 'winschoterdiep-50': { away: true, cam: [1560, 6, 905], see: [1600, 9, 865], fov: 65 },
   eelkemastraat: { away: true, cam: [1716, 2.6, 1150], see: [1709, 10, 1110], fov: 65 }, boumabrug: { away: true, cam: [1728, 2.4, 1160], see: [1748, 2.5, 1178], fov: 62 }, 'boumabrug-ijs': { at: [1720, 1148], to: [1745, 1180] },
+  // Between the Hereweg and the Europaweg: the motorway in its trench, the edges of the map, the railway, De Meeuwen and the pond by the Helperweg.
+  'n7-bak': { away: true, cam: [1262, 9, 958], see: [1216, -5, 1015], fov: 70 }, 'n7-straat': { at: [1192, 1020], to: [1230, 990] }, 'n7-oprit': { away: true, cam: [1500, 9, 845], see: [1570, 0, 730], fov: 70 }, 'n7-ijs': { at: [1408, 730], to: [1430, 800] }, 'n7-kade': { at: [1452, 830], to: [1490, 780] }, 'n7-dijk': { at: [1700, 700], to: [1680, 650] },
+  europaweg: { at: [1480, 410], to: [1520, 390] }, meeuwen: { at: [1300, 330], to: [1380, 470] }, europaplein: { at: [2110, 1010], to: [2160, 990] }, hereweg: { at: [585, 600], to: [625, 740] }, spoor: { at: [950, 880], to: [1100, 985] }, kempkensberg: { at: [1235, 1130], to: [1130, 1230] }, helperzoom: { at: [1450, 1330], to: [1530, 1340] },
+  vijver: { at: [1900, 1690], to: [1960, 1720] }, sterrebos: { at: [900, 1330], to: [980, 1360] },
   // Around the Oosterhaven.
   oosterkade: { away: true, cam: [935, 3.2, 78], see: [932, 10, 36], fov: 60 }, trompkade: { away: true, cam: [1010, 6.5, 171], see: [997, 9.5, 192], fov: 58 }, albino: { away: true, cam: [1078, 3.4, 150], see: [1102, 11, 172], fov: 60 }, graansilo: { away: true, cam: [1042, 3.4, 246], see: [1062, 11, 221], fov: 60 },
   'oosterhaven-1': { away: true, cam: [1090, 3.2, 42], see: [1109, 7.5, 72], fov: 62 }, 'oosterhaven-7': { away: true, cam: [1138, 3.2, 27], see: [1157, 8, 45], fov: 62 }, 'griffebrug-ijs': { away: true, cam: [1104, 2.6, 212], see: [1119, 3.6, 222], fov: 55 }, 'graansilo-terras': { away: true, cam: [1036, 3.4, 205], see: [1060, 11.5, 220], fov: 58 }, 'griffebrug-dek': { away: true, cam: [1140, 5, 205], see: [1118, 4, 232], fov: 62 }, julsinghabrug: { at: [1277, 492], to: [1288, 513] }, 'julsinghabrug-zij': { away: true, cam: [1296, 3.4, 528], see: [1287, 5, 512], fov: 62 },
@@ -52,6 +56,7 @@ for (const t of arg('t', 'schemer').split(',')) {
       else {
         const [x, z] = v.at ?? [v.cam[0], v.cam[2] + (v.away ? 14 : 0)], [tx, tz] = v.to ?? [v.see[0], v.see[2]], a = Math.atan2(x - tx, z - tz);
         if (spel.collision.inWater(x, z)) p.placeOnIce(x, z, a); else p.place(x, z, a);
+        spel.streamer.update(0, p.pos); await spel.streamer.waitIdle(); // the city comes in parts
         f.snap(p); for (let i = 0; i < 40; i++) f.update(1 / 30, p, spel.input); step(45);
         if (v.cam) { c.position.set(...v.cam); c.fov = v.fov; c.lookAt(new V(...v.see)); c.updateProjectionMatrix(); c.updateMatrixWorld(); }
         if (v.front) { const s = p.pos; c.position.set(s.x - Math.sin(a - 0.5) * 2.6, s.y + 1.5, s.z - Math.cos(a - 0.5) * 2.6); c.fov = 42; c.lookAt(s.x, s.y + 1.05, s.z); c.updateProjectionMatrix(); }

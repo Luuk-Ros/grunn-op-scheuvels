@@ -216,16 +216,18 @@ const allRings = (list) => list.flatMap((p) => [p.outer, ...(p.holes ?? [])]);
 const water = intersect(union(waterData.flatMap((w) => union([w.outer], w.holes ?? []))), box);
 const surfaces = read('surfaces', []);
 // Ice beyond the end of the skating area is only scenery. It overlaps a little, so no sliver of land stays in between.
+// The motorway beside the Europapark lies in an open trench: no ground there, but a road deck deep down between concrete walls (see below).
+const extent = read('reach', {}), ringsOf = (list) => (list?.length ? union(list.flatMap((p) => union([p.outer], p.holes ?? []))) : []), trench = ringsOf(extent.trench);
 const far = surfaces.filter((s) => s.kind === 'ice-far').flatMap((p) => union([p.outer], p.holes ?? []));
 const wet = far.length ? intersect(union([...water, ...inset(far, -0.5)]), box) : water;
 console.time('grond');
 tessellate(wet, 32, (x, z, s) => flatPoly(bucket('ice', x + 1, z + 1), { outer: [[x, z], [x + s, z], [x + s, z + s], [x, z + s]], holes: [] }, iceY, true),
   (part, x, z) => { for (const p of polygonsOf(part)) flatPoly(bucket('ice', x + 1, z + 1), p, iceY, true); });
-const pick = (kinds) => { const s = surfaces.filter((s) => kinds.includes(s.kind)); return s.length ? difference(union(s.flatMap((p) => union([p.outer], p.holes ?? []))), wet) : []; };
+const pick = (kinds) => { const s = surfaces.filter((s) => kinds.includes(s.kind)); return s.length ? difference(union(s.flatMap((p) => union([p.outer], p.holes ?? []))), [...wet, ...trench]) : []; };
 const road = pick(['road', 'cycle']);
 const pave = pick(['pavement', 'square', 'quay']);
 // Neighbouring map areas do not always meet exactly. Slits up to 30 cm are closed, and the pavement runs on a little under the road, so no line of snow shows between them.
-const paved = pave.length || road.length ? difference(inset(inset(union([...pave, ...road]), -0.15), 0.15), wet) : [];
+const paved = pave.length || road.length ? difference(inset(inset(union([...pave, ...road]), -0.15), 0.15), [...wet, ...trench]) : [];
 // Canal-side terrain dips across the quay edge, burying vertical brick walls under a steep street slope.
 // Keep paved banks level up to the wall, leaving grass embankments, bridges, and Europapark untouched.
 {
@@ -309,10 +311,40 @@ const paved = pave.length || road.length ? difference(inset(inset(union([...pave
   heights.set(next);
   console.log(`kades vlakgemaakt langs het water: ${count} punten`);
 }
-drape('snow', difference(box, wet), 0);
+drape('snow', difference(box, [...wet, ...trench]), 0);
 if (paved.length) drape('pave', road.length ? difference(paved, inset(road, 0.15)) : paved, 0.02);
 if (road.length) drape('road', road, 0.03);
 console.timeEnd('grond');
+
+// ---------------------------------------------------------------- the motorway in its trench
+const PARAPET = 1.05;
+if (trench.length) {
+  const [xs, ys] = extent.road, roadY = (x) => { const i = Math.max(1, xs.findIndex((v) => v >= x)); return ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]); };
+  const lit = [0, 0], tunnel = polyIndex(extent.tunnel ?? []);
+  for (const poly of polygonsOf(trench)) {
+    const x0 = Math.min(...poly.outer.map((p) => p[0])), x1 = Math.max(...poly.outer.map((p) => p[0]));
+    for (let x = x0; x < x1; x += 20) for (const part of polygonsOf(intersect([poly.outer], rect(x, -1e4, Math.min(x1, x + 20), 1e4)))) {
+      const m = bucket('bak', (x + 10), part.outer[0][1]), from = m.pos.length; flatPoly(m, part, 0, true);
+      for (let k = from; k < m.pos.length; k += 3) m.pos[k + 1] = roadY(m.pos[k]);
+    }
+    const ring = signedArea(poly.outer) > 0 ? poly.outer : [...poly.outer].reverse();
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 0.05) return;
+      const t = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], n = [-t[1], 0, t[0]], steps = Math.max(1, Math.ceil(len / 6)), W = 0.35;
+      for (let s = 0; s < steps; s++) {
+        const p = [a[0] + (t[0] * len * s) / steps, a[1] + (t[1] * len * s) / steps], q = [a[0] + (t[0] * len * (s + 1)) / steps, a[1] + (t[1] * len * (s + 1)) / steps];
+        const o = (v) => [v[0] - n[0] * W, v[1] - n[2] * W], P = o(p), Q = o(q), yp = Math.max(groundAt(...p), groundAt(...P)), yq = Math.max(groundAt(...q), groundAt(...Q)), m = bucket('beton', p[0], p[1]);
+        // Where the road comes up to street level the trench is open: there it runs on over the bank to the viaduct.
+        if (roadY((p[0] + q[0]) / 2) > Math.min(yp, yq) - 0.4) continue;
+        const portal = tunnel((p[0] + q[0]) / 2 - n[0] * 4, (p[1] + q[1]) / 2 - n[2] * 4), top = portal ? [roadY(p[0]) + 4.8, roadY(q[0]) + 4.8] : null, U = (k) => (len * (s + k)) / steps;
+        if (portal) quad(bucket('gat', p[0], p[1]), [p[0], roadY(p[0]), p[1]], [q[0], roadY(q[0]), q[1]], [q[0], top[1], q[1]], [p[0], top[0], p[1]], n, lit, lit, lit, lit);
+        quad(m, [p[0], top ? Math.min(top[0], yp) : roadY(p[0]), p[1]], [q[0], top ? Math.min(top[1], yq) : roadY(q[0]), q[1]], [q[0], yq + PARAPET, q[1]], [p[0], yp + PARAPET, p[1]], n, [U(0), 0], [U(1), 0], [U(1), 7], [U(0), 7]);
+        quad(m, [P[0], yp - 0.6, P[1]], [Q[0], yq - 0.6, Q[1]], [Q[0], yq + PARAPET, Q[1]], [P[0], yp + PARAPET, P[1]], n.map((v) => -v), [U(0), 0], [U(1), 0], [U(1), 1.6], [U(0), 1.6]);
+        quad(bucket('coping', p[0], p[1]), [p[0], yp + PARAPET, p[1]], [q[0], yq + PARAPET, q[1]], [Q[0], yq + PARAPET, Q[1]], [P[0], yp + PARAPET, P[1]], [0, 1, 0], [U(0), 0], [U(1), 0], [U(1), W], [U(0), W]);
+      }
+    });
+  }
+}
 
 // ---------------------------------------------------------------- bridges
 const inWater = polyIndex(polygonsOf(wet));
@@ -509,22 +541,22 @@ function at2(d, t, s) { return [d.a[0] + d.u[0] * t - d.u[1] * s, d.a[1] + d.u[1
 const limits = [], barriers = [], mist = [];
 if (!manifest.placeholder) {
   const ring = polygonsOf(water).sort((a, b) => Math.abs(signedArea(b.outer)) - Math.abs(signedArea(a.outer)))[0];
-  // The square in front of the station belongs to it too, up to the doors, and so does the raised square around the Euroborg.
-  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...rect(1830, 965, 2118, 1318)]);
-  const area = intersect(reach, rect(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4));
+  // The square in front of the station belongs to it too, up to the doors, and so does the whole area between the Hereweg, the Europaweg and the Helperweg, except the motorway (data/out/reach.json).
+  const reach = union([...inset([signedArea(ring.outer) > 0 ? ring.outer : [...ring.outer].reverse()], -45), ...rect(45, 560, 285, 676), ...ringsOf(extent.open)]);
+  const whole = intersect(reach, rect(X0 + 4, Z0 + 4, X1 - 4, Z1 - 4)), area = extent.closed?.length ? difference(whole, ringsOf(extent.closed)) : whole;
   for (const r of area) r.forEach((p, i) => { const q = r[(i + 1) % r.length]; limits.push([...p, ...q]); });
   const models = landmarkColliders();
-  for (const r of area) if (Math.abs(signedArea(r)) > 1000) closeOff(signedArea(r) > 0 ? r : [...r].reverse(), models);
-  for (const d of [8, 14, 21]) for (const r of inset(area, -d)) mist.push(r);
+  for (const r of area) if (Math.abs(signedArea(r)) > 1000) closeOff(r, models); // a hole runs the other way round, so its ridge falls outward too
+  for (const d of [8, 14, 21]) for (const r of inset(whole, -d)) if (signedArea(r) > 0) mist.push(r);
 }
 /** Makes the end of the walking area look closed: a ridge of ploughed snow, lower across a street, where crush barriers stand in front of it. */
 function closeOff(ring, models) {
-  const inHouse = polyIndex([...buildings, ...models].map((b) => ({ outer: b.outer, holes: b.holes ?? [] }))), inRoad = polyIndex(polygonsOf(road)), at = [];
+  const inHouse = polyIndex([...buildings, ...models].map((b) => ({ outer: b.outer, holes: b.holes ?? [] }))), inRoad = polyIndex(polygonsOf(road)), walled = polyIndex(polygonsOf(inset(trench, -4.5))), at = [];
   ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(l / 1.5)); if (l > 0.05) for (let k = 0; k < n; k++) at.push([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]); });
   const n = at.length, get = (i) => at[(i + n) % n];
   const pts = at.map(([x, z], i) => {
     const a = get(i - 1), b = get(i + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, out = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l], mid = [x + out[0] * 1.6, z + out[1] * 1.6];
-    return { x, z, out, kind: inHouse(x, z) && inHouse(...mid) ? 'house' : inWater(x, z) || inWater(...mid) ? 'ice' : inRoad(x, z) || inRoad(...mid) ? 'road' : 'land' };
+    return { x, z, out, kind: inHouse(x, z) && inHouse(...mid) ? 'house' : inWater(x, z) || inWater(...mid) || walled(x, z) ? 'ice' : inRoad(x, z) || inRoad(...mid) ? 'road' : 'land' };
   });
   const wave = (i) => Math.sin(i * 0.9) * 0.5 + Math.sin(i * 0.37 + 2) * 0.6 + Math.sin(i * 2.3 + 1) * 0.3;
   const raw = pts.map((p, i) => (p.kind === 'ice' ? 0 : (p.kind === 'road' ? 0.75 : 1.55) + wave(i) * 0.2));

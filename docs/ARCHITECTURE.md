@@ -22,6 +22,7 @@ JSON polygons are `{ "outer": [[x,z],...], "holes": [[[x,z],...]] }`, local metr
 | `bridges.json` | `[{ id, name, outer, holes, deckY, clearanceY, axis:[[x,z],[x,z]], width }]` `clearanceY` = underside NAP. axis = along the road |
 | `buildings.json` | `[{ id, outer, holes, ground, eave, top, tile, year? }]` footprints, used for collision and to hide a building when a landmark replaces it. `id` = BAG pand id, digits only |
 | `tiles/<tile>.glb` | 3DBAG LoD2.2 meshes per 200 m tile, geometry already in local coordinates. One mesh with vertex attribute `_BUILDING` (float, index into buildings.json) and `_SURFACE` (float, 0 roof, 1 wall) |
+| `reach.json` | `{ open, closed, trench, tunnel, road }` polygons: walkable beyond the strip along the diep, the motorway that is closed, its open trench and its tunnel roofs; `road` = `[[x,...],[y,...]]`, height of the motorway. Optional |
 | `streets.json` | `[{ name, line:[[x,z],...] }]` for the street name sign |
 | `trees.json` | `[{ x, z, h }]` |
 | `lamps.json` | `[{ x, z }]` |

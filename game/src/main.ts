@@ -85,7 +85,7 @@ async function start(ui: UI) {
   for (const l of placed) for (const id of l.replaces) { const i = byId.get(id); if (i !== undefined) noMesh.add(i); }
 
   const own: Partial<Record<string, MaterialName>> = { pave: 'road', berg: 'snow', coping: 'snow', rail: 'bridge' };
-  const extra: Record<string, THREE.Material> = klunMaterials(), snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [], hout: THREE.Mesh[] = [], ground = new Set<THREE.Object3D>(), VIEW = 1000;
+  const extra: Record<string, THREE.Material> = { ...klunMaterials(), beton: new THREE.MeshStandardMaterial({ color: 0x9c9b95, roughness: 0.92 }), gat: new THREE.MeshStandardMaterial({ color: 0x07090c, roughness: 1 }) }, snowGround: THREE.BufferGeometry[] = [], paveGround: THREE.BufferGeometry[] = [], glow: LightSource[] = [], walls: THREE.Mesh[] = [], hout: THREE.Mesh[] = [], ground = new Set<THREE.Object3D>(), VIEW = 1000;
   for (const [i, e] of data.meshes.entries()) {
     progress('city')((0.6 * i) / data.meshes.length);
     if (e.deck !== undefined && hiddenDecks.has(e.deck)) continue;

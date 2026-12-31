@@ -18,8 +18,9 @@ const OWN_MATERIAL: Partial<Record<string, MaterialName>> = {
   berg: 'snow',
   coping: 'snow',
   rail: 'bridge',
+  bak: 'road',
 };
-const CAST_SHADOW_LAYERS = new Set(['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg']);
+const CAST_SHADOW_LAYERS = new Set(['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg', 'beton']);
 const SKIP_REFLECTION_RE = /straat|terras/;
 
 type DistantEntry = { object: THREE.Object3D; center: THREE.Vector3; reach: number };

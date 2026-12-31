@@ -285,6 +285,12 @@ const rim = await run(() => {
 });
 check('buitenrand dicht', rim.n > 200 && !rim.out.length, `${rim.n} pogingen, erdoor: ${rim.out.slice(0, 8).join(' ') || 'nergens'}`);
 
+// The area between the Hereweg and the Europaweg is open, the motorway through it and the road beyond it are not.
+const parts = await run(() => { const c = spel.collision, at = (list, open) => list.filter(([, x, z]) => c.inArea(x, z) !== open).map(([name]) => name);
+  return [...at([['De Meeuwen', 1331, 423], ['Kempkensberg', 1235, 1130], ['station Europapark', 1492, 1318], ['vijver bij de Helperweg', 1920, 1690], ['Sterrebos', 900, 1330], ['tunneldek', 1370, 870], ['ijs bij de N7', 1422, 788], ['kade bij de N7', 1446, 790]], true),
+    ...at([['N7 bij het spoor', 1245, 985], ['N7 bij het Sterrebos', 995, 1222], ['N7 bij het Europaplein', 1560, 745], ['Europaweg', 1530, 400], ['Sontplein', 1650, 250]], false)]; });
+check('Europapark open, N7 en Europaweg dicht', !parts.length, parts.join(', ') || '8 plekken open, 5 dicht');
+
 // Over every bridge on foot.
 const over = await run(() => {
   const { player: p, collision: c, data } = spel; let n = 0, good = 0; const bad = [];
