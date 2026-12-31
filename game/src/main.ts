@@ -118,6 +118,7 @@ async function start(ui: UI) {
   }
   for (const t of trees) collision.addPost(t.x, t.y, t.z, 0.22);
   for (const p of lights.posts) collision.addPost(p.x, p.y, p.z, 0.1);
+  for (const [x, z] of data.signs) collision.addPost(x, collision.groundAt(x, z), z, 0.08);
   const boards = await buildStoryboards(collision);
   const lamps: Parameters<NonNullable<LookModule['createLamps']>>[0] = lights.posts.map((p) => {
     const q = collision.nearest(p.x, p.z, 7, ['quay']);
@@ -283,6 +284,9 @@ async function start(ui: UI) {
         camera.fov = THREE.MathUtils.lerp(glide.fov, camera.fov, k); camera.updateProjectionMatrix();
       }
     }
+    const fade = ui.view === 'start' ? 1 : THREE.MathUtils.smoothstep(follow.distance, 0.22, 0.62);
+    character.setFade?.(fade);
+    if (riddenBike) riddenBike.object.visible = player.mode === 'bike' && fade > 0.25;
     character.object.updateMatrixWorld();
     const floor = collision.floor(shown.x, shown.z, shown.y);
     for (const h of houses) h.it?.update(dt, shown, sound.beat); atDoors(); const home = houses.find((h) => h.it?.hall), inside = home?.it?.hall ?? null, way = home && (home.it!.door ?? home.doors[0]); ui.indoors = home && way ? { x: way.at[0], z: way.at[1], name: home.it!.name! } : null;

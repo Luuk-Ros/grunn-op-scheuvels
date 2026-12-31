@@ -6,15 +6,15 @@ import { KNIT_GLSL } from './knitting';
  * Eén materiaal voor de hele mens: `aKind` kiest de stof, `aTint` de kleur (wortel) en de omgevingsschaduw.
  * De reliëfnormaal komt uit een hoogtefunctie in meters en dooft uit zodra het detail kleiner is dan een beeldpunt.
  */
-export interface CharacterMaterial extends THREE.MeshStandardMaterial { userData: { uBlade: { value: number }; uSnowOn: { value: number } } }
+export interface CharacterMaterial extends THREE.MeshStandardMaterial { userData: { uBlade: { value: number }; uSnowOn: { value: number }; uFade: { value: number } } }
 
 export function characterMaterial(detail = 1, blade = 1): CharacterMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 }) as CharacterMaterial, bump = detail > 0.5;
-  m.userData = { uBlade: { value: blade }, uSnowOn: { value: 0.55 } };
+  m.userData = { uBlade: { value: blade }, uSnowOn: { value: 0.55 }, uFade: { value: 1 } };
   if (bump) m.defines = { ...m.defines, CH_BUMP: '' };
   m.customProgramCacheKey = () => `mens-${bump}`;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uBlade: m.userData.uBlade, uSnowOn: m.userData.uSnowOn, uSnow: shared.uSnow, uNight: shared.uNight });
+    Object.assign(s.uniforms, { uBlade: m.userData.uBlade, uSnowOn: m.userData.uSnowOn, uFade: m.userData.uFade, uSnow: shared.uSnow, uNight: shared.uNight });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute float aKind; attribute vec4 aTint; uniform float uBlade; flat varying float vKind; varying vec4 vTint; varying vec3 vRest,vRestN,vWN; varying vec2 vSeam;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -25,7 +25,8 @@ export function characterMaterial(detail = 1, blade = 1): CharacterMaterial {
       vWN=inverseTransformDirection(transformedNormal,viewMatrix);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       float freckle(vec2 p){ p*=210.; vec2 c=floor(p),j=fract(sin(vec2(dot(c,vec2(12.99,78.23)),dot(c,vec2(39.35,11.14))))*4375.5); return j.x*j.y>.18?1.-smoothstep(.10,.26,length(p-c-.3-.4*j)):0.; }
-      flat varying float vKind; varying vec4 vTint; varying vec3 vRest,vRestN,vWN; varying vec2 vSeam; uniform float uSnowOn,uSnow,uNight;
+      flat varying float vKind; varying vec4 vTint; varying vec3 vRest,vRestN,vWN; varying vec2 vSeam; uniform float uSnowOn,uSnow,uNight,uFade;
+      float bayer4(vec2 p){ vec2 c=mod(floor(p),4.); int i=int(c.x)+int(c.y)*4; float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[i]+0.5)/16.; }
       ${NOISE_GLSL}
       ${KNIT_GLSL}
       float gFuzz,gRough,gMetal,gAO; vec3 gFuzzC;
@@ -43,6 +44,7 @@ export function characterMaterial(detail = 1, blade = 1): CharacterMaterial {
         if(k==8) return seamH(s)*.0024+vnoise(p*95.)*.0011+vnoise(p*40.)*.0014;
         return 0.; }`)
       .replace('#include <color_fragment>', `
+      if(uFade<0.999&&bayer4(gl_FragCoord.xy)>uFade) discard;
       int kd=int(vKind+.5); vec2 rp=restUv(); float px=length(fwidth(vRest)); 
       vec3 base=vTint.rgb*vTint.rgb; gAO=vTint.a; gFuzz=0.; gFuzzC=base; gRough=.9; gMetal=0.;
       float mott=vnoise(rp*90.)*.55+vnoise(rp*260.)*.45*(1.-smoothstep(.002,.006,px)); mott=(mott-.5)*2.; float wear=vnoise(rp*14.)-.5;

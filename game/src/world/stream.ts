@@ -390,6 +390,7 @@ export class WorldStreamer {
     for (const mesh of entry.meshes) {
       scene.remove(mesh);
       ground.delete(mesh);
+      this.opts.look.unskipReflection?.(mesh);
       mesh.geometry.dispose();
     }
 

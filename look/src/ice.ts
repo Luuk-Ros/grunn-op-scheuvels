@@ -182,6 +182,8 @@ export interface Ice {
   add(mesh: THREE.Mesh): void; remove(mesh: THREE.Mesh): void;
   /** Verberg dit object in de spiegeling. */
   skip(o: THREE.Object3D): void;
+  /** Verwijder dit object uit de lijst van verborgen objecten in de spiegeling. */
+  unskip(o: THREE.Object3D): void;
   /** Waterpolygonen (water.json) voor extra sneeuw langs kades en boten. */
   setShore(polys: Poly[]): void;
   setIceY(y: number): void;
@@ -244,6 +246,7 @@ export function createIce(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
     add(m) { meshes.add(m); m.material = material; m.receiveShadow = true; m.castShadow = false; },
     remove(m) { meshes.delete(m); },
     skip(o) { skips.add(o); },
+    unskip(o) { skips.delete(o); },
     setIceY(y) { iceY = y; },
     setShore(polys) {
       let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;

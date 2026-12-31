@@ -36,7 +36,7 @@ export interface CharacterState {
 }
 /** Where the feet are in the world, for tracks. */
 export interface Feet { left: THREE.Vector3; right: THREE.Vector3; leftDown: boolean; rightDown: boolean }
-export interface Character { object: THREE.Object3D; feet?: Feet; update(dt: number, state: CharacterState): void }
+export interface Character { object: THREE.Object3D; feet?: Feet; update(dt: number, state: CharacterState): void; /** Opacity multiplier (0..1) when camera gets very close to the player. */ setFade?(alpha: number): void }
 export interface Prop { object: THREE.Object3D; update?(dt: number, focus: THREE.Vector3): void; dispose?(): void }
 export interface Path { line: [number, number, number][]; mode: Mode; closed: boolean; /** people per metre compared with an ordinary street */ busy?: number;
   /** The height to stand on at a point for someone at height y, or null where nobody can stand */ floor?(x: number, z: number, y: number): number | null }
@@ -53,6 +53,8 @@ export interface Look {
   prepare?(objects: THREE.Object3D[], onProgress?: (f: number) => void): Promise<void>;
   /** Leaves something small out of the reflection in the ice. */
   skipReflection?(o: THREE.Object3D): void;
+  /** Removes a disposed object from the ice reflection skip set. */
+  unskipReflection?(o: THREE.Object3D): void;
   setTime?(name: string, seconds?: number): void;
   /** Light inside a building instead of the sun, sky and fog; null goes back outside. */
   setIndoor?(o: Indoor | null): void;
