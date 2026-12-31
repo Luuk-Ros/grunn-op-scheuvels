@@ -28,6 +28,7 @@ const views = {
   // Around the Oosterhaven.
   oosterkade: { away: true, cam: [935, 3.2, 78], see: [932, 10, 36], fov: 60 }, trompkade: { away: true, cam: [1010, 6.5, 171], see: [997, 9.5, 192], fov: 58 }, albino: { away: true, cam: [1078, 3.4, 150], see: [1102, 11, 172], fov: 60 }, graansilo: { away: true, cam: [1042, 3.4, 246], see: [1062, 11, 221], fov: 60 },
   'oosterhaven-1': { away: true, cam: [1090, 3.2, 42], see: [1109, 7.5, 72], fov: 62 }, 'oosterhaven-7': { away: true, cam: [1138, 3.2, 27], see: [1157, 8, 45], fov: 62 }, 'griffebrug-ijs': { away: true, cam: [1104, 2.6, 212], see: [1119, 3.6, 222], fov: 55 }, 'graansilo-terras': { away: true, cam: [1036, 3.4, 205], see: [1060, 11.5, 220], fov: 58 }, 'griffebrug-dek': { away: true, cam: [1140, 5, 205], see: [1118, 4, 232], fov: 62 }, julsinghabrug: { at: [1277, 492], to: [1288, 513] }, 'julsinghabrug-zij': { away: true, cam: [1296, 3.4, 528], see: [1287, 5, 512], fov: 62 },
+  'driemaster-ijs': { away: true, cam: [1098, 2.6, 36], see: [1103, 7, 5], fov: 75 }, 'driemaster-boeg': { away: true, cam: [1070, 2.6, 27], see: [1092, 6.5, 9], fov: 65 }, 'driemaster-kade': { away: true, cam: [1108, 4.2, -14], see: [1117, 5.5, -5], fov: 72 }, 'driemaster-hek': { away: true, cam: [1136, 3, 6], see: [1118, 6, -3], fov: 65 }, 'driemaster-lucht': { away: true, cam: [1118, 24, 32], see: [1103, 4, 3], fov: 60 },
   ijs: { away: true, cam: [-205, 1.5, 70], see: [-206, 0.5, 64], fov: 50 }, dak: { cam: [-150, 46, 110], see: [40, 10, -40], fov: 55 }, held: { at: [-207, 18], to: [-213, -45], front: true }, gevel: { cam: [-206, 3.2, 40], see: [-225, 6, 32], fov: 50 },
 };
 const executablePath = process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium', '/usr/bin/google-chrome'].find((f) => fs.existsSync(f));
@@ -51,6 +52,7 @@ for (const t of arg('t', 'schemer').split(',')) {
       else if (v.start) { ui.put(spots.find((s) => s.id === v.start)); const old = ui.view; ui.view = 'start'; step(20); if (!v.ui) queueMicrotask(() => { ui.view = old; }); }
       else {
         const [x, z] = v.at ?? [v.cam[0], v.cam[2] + (v.away ? 14 : 0)], [tx, tz] = v.to ?? [v.see[0], v.see[2]], a = Math.atan2(x - tx, z - tz);
+        await spel.streamer.ensureAt(x, z);
         if (spel.collision.inWater(x, z)) p.placeOnIce(x, z, a); else p.place(x, z, a);
         f.snap(p); for (let i = 0; i < 40; i++) f.update(1 / 30, p, spel.input); step(45);
         if (v.cam) { c.position.set(...v.cam); c.fov = v.fov; c.lookAt(new V(...v.see)); c.updateProjectionMatrix(); c.updateMatrixWorld(); }

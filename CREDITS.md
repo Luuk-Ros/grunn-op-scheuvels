@@ -46,6 +46,8 @@ press photos of its placing (OOG Groningen, June 2020).
 Around the Oosterhaven the reference photos on Wikimedia Commons were by Wutsje (CC BY-SA), Kris Roderburg for the
 Rijksdienst voor het Cultureel Erfgoed (CC BY-SA 4.0), Elvesham (CC BY-SA 4.0) and JoeyT (public domain). The Graansilo
 follows photos supplied by a contributor. None of them is in this repository or used as a texture.
+The three-master there was measured on the aerial photos of 2025 and 2026 (Beeldmateriaal.nl via PDOK, CC BY 4.0) and drawn after
+two photos on the website of the ship. None of them is in this repository or used as a texture.
 
 ## Names, brands, art and buildings
 - Some facades carry the name of a real café, hotel, theatre or business, because that is what the facade says. Those
