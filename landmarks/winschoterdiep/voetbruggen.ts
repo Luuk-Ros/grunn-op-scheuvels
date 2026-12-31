@@ -87,7 +87,7 @@ const helperpark = voetbrug({
 const WIT = 0xe4e6e3, D = 2.58;
 const ringweg = buildBridge({
   id: 'brug-bij-de-zuidelijke-ringweg', name: 'Brug bij de zuidelijke ringweg', bridge: 'Brug bij de zuidelijke ringweg',
-  lines: [[[1407.6, 787.55], [1415.93, 803.4]], [[1412.34, 787.83], [1418.09, 798.98]], [[1425.75, 777.13], [1431.49, 788.28]], [[1428.1, 772.6], [1436.25, 788.6]]],
+  lines: [[[1406.9, 788.0], [1415.2, 803.9]], [[1412.34, 787.83], [1418.09, 798.98]], [[1425.75, 777.13], [1431.49, 788.28]], [[1428.75, 772.1], [1436.9, 788.1]]],
   deck: D, walk: 2.3,
   spans: [0, 1, 2].map(() => ({ kind: 'slab' as const, under: 2.2, girders: 11, color: 0xa9a8a1, edge: 0xd4d4cd, lip: 0xdcdcd6 })),
   rail: { style: 'lines', color: WIT, step: 1.6, h: 1.1 }, wall: { color: 0xb5b2a8, mat: 'plain' },

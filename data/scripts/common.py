@@ -1,4 +1,4 @@
-import json, glob, math
+import functools, json, glob, math
 from pathlib import Path
 import numpy as np, rasterio
 from rasterio.features import geometry_mask
@@ -9,10 +9,11 @@ from shapely import make_valid
 ROOT = Path(__file__).resolve().parents[2]
 RAW, OUT = ROOT / 'raw', ROOT / 'data' / 'out'
 OX, OY = 233500, 581800
-BB = (232400, 580200, 235900, 582900)
+BB = (232400, 579600, 236300, 582900)
 T = from_origin(BB[0], BB[3], .5, .5)
 ROWS, COLS = (BB[3] - BB[1]) * 2, (BB[2] - BB[0]) * 2      # halve meters
 
+@functools.cache
 def bgt(name):
     """Alleen actuele objecten: de OGC API levert ook de historie."""
     out = []

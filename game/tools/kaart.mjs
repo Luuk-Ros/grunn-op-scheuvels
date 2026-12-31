@@ -10,7 +10,7 @@ const read = (name) => { const f = path.join(input, `${name}.json`); return fs.e
 
 /** A ring as decimetres: the first point, then the steps from point to point. */
 const pack = (ring) => { let px = 0, pz = 0; return ring.flatMap(([x, z]) => { const a = Math.round(x * 10), b = Math.round(z * 10), d = [a - px, b - pz]; px = a; pz = b; return d; }); };
-const layerOf = { road: 'road', cycle: 'road', square: 'square', grass: 'grass', rail: 'rail', 'ice-far': 'far' };
+const layerOf = { road: 'road', cycle: 'road', motorway: 'road', square: 'square', grass: 'grass', rail: 'rail', 'ice-far': 'far' };
 const layers = {};
 for (const s of read('surfaces')) { const l = layerOf[s.kind]; if (l) (layers[l] ??= []).push([s.outer, ...(s.holes ?? [])].map(pack)); }
 

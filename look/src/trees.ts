@@ -190,9 +190,21 @@ export function createTrees(list: TreeSpot[], quality: Quality): TreeField {
   const spot = new Float32Array(list.length * 4), va = new Float32Array(list.length * 3); list.forEach((t, i) => { spot.set([t.x, t.y, t.z, t.h], i * 4); va.set([pick[i], hash(t, 2) < 0.5 ? -1 : 1, hash(t, 3)], i * 3); });
   g.setAttribute('aSpot', new THREE.InstancedBufferAttribute(spot, 4)); g.setAttribute('aVar', new THREE.InstancedBufferAttribute(va, 3)); g.instanceCount = list.length;
   const fm = farMaterial(far, fF); fm.side = THREE.DoubleSide; const farMesh = new THREE.Mesh(g, fm); farMesh.frustumCulled = false; farMesh.renderOrder = 5; farMesh.name = 'bomen-ver'; object.add(farMesh);
+  // In een bos staan zes keer zoveel bomen als langs een straat. Daar gaan ze eerder over op de eenvoudige vorm, zodat er nooit meer uitgewerkte bomen staan dan op de drukste plek in de stad.
+  let full = [0, 0], cap = [0, 0]; const at = new THREE.Vector3(1e9, 0, 0);
+  const thin = (focus: THREE.Vector3) => {
+    if (Math.hypot(focus.x - at.x, focus.z - at.z) < 2.5) return; at.copy(focus);
+    const d: number[] = []; for (const t of list) { const r = Math.hypot(t.x - focus.x, t.z - focus.z); if (r < full[1]) d.push(r); }
+    d.sort((p, q) => p - q);
+    const a = Math.min(full[0], Math.max(6, d[cap[0]] ?? Infinity)), b = Math.min(full[1], Math.max(a + 8, d[cap[1]] ?? Infinity));
+    if (a === fN.z && b === fM.z) return;
+    fN.set(0, 0, a, a + 6); fM.set(a, a + 6, b, b + 14); fF.set(b, b + 14, 0, 0);
+    for (const v of variants) { v[0].to = a + 6; v[1].from = a; v[1].to = b + 14; } lod.refresh();
+  };
   const setQuality = (q: Quality) => {
     const a = q.name === 'high' ? 42 : q.name === 'medium' ? 26 : 7, b = q.name === 'high' ? 150 : q.name === 'medium' ? 90 : 48; fN.set(0, 0, a, a + 6); fM.set(a, a + 6, b, b + 14); fF.set(b, b + 14, 0, 0);
+    full = [a, b]; cap = q.name === 'high' ? [48, 130] : q.name === 'medium' ? [34, 95] : [9, 65]; at.set(1e9, 0, 0);
     for (const v of variants) { v[0].to = a + 6; v[1].from = a; v[1].to = b + 14; } lod.object.traverse((o) => { if (!(o instanceof THREE.InstancedMesh)) return; o.onBeforeRender = (r) => { const t = r.getRenderTarget(); uMs.value = (t ? t.samples > 0 : r.getContext().getContextAttributes()?.antialias) ? 1 : 0; }; o.castShadow = q.name !== 'low' || o.material === mN; }); lod.refresh();
   };
-  setQuality(quality); return { object, setQuality, update: (_dt, focus) => { lod.update(focus); } };
+  setQuality(quality); return { object, setQuality, update: (_dt, focus) => { thin(focus); lod.update(focus); } };
 }

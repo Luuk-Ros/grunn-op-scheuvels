@@ -129,6 +129,7 @@ def main():
         gz = (a or {}).get('b3_h_maaiveld'); c = g.representative_point()
         if gz is None:
             z = sample(dtm, g.buffer(4)); gz = float(np.percentile(z, 30)) if len(z) else 2.
+        if g.intersects(WERK): gz = max(gz, 1.2)              # het 3D-model zag hier nog de bodem van de bouwput
         src = '3dbag'
         if not fs:                                            # geen 3D-model: blokje uit BAG-omtrek + DSM
             z = sample(dsm, g.buffer(-.5)); h = float(np.percentile(z, 60)) if len(z) else gz + 4

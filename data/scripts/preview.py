@@ -1,4 +1,4 @@
-import json,matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
+import matplotlib,json;matplotlib.use('Agg');import matplotlib.pyplot as plt
 from matplotlib.path import Path as P;from matplotlib.patches import PathPatch
 import sys;O='data/out/';L=lambda n:json.load(open(O+n))
 fig,ax=plt.subplots(figsize=(20,18))
@@ -8,7 +8,7 @@ def d(p,**k):
     ax.add_patch(PathPatch(P([(x,-z) for x,z in v],c),**k))
 import os
 if os.path.exists(O+'surfaces.json'):
-    col=dict(road='#888',cycle='#c66',pavement='#ddb',square='#fc8',grass='#8c8',quay='k',yard='#eee',rail='#a5a');col['ice-far']='#cdf'
+    col=dict(road='#888',cycle='#c66',pavement='#ddb',square='#fc8',grass='#8c8',quay='k',yard='#eee',rail='#a5a');col['ice-far']='#cdf';col['motorway']='#444'
     for s in L('surfaces.json'):d(s,fc=col[s['kind']],ec='none')
 for w in L('water.json'):d(w,fc='#7bf',ec='b',lw=.5)
 for b in L('buildings.json'):d(b,fc='#c55' if b.get('src') else '#777',ec='w',lw=.2)

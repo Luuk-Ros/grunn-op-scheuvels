@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { LightSource, Look, LookModule, MaterialName, Prop, Quality, Shop } from '../contract';
 import { onLevelGround } from '../dressing';
+import { release } from '../memory';
 import type { Collision } from './collision';
 import { geometryOfBuffer, loadChunk } from './load';
 import type { WorldChunkMeta, WorldData } from './load';
@@ -18,8 +19,9 @@ const OWN_MATERIAL: Partial<Record<string, MaterialName>> = {
   berg: 'snow',
   coping: 'snow',
   rail: 'bridge',
+  bak: 'road',
 };
-const CAST_SHADOW_LAYERS = new Set(['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg']);
+const CAST_SHADOW_LAYERS = new Set(['wall', 'roof', 'bridge', 'rail', 'quay', 'hout', 'berg', 'beton']);
 const SKIP_REFLECTION_RE = /straat|terras/;
 
 type DistantEntry = { object: THREE.Object3D; center: THREE.Vector3; reach: number };
@@ -49,6 +51,10 @@ export interface StreamerOptions {
   inTown: <T extends { x: number; z: number }>(l: T[]) => T[];
   quality: Quality;
   view?: number;
+  /** Loads less of the city at once, for a phone that ran out of memory. */
+  sparing?: boolean;
+  /** Keeps the shapes in main memory, for the tests. */
+  keep?: boolean;
 }
 
 export interface StreamerStats {
@@ -99,7 +105,7 @@ export class WorldStreamer {
     this.view = opts.view ?? DEFAULT_VIEW;
     this.coreBytes = opts.data.coreBytes ?? 0;
     this.totalBytes = this.coreBytes + this.chunks.reduce((sum, m) => sum + m.bytes, 0);
-    this.loadRadius = radiusFor(opts.quality);
+    this.loadRadius = opts.sparing ? 200 : radiusFor(opts.quality);
     this.unloadRadius = this.loadRadius + UNLOAD_MARGIN;
   }
 
@@ -174,7 +180,7 @@ export class WorldStreamer {
 
   /** Updates streaming radii for the new quality level and forwards it to active chunk props. */
   setQuality(q: Quality): void {
-    this.loadRadius = radiusFor(q);
+    this.loadRadius = this.opts.sparing ? 200 : radiusFor(q);
     this.unloadRadius = this.loadRadius + UNLOAD_MARGIN;
     for (const entry of this.loaded.values()) {
       for (const prop of entry.props) prop.setQuality?.(q);
@@ -371,6 +377,7 @@ export class WorldStreamer {
       scene.add(prop.object);
     }
 
+    if (!this.opts.keep) for (const mesh of meshes) release(mesh);
     if (!this.stamped.has(meta.id)) {
       this.stamped.add(meta.id);
       if (chunkSnow.length > 0 || chunkPave.length > 0 || extraLights.length > 0) {
