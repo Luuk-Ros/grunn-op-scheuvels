@@ -43,6 +43,9 @@ Along the Oude Winschoterdiep the reference photos on Wikimedia Commons were by 
 (CC BY 2.0), Andre Hosper (CC BY 4.0) and Gerardus (public domain). The curved footbridge at the stadium was drawn after looking at
 press photos of its placing (OOG Groningen, June 2020).
 
+The café on the Waagplein follows photos on Wikimedia Commons by Jan Geerling and Hardscarf (CC BY-SA 4.0) and photos supplied by a
+contributor. None of them is in this repository or used as a texture.
+
 Around the Oosterhaven the reference photos on Wikimedia Commons were by Wutsje (CC BY-SA), Kris Roderburg for the
 Rijksdienst voor het Cultureel Erfgoed (CC BY-SA 4.0), Elvesham (CC BY-SA 4.0) and JoeyT (public domain). The Graansilo
 follows photos supplied by a contributor. None of them is in this repository or used as a texture.
