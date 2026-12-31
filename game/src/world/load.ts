@@ -88,7 +88,7 @@ export function loadWorld(onProgress?: (f: number) => void): { data: Promise<Wor
     const file = d.chunks ? 'world-core.bin' : 'world.bin';
     const bin = await unpack(await read(await get(file), onProgress, d.coreBytes));
     restore(bin, d.packed ?? []);
-    return { data: d, bin, heights: new Int16Array(bin, ...d.terrain.at) };
+    return { data: d, bin, heights: new Int16Array(bin, ...d.terrain.at).slice() };
   });
   world.catch(() => {}); // reported where it is awaited
   return { data, world };

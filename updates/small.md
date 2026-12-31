@@ -1,6 +1,7 @@
 <!-- Newest day on top. One line per change: Dutch | English (#pull request). See README.md. -->
 
 ## 2026-12-31
+- Het spel gebruikt op telefoons veel minder geheugen. Loopt het toch vast, dan kun je verder met een lichtere versie. | The game uses much less memory on phones. If it still crashes, you can carry on with a lighter version. (#105)
 - Meer fietsen en rekken door de hele stad (ook bij Euroborg en Academieplein), meer fatbikes en bakfietsen om te vinden, en de Sluisbrug, Oosterhaven 1 en Graansilo zijn opgeknapt. | More bikes and racks across the city (including Euroborg and Academieplein), more fatbikes and cargo bikes to find, and Sluisbrug, Oosterhaven 1 and Graansilo have been cleaned up. (#103)
 - De camera kijkt niet meer door muren heen als je tegen een gevel of binnenwand staat, en een paar kleine foutjes bij De Pintelier, de Euroborg, Waagplein 5 en het Museum zijn opgelost. | The camera no longer clips through walls when standing flush against a facade or interior wall, and several small fixes were made at De Pintelier, Euroborg, Waagplein 5 and the Museum. (#102)
 - Grunn op scheuvels zit op Instagram. De link staat op het startscherm, in het menu en op deze pagina. | Grunn op scheuvels is on Instagram. The link is on the start screen, in the menu and on this page. (#89)

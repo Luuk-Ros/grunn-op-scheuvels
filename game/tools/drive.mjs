@@ -259,8 +259,9 @@ const loose = await run(() => {
     if (low.has(top.name)) low.set(top.name, Math.min(low.get(top.name), y));
   });
   for (const r of rays) if (r.t > 0.95) out.push(`${r.name} ${r.o.x.toFixed(1)},${r.o.z.toFixed(1)}`);
+  // The train stands on the rails, whose top is at 2.9 m.
   // The gold tower of the museum stands on the base that belongs to its neighbour.
-  for (const l of landmarks) { const [x, , z] = l.position, gap = low.get(l.id) - (c.inWater(x, z) ? c.iceY : c.groundAt(x, z)); if (gap > 0.1 && !l.bridge && l.id !== 'museum-goudtoren') out.push(`${l.id} ${gap.toFixed(2)} m`); }
+  for (const l of landmarks) { const [x, , z] = l.position, gap = low.get(l.id) - (l.id === 'europapark-trein' ? 2.9 : c.inWater(x, z) ? c.iceY : c.groundAt(x, z)); if (gap > 0.1 && !l.bridge && l.id !== 'museum-goudtoren') out.push(`${l.id} ${gap.toFixed(2)} m`); }
   return { n: rays.length + lights.posts.length + trees.length + landmarks.length, out };
 });
 check('niets zweeft', loose.n > 100 && !loose.out.length, `${loose.n} lantaarns, bomen en gebouwen, los: ${loose.out.slice(0, 12).join(' | ') || 'geen'}`);
@@ -284,6 +285,12 @@ const rim = await run(() => {
   return { n, out };
 });
 check('buitenrand dicht', rim.n > 200 && !rim.out.length, `${rim.n} pogingen, erdoor: ${rim.out.slice(0, 8).join(' ') || 'nergens'}`);
+
+// The area between the Hereweg and the Europaweg is open, the motorway through it and the road beyond it are not.
+const parts = await run(() => { const c = spel.collision, at = (list, open) => list.filter(([, x, z]) => c.inArea(x, z) !== open).map(([name]) => name);
+  return [...at([['De Meeuwen', 1331, 423], ['Kempkensberg', 1235, 1130], ['station Europapark', 1492, 1318], ['vijver bij de Helperweg', 1920, 1690], ['Sterrebos', 900, 1330], ['tunneldek', 1370, 870], ['ijs bij de N7', 1422, 788], ['kade bij de N7', 1446, 790]], true),
+    ...at([['N7 bij het spoor', 1245, 985], ['N7 bij het Sterrebos', 995, 1222], ['N7 bij het Europaplein', 1560, 745], ['Europaweg', 1530, 400], ['Sontplein', 1650, 250]], false)]; });
+check('Europapark open, N7 en Europaweg dicht', !parts.length, parts.join(', ') || '8 plekken open, 5 dicht');
 
 // Over every bridge on foot.
 const over = await run(() => {
@@ -449,6 +456,16 @@ const bikeCheck = await run(() => {
 check('fietsen: soorten, rekken en Euroborg-fiets',
   bikeCheck.counts.omafiets > 200 && bikeCheck.counts.stadsfiets > 50 && bikeCheck.counts.bakfiets >= 2 && bikeCheck.counts.fatbike >= 4 && bikeCheck.racks >= 6 && bikeCheck.euroExit.length >= 1,
   `${JSON.stringify(bikeCheck.counts)}, rekken: ${bikeCheck.racks}, Euroborg: ${bikeCheck.euroExit.join(' ')}`);
+// Station Europapark: from the starting spot through the tunnel, up the stairs to all three platforms, and not off the platform onto the track.
+const platforms = await run(async () => {
+  const p = spel.player, out = [], U = [0.79005, 0.61304], at = (s, n) => [1548 + U[0] * s - U[1] * n, 1330 + U[1] * s + U[0] * n], spot = spel.spots.find((s) => s.id === 'europapark').at; await spel.streamer.ensureAt(...spot);
+  const walk = (name, high, route) => { p.place(...spot, 0); for (const q of route) { const [x, z] = at(...q); let t = 0; for (; Math.hypot(p.pos.x - x, p.pos.z - z) > 0.6 && t < 1500; t++) { p.heading = Math.atan2(p.pos.x - x, p.pos.z - z); p.step(1 / 60, { ...idle, forward: true }); } if (t === 1500) { out.push(`${name} vast bij ${q}`); return; } } if (Math.abs(p.pos.y - high) > 0.3) out.push(`${name} op ${p.pos.y.toFixed(1)} m`); };
+  walk('tunnel', -1.6, [[42, -10], [43, 14], [46, 30]]);
+  walk('perron noord', 3.5, [[44, -20], [48.6, -22.5], [63, -22.5], [70, -14.3]]); walk('perron midden', 3.5, [[42, -10], [38, -0.8], [20, -0.8], [20, -4]]); walk('perron zuid', 3.5, [[42, 14], [39, 21.3], [18, 21.3], [10, 13]]);
+  p.place(...at(10, -2), 0, 4); { const [x, z] = at(10, 8); for (let t = 0; t < 400; t++) { p.heading = Math.atan2(p.pos.x - x, p.pos.z - z); p.step(1 / 60, { ...idle, forward: true }); } } if (p.pos.y < 3.4) out.push('van het perron af');
+  return out;
+});
+check('station Europapark: tunnel, trappen en perrons', !platforms.length, platforms.join(', ') || '3 perrons');
 // The news on the start screen puts the player next to a bicycle, and E gets on it.
 await run(() => { spel.player.placeOnIce(-205, 60, 0); spel.ui.show('start'); document.querySelector('#nieuws').click(); });
 await page.waitForTimeout(400);

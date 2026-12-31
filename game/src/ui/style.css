@@ -71,6 +71,7 @@ kbd + kbd { margin-left: 4px; }
 .laadbalk b { font-variant-numeric: tabular-nums; }
 .laadbalk::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; border-radius: 3px; background: #f7faf83d; }
 .laadbalk i { position: relative; display: block; height: 5px; border-radius: 3px; background: var(--goud); transform-origin: left; transition: transform .25s; margin-bottom: 8px; }
+.vastgelopen { margin-top: 20px; max-width: 30em; font-size: 17px; font-weight: 600; } .vastgelopen .knop { margin-top: 14px; }
 .mis { margin-top: 24px !important; max-width: 30em; font-size: 17px; font-weight: 600; }
 
 /* One choice out of a few, side by side. */
@@ -97,7 +98,7 @@ kbd + kbd { margin-left: 4px; }
 /* The places are postage stamps, postmarked once you have been there. */
 .postzegels { display: flex; gap: 10px; margin: 0 calc(-1 * var(--rand)); padding: 14px var(--rand) 38px; min-width: 0; min-height: max-content; overflow-x: auto; pointer-events: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: var(--rand); }
 .postzegels::-webkit-scrollbar { display: none; }
-.zegel { position: relative; flex: 1 0 98px; width: 98px; min-width: 0; max-width: 132px; scroll-snap-align: start; transition: transform .2s; }
+.zegel { position: relative; flex: 1 1 98px; width: 98px; min-width: 86px; max-width: 132px; scroll-snap-align: start; transition: transform .2s; }
 .zegel:first-child { margin-left: auto; } .zegel:last-child { margin-right: auto; }
 .papier { display: block; padding: 8px 8px 7px; color: var(--inkt); background: var(--sneeuw); --g: 4px;
   -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 2 * var(--g)) calc(100% - 2 * var(--g)) no-repeat, radial-gradient(farthest-side, #000 96%, #0000) 0 0 / calc(2 * var(--g)) calc(2 * var(--g)) round;

@@ -22,6 +22,7 @@ JSON polygons are `{ "outer": [[x,z],...], "holes": [[[x,z],...]] }`, local metr
 | `bridges.json` | `[{ id, name, outer, holes, deckY, clearanceY, axis:[[x,z],[x,z]], width }]` `clearanceY` = underside NAP. axis = along the road |
 | `buildings.json` | `[{ id, outer, holes, ground, eave, top, tile, year? }]` footprints, used for collision and to hide a building when a landmark replaces it. `id` = BAG pand id, digits only |
 | `tiles/<tile>.glb` | 3DBAG LoD2.2 meshes per 200 m tile, geometry already in local coordinates. One mesh with vertex attribute `_BUILDING` (float, index into buildings.json) and `_SURFACE` (float, 0 roof, 1 wall) |
+| `reach.json` | `{ open, closed, trench, tunnel, road }` polygons: walkable beyond the strip along the diep, the motorway that is closed, its open trench and its tunnel roofs; `road` = `[[x,...],[y,...]]`, height of the motorway. Optional |
 | `streets.json` | `[{ name, line:[[x,z],...] }]` for the street name sign |
 | `trees.json` | `[{ x, z, h }]` |
 | `lamps.json` | `[{ x, z }]` |
@@ -75,6 +76,9 @@ export function createCharacter(o?: { who?: 'man' | 'vrouw' }): {   // the two m
 Optional extras: `materials.pave`, `materials.coping`, `look.setTime(name, seconds)`, `look.setQuality(q)`, `look.tracks.update(feet, mode)`,
 `createTrees([{x,y,z,h}])`, `createLamps([{x,y,z}])`, `createPeople(paths, stands)` with paths `{ line:[x,y,z][], mode:'skate'|'walk', closed, busy }[]` and `stands` for people who stand still;
 each returns `{ object, update?(dt, focus) }`. The precise types are in `game/src/contract.ts`.
+
+A landmark can also replace the ground height with its own grid (`ground` in `landmarks/centrum/types.ts`), for a sunken square or a
+passage the height map misses. `npm run bake` applies it; station Europapark is the example.
 
 City light and dressing (all optional): `look.dress(object, groundAt)` turns `window-lit` panes into rooms and returns the light they give;
 `look.setCity(...)` bakes lamps, windows and facades into one light map for the whole city (after everything is placed, before the first frame);
